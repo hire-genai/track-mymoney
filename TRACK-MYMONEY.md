@@ -12,7 +12,7 @@ and why. Keep each file row to one line.
 - Neon Postgres (`@neondatabase/serverless`)
 - JWT/OTP email auth (`jose`, `nodemailer`)
 - `unpdf` for serverless PDF text extraction
-- OpenRouter LLM for categorization (meta-llama 3.3 70B free, with gemini-flash + mistral-small fallbacks)
+- Google Gemini LLM for categorization (`gemini-flash-latest`, `thinkingBudget: 0`, `responseSchema` enum, single call)
 - CSS Modules — no Tailwind
 
 Build: `npm run build` · Tests: `npm test` · Dev: `npm run dev`
@@ -64,7 +64,7 @@ Do NOT create additional `.md` files for notes, plans, or summaries.
 | `src/lib/import/utils.ts` | `allowedCategories()`, `formatMonth()`, `fingerprintRow()` — shared by parse + commit + transactions routes. |
 | `src/lib/import/parser.ts` | **Deterministic parser. `parseStatementText()` for PDF/TXT, `parseCsvText()` for CSV. Line-by-line regex: date → particulars → amount → balance. Decides debit/credit via balance delta.** |
 | `src/lib/import/categorize.ts` | Keyword-rule categorizer. Fallback when the AI call is unavailable. |
-| `src/lib/import/ai-categorize.ts` | **OpenRouter LLM categorizer. Model `nvidia/nemotron-3-ultra-550b-a55b:free`. Batches of 40 txns, parallel calls, 25s timeout, strict JSON response. Degrades gracefully to keyword rules on 4xx/5xx/timeout.** |
+| `src/lib/import/ai-categorize.ts` | **Google Gemini LLM categorizer. Default model `gemini-flash-latest` (override via `GEMINI_MODEL`). SINGLE call to `generativelanguage.googleapis.com/v1beta/.../generateContent` with `responseMimeType: "application/json"`, `responseSchema` (enum-locked categories, exact array length) and `thinkingConfig.thinkingBudget: 0`. No batches, no retries. Degrades to keyword rules on any failure and flags every affected row with `fallback: true`. Reads `GEMINI_API_KEY`.** |
 
 ### Components
 

@@ -32,25 +32,18 @@ Project-specific rules for AI coding agents working in this Next.js 16 app.
 - **Framework:** Next.js 16 (App Router, Turbopack). Read `node_modules/next/dist/docs/` before using Next APIs — this version has breaking changes.
 - **DB:** Neon Postgres via `@neondatabase/serverless`. Client is `src/lib/db.ts`.
 - **Auth:** JWT / OTP email flow. Session helper: `src/lib/auth.ts → getSessionUser()`.
-- **PDF parsing:** `unpdf` (serverless pdfjs). Deterministic regex parser in `src/lib/import/parser.ts`.
-- **AI categorization:** OpenRouter via `src/lib/import/ai-categorize.ts`. Primary model `meta-llama/llama-3.3-70b-instruct:free` with `google/gemini-2.0-flash-exp:free` and `mistralai/mistral-small-3.1-24b-instruct:free` as router-side fallbacks. Reads `OPENROUTER_API_KEY`. Degrades to deterministic keyword rules (`src/lib/import/categorize.ts`) on any failure. Reasoning tokens disabled; batches of 25, concurrency 3, 55 s timeout + 1 retry.
-- **Transaction storage:** ONE ROW PER STATEMENT in `imports.transactions` (JSONB). Do NOT re-introduce per-row inserts into the legacy `transactions` table. Composite transaction id is `{importId}-{index}` where `index` is the position inside the JSONB array.
+- **PDF parsing / AI categorization:** REMOVED. The old pipeline (`unpdf` + regex parser + Gemini categorizer + commit route) was wiped so it can be rebuilt from scratch. Only the file-picker UI in `src/components/dashboard/UploadSection.tsx` remains — it lets the user select a file into local state and stops there. No `/api/import/*` routes, no parser, no AI client.
+- **Transaction storage:** ONE ROW PER STATEMENT in `imports.transactions` (JSONB). Existing rows still render via `src/lib/user-data.ts`; new import writes do not exist yet.
 - **Styles:** CSS Modules (`*.module.css`). No Tailwind in this repo.
 
 ## Key Files
 
 | File | Purpose |
 |---|---|
-| `src/lib/import/utils.ts` | `allowedCategories`, `formatMonth`, `monthLabelFromIso` — shared across import pipeline. |
-| `src/lib/import/parser.ts` | Deterministic PDF-text + CSV parser (regex, balance-delta debit/credit). |
-| `src/lib/import/categorize.ts` | Keyword-rule categorizer (fallback when AI is unavailable). |
-| `src/lib/import/ai-categorize.ts` | OpenRouter LLM categorizer. Batches of 25, concurrency 3, 55s timeout, graceful fallback. |
+| `src/lib/import/utils.ts` | `allowedCategories`, `formatMonth`, `monthLabelFromIso` — kept because other code still uses the taxonomy/month helpers. |
 | `src/lib/user-data.ts` | `loadUserData(userId)` — reads `imports.transactions` JSONB and expands into per-month `Transaction[]`. |
-| `src/app/api/import/parse/route.ts` | Extract text (unpdf for PDF) → regex parse → AI categorize → JSON. |
-| `src/app/api/import/commit/route.ts` | Writes **one row per statement** to `imports.transactions` JSONB. `ON CONFLICT (user_id, file_hash) DO UPDATE` for idempotent re-upload. |
 | `src/app/api/transactions/[id]/route.ts` | PATCH a transaction cell. Id format `{importId}-{index}` → `jsonb_set` in place. `legacy-{rowId}` for pre-JSONB rows. |
-| `src/components/import/ImportFlow.tsx` | Full-page import flow (also usable). File picker + person selector + results table. |
-| `src/components/dashboard/UploadSection.tsx` | Dashboard upload widget — Parse Statement runs the full pipeline in-place and refreshes KPIs. |
+| `src/components/dashboard/UploadSection.tsx` | Dashboard upload widget — **file picker only**. Stores the chosen `File` in local state; the parse/commit/AI flow it used to run was removed and needs to be rebuilt. |
 
 ## Vercel / Serverless Rules
 

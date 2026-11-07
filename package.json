@@ -10,6 +10,7 @@
     "test": "tsx --conditions=react-server --test tests/*.test.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.0.0",
     "@neondatabase/serverless": "^1.2.0",
     "jose": "^6.2.13",
     "next": "16.4.3",

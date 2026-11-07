@@ -237,8 +237,8 @@ export function FinanceProvider({
   const simulateUpload = useCallback(
     (id: PersonId) => {
       // Demo-only helper for the unauthenticated landing page.
-      // For authenticated users this is a strict no-op: real uploads must go through
-      // /dashboard/import → POST /api/import/commit, and state refreshes from the DB.
+      // For authenticated users this is a strict no-op — the real import
+      // pipeline is being rebuilt from scratch.
       if (authenticated) return;
       setUploadedPersons((prev) => ({ ...prev, [id]: true }));
       setTxns((prev) => {
