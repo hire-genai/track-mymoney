@@ -3,6 +3,11 @@ import { getSessionUser, normalizeEmail } from "@/lib/auth";
 import { ensureSchema, sql } from "@/lib/db";
 import JoinClient from "./JoinClient";
 
+// This route reads cookies (session) and queries the DB — it cannot be
+// pre-rendered, so opt the route into blocking dynamic rendering under Next 16
+// cacheComponents.
+export const instant = false;
+
 type SP = Record<string, string | string[] | undefined>;
 
 interface InvitePreview {

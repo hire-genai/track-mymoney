@@ -10,6 +10,31 @@ export function monthLabel(d: Date): string {
   return `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** Parse a "Mmm YYYY" label back to a Date at the 1st of that month. */
+export function parseMonthLabel(label: string): Date | null {
+  const [mmm, yyyy] = label.trim().split(/\s+/);
+  if (!mmm || !yyyy) return null;
+  const idx = MONTH_NAMES.indexOf(mmm);
+  const year = Number(yyyy);
+  if (idx < 0 || !Number.isFinite(year)) return null;
+  return new Date(year, idx, 1);
+}
+
+/** All months from `start` to `end` inclusive, oldest → newest. Empty if end < start. */
+export function monthsBetween(start: string, end: string): string[] {
+  const s = parseMonthLabel(start);
+  const e = parseMonthLabel(end);
+  if (!s || !e) return [];
+  const out: string[] = [];
+  const cur = new Date(s.getFullYear(), s.getMonth(), 1);
+  const stop = new Date(e.getFullYear(), e.getMonth(), 1);
+  while (cur <= stop) {
+    out.push(monthLabel(cur));
+    cur.setMonth(cur.getMonth() + 1);
+  }
+  return out;
+}
+
 /** Returns N most-recent months (current first), e.g. ["Oct 2026","Sep 2026",...]. */
 export function recentMonths(count = 4, ref: Date = new Date()): string[] {
   const out: string[] = [];
@@ -235,6 +260,7 @@ export const SAVINGS_BUCKET_SUBS = [
   "Investments",
   "Home / renovation goal",
   "Family travel fund",
+  "Savings goals",
 ];
 
 export const NEEDS_BUCKET_SUBS = [
@@ -296,6 +322,9 @@ for (const [bucket, subs] of Object.entries(BUCKET_SUBS) as Array<[BucketKey, st
 
 export function toBudgetBucket(category: string): { bucket: BucketKey; sub: string } | null {
   if (BUCKET_BY_SUB.has(category)) return { bucket: BUCKET_BY_SUB.get(category)!, sub: category };
+  // Goal reminder rows carry a "Goal: <name>" category — always surface them
+  // inside Savings so the user sees them while scanning their savings bucket.
+  if (category.startsWith("Goal:")) return { bucket: "savings", sub: "Savings goals" };
   if (category in LEGACY_CATEGORY_MAP) return LEGACY_CATEGORY_MAP[category];
   return { bucket: "needs", sub: "Groceries & market" };
 }

@@ -8,6 +8,8 @@ import {
   INITIAL_GOAL_PARTNER_SPLIT,
   INCOME_SUBS,
   MONTHS,
+  monthsBetween,
+  parseMonthLabel,
   personA_SepTransactions,
   personB_SepTransactions,
 } from "@/lib/finance-data";
@@ -311,7 +313,39 @@ export function FinanceProvider({
       [g.id]: { "Jun 2026": 0, "Jul 2026": 0, "Aug 2026": 0, "Sep 2026": 0 },
     }));
     setGoalPartnerSplitState((prev) => ({ ...prev, [g.id]: 0.5 }));
-  }, []);
+
+    // Spread a reminder row across every month from now → deadline, inside the
+    // active person's Savings bucket. The user sees it each month and is nudged
+    // to actually fund the goal that month.
+    const timeline = monthsBetween(CURRENT_MONTH, g.deadline);
+    if (timeline.length === 0) return;
+    const planned = g.monthlyContribution ?? (g.target > 0 ? Math.ceil(g.target / timeline.length) : 0);
+    const category = g.subCat || `Goal: ${g.name}`;
+    setTxns((prev) => {
+      const personTxns = { ...(prev[activePerson] ?? {}) };
+      for (const m of timeline) {
+        const list = personTxns[m] ?? [];
+        // Don't duplicate reminders if addGoal is called twice for the same id.
+        if (list.some((t) => t.id === `manual-goal-${g.id}-${m}`)) continue;
+        const d = parseMonthLabel(m);
+        const mmStr = String((d ? d.getMonth() : 0) + 1).padStart(2, "0");
+        const ddStr = "01";
+        personTxns[m] = [
+          ...list,
+          {
+            id: `manual-goal-${g.id}-${m}`,
+            date: `${ddStr}-${mmStr}`,
+            particulars: `Reminder: Save for ${g.name}`,
+            amount: planned,
+            type: "debit",
+            category,
+            primaryCategory: "Savings",
+          },
+        ];
+      }
+      return { ...prev, [activePerson]: personTxns };
+    });
+  }, [activePerson]);
 
   const recordGoalContributions = useCallback((goalId: string, perMonth: Record<string, number>) => {
     setGoalHistory((prev) => {

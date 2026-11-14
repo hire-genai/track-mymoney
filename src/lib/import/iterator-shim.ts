@@ -33,7 +33,8 @@ export function installIteratorShim(): void {
   // Plain assignment — Node 20 reserves `Iterator` as a non-configurable
   // binding so Object.defineProperty throws, but direct assignment on
   // globalThis succeeds.
-  g.Iterator = Iterator;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (g as any).Iterator = Iterator;
   g.__tmmIteratorShim = true;
   if (process.env.NODE_ENV !== "production") {
     console.log("[iterator-shim] installed for Node", process.version);
