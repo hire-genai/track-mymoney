@@ -11,9 +11,7 @@ interface Props {
   onChange: (m: string) => void;
 }
 
-function monthDate(m: string): Date {
-  return new Date(`1 ${m}`);
-}
+function monthDate(m: string): Date { return new Date(`1 ${m}`); }
 
 function groupByYear(months: string[]): Array<{ year: number; months: string[] }> {
   const map = new Map<number, string[]>();
@@ -28,27 +26,15 @@ function groupByYear(months: string[]): Array<{ year: number; months: string[] }
 }
 
 export default function MonthSelector({ months, current, onChange }: Props) {
-  // Responsive: narrow screens show fewer quick pills to avoid overflow.
-  const [quickCount, setQuickCount] = useState(6);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 640px)");
-    const update = () => setQuickCount(mq.matches ? 3 : 6);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
 
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
+    const onEsc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onEsc);
     return () => {
@@ -57,83 +43,46 @@ export default function MonthSelector({ months, current, onChange }: Props) {
     };
   }, [open]);
 
-  const quick = useMemo(() => months.slice(0, quickCount), [months, quickCount]);
-  const rest = useMemo(() => months.slice(quickCount), [months, quickCount]);
-  // When the selected month lives in history, surface it as a pinned pill
-  // (prevents duplicates with the quick list).
-  const promoted = !quick.includes(current) && rest.includes(current) ? current : null;
-  const grouped = useMemo(() => groupByYear(rest), [rest]);
-
-  const pick = (m: string) => {
-    onChange(m);
-    setOpen(false);
-  };
+  const grouped = useMemo(() => groupByYear(months), [months]);
+  const pick = (m: string) => { onChange(m); setOpen(false); };
+  const isCurrent = current === CURRENT_MONTH;
 
   return (
-    <div className={styles.monthSelWrap}>
-      {quick.map((m) => (
-        <button
-          key={m}
-          type="button"
-          className={`${styles.subtabBtn} ${current === m ? styles.subtabBtnActive : ""}`}
-          onClick={() => onChange(m)}
-          aria-pressed={current === m}
-        >
-          <span>{m}</span>
-          {m === CURRENT_MONTH && (
-            <span className={styles.monthTodayBadge} aria-label="Current month">
-              Now
-            </span>
-          )}
-        </button>
-      ))}
-      {promoted && (
-        <button
-          type="button"
-          className={`${styles.subtabBtn} ${styles.subtabBtnActive}`}
-          onClick={() => onChange(promoted)}
-          aria-pressed
-        >
-          <span>{promoted}</span>
-        </button>
-      )}
-      {rest.length > 0 && (
-        <div className={styles.monthMoreWrap} ref={wrapRef}>
-          <button
-            type="button"
-            className={`${styles.subtabBtn} ${styles.monthMoreBtn} ${open ? styles.monthMoreBtnOpen : ""}`}
-            onClick={() => setOpen((v) => !v)}
-            aria-haspopup="menu"
-            aria-expanded={open}
-          >
-            <span>More</span>
-            <span aria-hidden="true" className={styles.monthMoreCaret}>
-              ▾
-            </span>
-          </button>
-          {open && (
-            <div role="menu" className={styles.monthMorePop}>
-              {grouped.map(({ year, months: ms }) => (
-                <div key={year} className={styles.monthMoreGroup}>
-                  <div className={styles.monthMoreYear}>{year}</div>
-                  <div className={styles.monthMoreGrid}>
-                    {ms.map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={current === m}
-                        className={`${styles.monthMoreCell} ${current === m ? styles.monthMoreCellActive : ""}`}
-                        onClick={() => pick(m)}
-                      >
-                        {m.split(" ")[0]}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
+    <div className={styles.monthSelWrap} ref={wrapRef}>
+      <button
+        type="button"
+        className={`${styles.monthSelBtn} ${open ? styles.monthSelBtnOpen : ""}`}
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <span className={styles.monthSelCalendarIcon} aria-hidden>📅</span>
+        <span className={styles.monthSelLabel}>{current}</span>
+        {isCurrent && <span className={styles.monthSelNowBadge} aria-label="Current month">Now</span>}
+        <span className={styles.monthSelCaret} aria-hidden>▾</span>
+      </button>
+      {open && (
+        <div role="menu" className={styles.monthSelPop}>
+          {grouped.map(({ year, months: ms }) => (
+            <div key={year} className={styles.monthSelGroup}>
+              <div className={styles.monthSelYear}>{year}</div>
+              <div className={styles.monthSelGrid}>
+                {ms.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={current === m}
+                    className={`${styles.monthSelCell} ${current === m ? styles.monthSelCellActive : ""}`}
+                    onClick={() => pick(m)}
+                  >
+                    {m.split(" ")[0]}
+                    {m === CURRENT_MONTH && <span className={styles.monthSelCellNow}>Now</span>}
+                  </button>
+                ))}
+              </div>
             </div>
-          )}
+          ))}
         </div>
       )}
     </div>

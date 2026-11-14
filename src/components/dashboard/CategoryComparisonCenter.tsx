@@ -396,8 +396,8 @@ export default function CategoryComparisonCenter() {
 
             <div className={styles.ccLegend}>
               <span><i style={{ background: "#10b981" }} /> Income</span>
-              <span><i style={{ background: "#f59e0b" }} /> Fixed Costs</span>
-              <span><i style={{ background: "#ec4899" }} /> Guilt-Free</span>
+              <span><i style={{ background: "#f59e0b" }} /> Needs</span>
+              <span><i style={{ background: "#ec4899" }} /> Wants</span>
             </div>
           </div>
 
@@ -409,7 +409,7 @@ export default function CategoryComparisonCenter() {
                 <div className={styles.ccInsightItem}>
                   <span>📍</span>
                   <div>
-                    <b>The {insights.anomaly.month.split(" ")[0]} Anomaly:</b> Fixed Costs spiked to{" "}
+                    <b>The {insights.anomaly.month.split(" ")[0]} Anomaly:</b> Needs spiked to{" "}
                     <b>{fmt(insights.anomaly.fixed)}</b>. Normal average is{" "}
                     <b>{fmt(Math.round(insights.anomaly.avg))}</b>. Likely an annual insurance/tax bill.{" "}
                     <i>(Tip: create a sinking fund for annual expenses.)</i>
@@ -428,7 +428,7 @@ export default function CategoryComparisonCenter() {
               <div className={styles.ccInsightItem}>
                 <span>⚖️</span>
                 <div>
-                  <b>Fixed Cost Ratio ({insights.fixedRatio.toFixed(0)}%):</b> Target is under 50%. You average{" "}
+                  <b>Needs Ratio ({insights.fixedRatio.toFixed(0)}%):</b> Target is under 50%. You average{" "}
                   <b>{fmt(Math.round(insights.fixedAvg))}/mo</b> on fixed items.{" "}
                   {insights.fixedRatio > 60 ? "Too high — hurts investing capacity." : "Healthy band."}
                 </div>
@@ -438,7 +438,7 @@ export default function CategoryComparisonCenter() {
                 <div className={styles.ccInsightItem}>
                   <span>🎉</span>
                   <div>
-                    <b>Guilt-Free Spending:</b> Averages <b>{fmt(Math.round(insights.guiltAvg))}/mo</b>, peaking in{" "}
+                    <b>Wants Spending:</b> Averages <b>{fmt(Math.round(insights.guiltAvg))}/mo</b>, peaking in{" "}
                     <b>{insights.guiltPeak.short}</b> ({fmt(insights.guiltPeak.guilt)}). Trimming{" "}
                     <b>₹2,000/mo</b> = <b>{fmtShort(24000)}</b> per year.
                   </div>
@@ -506,7 +506,7 @@ export default function CategoryComparisonCenter() {
           {/* Guilt */}
           <div className={styles.ccSliderGroup}>
             <div className={styles.ccSliderHead}>
-              <span>Total Monthly Guilt-Free Cut</span>
+              <span>Total Monthly Wants Cut</span>
               <span className={styles.ccSliderVal} style={{ color: "#ec4899" }}>
                 -{fmtShort(guiltCut)}
               </span>

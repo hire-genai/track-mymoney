@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#070f16">
+    <title>20 / 60 / 20 — Smart Budget</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-0: #070f16;
+            --glass: rgba(20, 42, 56, 0.55);
+            --glass-strong: rgba(24, 50, 66, 0.75);
+            --stroke: rgba(120, 190, 200, 0.14);
+            --stroke-bright: rgba(120, 220, 200, 0.35);
+            --text: #e8f2f6;
+            --text-dim: #93aebc;
+            --text-faint: #64808f;
+            --mint: #4fe3b0;
+            --mint-deep: #1e8f6c;
+            --amber: #f5b942;
+            --sky: #4fb8e3;
+            --rose: #f26b7a;
+            --savings: #4fe3b0;
+            --needs: #4fb8e3;
+            --wants: #f5a25c;
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 11px;
+            --shadow-1: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+            --shadow-glow: 0 0 40px -8px rgba(79, 227, 176, 0.25);
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0; min-height: 100vh;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: var(--text); background: var(--bg-0);
+            background-image:
+                radial-gradient(ellipse 80% 50% at 15% -5%, rgba(30, 143, 108, 0.28), transparent 60%),
+                radial-gradient(ellipse 70% 50% at 90% 5%, rgba(79, 184, 227, 0.18), transparent 60%),
+                radial-gradient(ellipse 90% 60% at 50% 110%, rgba(245, 185, 66, 0.10), transparent 60%);
+            background-attachment: fixed;
+            display: flex; flex-direction: column; align-items: center;
+            padding: 18px 14px 40px;
+            -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0; pointer-events: none; opacity: 0.035; z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+        .shell { width: 100%; max-width: 1180px; position: relative; z-index: 1; }
+
+        /* ============ HERO ============ */
+        .hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; padding: 0 4px; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-mark {
+            width: 44px; height: 44px; border-radius: 13px;
+            background: linear-gradient(140deg, var(--mint) 0%, var(--mint-deep) 100%);
+            display: grid; place-items: center;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.9rem; color: #04211a;
+            letter-spacing: -0.02em; box-shadow: var(--shadow-glow), inset 0 1px 0 rgba(255,255,255,0.35); flex-shrink: 0;
+        }
+        .brand-mark span { line-height: 1.02; text-align: center; }
+        .brand-text h1 {
+            font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.25rem, 3.4vw, 1.55rem); font-weight: 700;
+            margin: 0; letter-spacing: -0.03em; line-height: 1.1;
+            background: linear-gradient(120deg, #ffffff 20%, #9fe8cf 100%);
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .brand-text p { margin: 2px 0 0; font-size: 0.73rem; color: var(--text-faint); }
+        .month-pill {
+            display: inline-flex; align-items: center; gap: 7px; font-size: 0.71rem; font-weight: 600;
+            color: var(--text-dim); background: var(--glass); border: 1px solid var(--stroke);
+            padding: 7px 13px; border-radius: 40px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        }
+        .month-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 8px var(--mint); animation: pulse 2.2s ease-in-out infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(0.8);} }
+
+        /* ============ COMPACT TOP STRIP (slogan + recon in one slim block) ============ */
+        .top-strip {
+            background: var(--glass); border: 1px solid var(--stroke); border-radius: var(--radius-md);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            margin-bottom: 12px; overflow: hidden;
+        }
+        .strip-slogan {
+            display: flex; align-items: center; gap: 12px;
+            padding: 11px 16px; cursor: pointer; min-height: 46px;
+            background: linear-gradient(120deg, rgba(30,143,108,0.20), rgba(79,184,227,0.10) 60%, rgba(245,185,66,0.08));
+            border-bottom: 1px solid var(--stroke);
+        }
+        .slogan-badge {
+            flex-shrink: 0; font-size: 0.55rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.12em; color: var(--mint);
+            background: rgba(79,227,176,0.10); border: 1px solid rgba(79,227,176,0.30);
+            padding: 4px 9px; border-radius: 30px; white-space: nowrap;
+        }
+        .slogan-rotator { flex: 1; position: relative; height: 2.2rem; overflow: hidden; }
+        .slogan-slide {
+            position: absolute; inset: 0; display: flex; align-items: center;
+            opacity: 0; transform: translateY(110%);
+            transition: opacity 0.55s cubic-bezier(.22,1,.36,1), transform 0.55s cubic-bezier(.22,1,.36,1);
+            font-size: 0.82rem; line-height: 1.3; color: var(--text); padding-right: 8px;
+        }
+        .slogan-slide.active { opacity: 1; transform: translateY(0); }
+        .slogan-slide.exit-up { opacity: 0; transform: translateY(-110%); }
+        .slogan-slide .qm { color: var(--mint); font-family: Georgia, serif; font-weight: 700; }
+        .slogan-slide.quote { font-weight: 600; color: #fff; }
+        .slogan-slide.warning { font-size: 0.75rem; color: #f7d9a0; }
+        .slogan-slide.warning strong { color: var(--amber); }
+        .slogan-dots { flex-shrink: 0; display: flex; gap: 5px; margin-left: 6px; }
+        .slogan-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.22); cursor: pointer; transition: all 0.3s; }
+        .slogan-dot.active { background: var(--mint); box-shadow: 0 0 8px var(--mint); transform: scale(1.3); }
+
+        /* compact recon bar */
+        .strip-recon {
+            display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+            padding: 9px 16px; font-size: 0.72rem; color: var(--text-dim);
+        }
+        .strip-recon .rc-title { font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .strip-recon .rc-pill {
+            font-size: 0.62rem; font-weight: 700; padding: 3px 9px; border-radius: 20px; letter-spacing: 0.02em;
+        }
+        .rc-pill.ok { background: rgba(79,227,176,0.14); color: var(--mint); border: 1px solid rgba(79,227,176,0.35); }
+        .rc-pill.warn { background: rgba(245,185,66,0.14); color: var(--amber); border: 1px solid rgba(245,185,66,0.35); animation: warnPulse 2s ease-in-out infinite; }
+        @keyframes warnPulse { 0%,100%{box-shadow:0 0 0 0 rgba(245,185,66,0.3);} 50%{box-shadow:0 0 0 6px rgba(245,185,66,0);} }
+        .strip-recon .rc-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+        .strip-recon .rc-stat { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+        .strip-recon .rc-stat b { color: var(--text); font-weight: 700; }
+        .strip-recon .rc-stat.parked b { color: var(--amber); }
+        .strip-recon .rc-note { flex: 1 1 200px; min-width: 160px; color: var(--text-faint); font-size: 0.68rem; line-height: 1.4; }
+
+        /* ============ INCOME ============ */
+        .income-card {
+            background: var(--glass); border: 1px solid var(--stroke); border-radius: var(--radius-lg);
+            padding: 16px 20px; margin-bottom: 12px;
+            backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: var(--shadow-1);
+            display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+        }
+        .income-label { flex: 1 1 170px; min-width: 140px; }
+        .income-label .lbl { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-faint); font-weight: 700; margin-bottom: 3px; }
+        .income-label .hint { font-size: 0.76rem; color: var(--text-dim); }
+        .income-field {
+            flex: 0 1 300px; display: flex; align-items: center; gap: 8px;
+            background: rgba(7, 18, 26, 0.6); border: 1px solid var(--stroke); border-radius: 50px;
+            padding: 5px 7px 5px 18px; transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .income-field:focus-within { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(79,227,176,0.15), var(--shadow-glow); }
+        .income-field .cur { font-family: 'Space Grotesk', sans-serif; font-size: 1rem; font-weight: 600; color: var(--mint); flex-shrink: 0; }
+        .income-field input {
+            flex: 1; min-width: 0; border: none; background: transparent; outline: none; color: #fff;
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; padding: 5px 0;
+        }
+        .income-field input::-webkit-outer-spin-button, .income-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .income-field input { -moz-appearance: textfield; appearance: textfield; }
+        .income-breakdown { flex: 1 1 100%; display: flex; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--stroke); padding-top: 10px; margin-top: 2px; }
+        .inc-row { display: inline-flex; align-items: baseline; gap: 6px; font-size: 0.72rem; color: var(--text-dim); }
+        .inc-row .inc-amt { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--mint); font-variant-numeric: tabular-nums; }
+        .inc-row.total { margin-left: auto; color: var(--text); font-weight: 600; }
+        .inc-row.total .inc-amt { color: var(--mint); font-size: 0.92rem; }
+
+        /* ============ BUCKETS ============ */
+        .buckets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+        .bucket {
+            background: var(--glass); border: 1px solid var(--stroke); border-radius: var(--radius-lg);
+            padding: 16px 16px 14px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+            box-shadow: var(--shadow-1); display: flex; flex-direction: column; position: relative; overflow: hidden;
+            transition: transform 0.25s, border-color 0.25s;
+        }
+        .bucket:hover { transform: translateY(-2px); }
+        .bucket::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; opacity: 0.9; }
+        .bucket.savings::before { background: linear-gradient(90deg, var(--savings), transparent); }
+        .bucket.needs::before { background: linear-gradient(90deg, var(--needs), transparent); }
+        .bucket.wants::before { background: linear-gradient(90deg, var(--wants), transparent); }
+
+        .bucket-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+        .bucket-title { display: flex; align-items: center; gap: 8px; }
+        .bucket-emoji { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 0.92rem; flex-shrink: 0; }
+        .savings .bucket-emoji { background: rgba(79,227,176,0.14); }
+        .needs .bucket-emoji { background: rgba(79,184,227,0.14); }
+        .wants .bucket-emoji { background: rgba(245,162,92,0.14); }
+        .bucket-title h2 { font-family: 'Space Grotesk', sans-serif; font-size: 0.98rem; font-weight: 600; margin: 0; letter-spacing: -0.01em; color: var(--text); }
+        .bucket-title .pct { font-size: 0.62rem; font-weight: 700; padding: 2px 7px; border-radius: 20px; }
+        .savings .pct { background: rgba(79,227,176,0.14); color: var(--savings); }
+        .needs .pct { background: rgba(79,184,227,0.14); color: var(--needs); }
+        .wants .pct { background: rgba(245,162,92,0.14); color: var(--wants); }
+
+        /* headline ACTUAL amount + colour logic */
+        .bucket-actual {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.03em;
+            line-height: 1.1; margin: 6px 0 1px; font-variant-numeric: tabular-nums; transition: color 0.3s;
+        }
+        .bucket-actual.good { color: var(--mint); }
+        .bucket-actual.bad { color: var(--rose); }
+        .bucket-subline { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+        .bucket-target-inline { font-size: 0.66rem; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+        .bucket-target-inline b { color: var(--text-dim); font-weight: 600; }
+        .bucket-chip {
+            font-size: 0.6rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.02em;
+            display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+        }
+        .chip-good { background: rgba(79,227,176,0.14); color: var(--mint); }
+        .chip-bad { background: rgba(242,107,122,0.14); color: var(--rose); }
+        .chip-under { background: rgba(79,184,227,0.16); color: var(--sky); }
+
+        .subitems { display: flex; flex-direction: column; gap: 1px; flex: 1; }
+        .subcat { border-radius: 9px; overflow: hidden; }
+        .subcat-head { display: flex; align-items: center; gap: 7px; padding: 8px 9px; cursor: pointer; border-radius: 9px; transition: background 0.15s; user-select: none; }
+        .subcat-head:hover { background: rgba(255,255,255,0.04); }
+        .subcat-head .chev { width: 11px; font-size: 0.52rem; color: var(--text-faint); transition: transform 0.22s cubic-bezier(.22,1,.36,1), color 0.2s; display: grid; place-items: center; flex-shrink: 0; }
+        .subcat.open .subcat-head .chev { transform: rotate(90deg); color: var(--mint); }
+        .subcat-head .sc-label { flex: 1; font-size: 0.77rem; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .subcat-head .sc-count { font-size: 0.58rem; font-weight: 700; color: var(--text-faint); background: rgba(255,255,255,0.05); padding: 1px 6px; border-radius: 20px; flex-shrink: 0; }
+        .subcat-head .sc-total { font-family: 'Space Grotesk', sans-serif; font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; min-width: 62px; flex-shrink: 0; }
+        .savings .sc-total { color: var(--savings); }
+        .needs .sc-total { color: var(--needs); }
+        .wants .sc-total { color: var(--wants); }
+        .sc-del { border: none; background: transparent; color: var(--text-faint); font-size: 0.85rem; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; flex-shrink: 0; transition: background 0.15s, color 0.15s; opacity: 0; }
+        .subcat-head:hover .sc-del { opacity: 1; }
+        .sc-del:hover { background: rgba(242,107,122,0.15); color: var(--rose); }
+
+        .subcat-body { display: none; padding: 2px 9px 8px 28px; margin-left: 5px; border-left: 1px solid rgba(120,190,200,0.12); }
+        .subcat.open .subcat-body { display: block; }
+
+        .txn { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 5px 0; border-bottom: 1px solid rgba(120,190,200,0.07); align-items: center; }
+        .txn:last-child { border-bottom: none; }
+        .txn-main { min-width: 0; }
+        .txn-desc { width: 100%; background: transparent; border: none; outline: none; color: var(--text); font-family: inherit; font-size: 0.73rem; font-weight: 500; padding: 1px 0; text-overflow: ellipsis; }
+        .txn-desc::placeholder { color: var(--text-faint); }
+        .txn-desc:focus { color: #fff; }
+        .txn-meta { display: flex; align-items: center; gap: 6px; margin-top: 1px; }
+        .txn-date { background: transparent; border: none; outline: none; color: var(--text-faint); font-family: inherit; font-size: 0.62rem; padding: 0; cursor: pointer; width: 90px; }
+        .txn-date::-webkit-calendar-picker-indicator { opacity: 0.3; cursor: pointer; filter: invert(1); width: 10px; }
+        .txn-right { display: flex; align-items: center; gap: 3px; }
+        .txn-amount { width: 74px; background: transparent; border: none; outline: none; color: var(--text-dim); font-family: 'Space Grotesk', sans-serif; font-size: 0.75rem; font-weight: 600; text-align: right; padding: 2px 0; font-variant-numeric: tabular-nums; border-radius: 5px; transition: color 0.15s, background 0.15s; }
+        .txn-amount:focus { color: #fff; background: rgba(255,255,255,0.05); }
+        .txn-amount::-webkit-outer-spin-button, .txn-amount::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .txn-del { border: none; background: transparent; color: var(--text-faint); font-size: 0.8rem; width: 17px; height: 17px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; flex-shrink: 0; opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s; }
+        .txn:hover .txn-del { opacity: 1; }
+        .txn-del:hover { background: rgba(242,107,122,0.15); color: var(--rose); }
+        .txn-empty { font-size: 0.68rem; color: var(--text-faint); font-style: italic; padding: 5px 0; }
+        .add-txn { border: none; background: transparent; color: var(--mint); font-family: inherit; font-size: 0.65rem; font-weight: 600; padding: 4px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; opacity: 0.75; transition: opacity 0.15s; }
+        .add-txn:hover { opacity: 1; }
+        .add-txn::before { content: '+'; font-size: 0.82rem; }
+
+        .add-subcat { border: 1px dashed rgba(120,190,200,0.2); background: transparent; color: var(--text-dim); font-family: inherit; font-size: 0.66rem; font-weight: 500; padding: 7px 10px; border-radius: 9px; cursor: pointer; margin-top: 9px; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s; }
+        .add-subcat:hover { border-color: var(--mint); color: var(--mint); background: rgba(79,227,176,0.05); }
+
+        /* ============ PARKED (collapsed by default) ============ */
+        .parked-card { background: linear-gradient(150deg, rgba(245,185,66,0.10), rgba(245,162,92,0.05)); border: 1px solid rgba(245,185,66,0.28); border-radius: var(--radius-md); margin-bottom: 12px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); overflow: hidden; }
+        .parked-card.hidden { display: none; }
+        .parked-toggle { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; user-select: none; }
+        .parked-toggle:hover { background: rgba(245,185,66,0.05); }
+        .parked-toggle .pk-chev { font-size: 0.55rem; color: var(--amber); transition: transform 0.22s; display: grid; place-items: center; width: 12px; }
+        .parked-card.open .parked-toggle .pk-chev { transform: rotate(90deg); }
+        .parked-toggle h3 { margin: 0; font-size: 0.88rem; font-weight: 700; color: var(--amber); display: flex; align-items: center; gap: 6px; flex: 1; }
+        .parked-count { font-size: 0.64rem; font-weight: 700; background: rgba(245,185,66,0.18); color: var(--amber); padding: 2px 8px; border-radius: 20px; }
+        .parked-toggle .pk-total { font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+        .parked-body-wrap { display: none; padding: 0 14px 14px; }
+        .parked-card.open .parked-body-wrap { display: block; }
+        .parked-sub { font-size: 0.71rem; color: rgba(247,217,160,0.75); margin: 0 0 12px; line-height: 1.5; }
+        .parked-sub strong { color: #f7d9a0; }
+
+        .parked-item { background: rgba(7,18,26,0.55); border: 1px solid rgba(245,185,66,0.18); border-radius: var(--radius-sm); padding: 11px 13px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; align-items: center; transition: border-color 0.2s; }
+        .parked-item:hover { border-color: rgba(245,185,66,0.4); }
+        .parked-item .pi-main { min-width: 0; }
+        .parked-item .pi-date { font-size: 0.61rem; color: var(--text-faint); font-weight: 600; letter-spacing: 0.03em; }
+        .parked-item .pi-desc { font-size: 0.79rem; font-weight: 600; color: var(--text); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .parked-item .pi-note { font-size: 0.65rem; color: rgba(247,217,160,0.7); margin-top: 3px; line-height: 1.35; }
+        .parked-item .pi-amount { text-align: right; }
+        .parked-item .pi-amount input { width: 100%; min-width: 68px; max-width: 105px; background: rgba(245,185,66,0.08); border: 1px solid rgba(245,185,66,0.25); border-radius: 8px; color: var(--amber); font-family: 'Space Grotesk', sans-serif; font-size: 0.96rem; font-weight: 700; text-align: right; padding: 5px 8px; outline: none; font-variant-numeric: tabular-nums; }
+        .parked-item .pi-amount input:focus { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(245,185,66,0.2); }
+        .parked-item .pi-amount input::-webkit-outer-spin-button, .parked-item .pi-amount input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .pi-controls { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr auto; gap: 7px; margin-top: 4px; }
+        .pi-controls select {
+            font-family: inherit; font-size: 0.73rem; font-weight: 500; padding: 8px 10px; border-radius: 9px;
+            border: 1px solid rgba(245,185,66,0.22); background: rgba(7,18,26,0.7); color: var(--text);
+            outline: none; cursor: pointer; min-width: 0; transition: border-color 0.2s; appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2393aebc' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 10px center; padding-right: 24px;
+        }
+        .pi-controls select:focus { border-color: var(--amber); }
+        .pi-controls select:disabled { opacity: 0.4; cursor: not-allowed; }
+        .file-btn { font-family: inherit; font-size: 0.73rem; font-weight: 700; padding: 8px 14px; border-radius: 9px; border: none; cursor: pointer; background: linear-gradient(135deg, var(--amber), #e0a028); color: #2a1a00; transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s; white-space: nowrap; }
+        .file-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 18px -4px rgba(245,185,66,0.5); }
+        .file-btn:active:not(:disabled) { transform: translateY(0); }
+        .file-btn:disabled { background: rgba(245,185,66,0.15); color: rgba(247,217,160,0.4); cursor: not-allowed; }
+
+        /* ============ TOTALS BAR ============ */
+        .totals-bar { background: var(--glass-strong); border: 1px solid var(--stroke); border-radius: var(--radius-lg); padding: 16px 22px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: var(--shadow-1); display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .tot-item { text-align: center; }
+        .tot-item .tl { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-faint); font-weight: 700; margin-bottom: 3px; }
+        .tot-item .tv { font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #fff; }
+        .tot-item.parked-item-total .tv { color: var(--amber); }
+        .tot-item.total-spent .tv { color: var(--mint); }
+
+        .foot { text-align: center; font-size: 0.7rem; color: var(--text-faint); margin-top: 18px; line-height: 1.5; }
+        .foot b { color: var(--text-dim); font-weight: 600; }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width: 860px) {
+            .buckets { grid-template-columns: 1fr; gap: 10px; }
+            .totals-bar { grid-template-columns: 1fr; gap: 10px; }
+            .tot-item { display: flex; justify-content: space-between; align-items: baseline; text-align: left; }
+            .tot-item .tl { margin-bottom: 0; }
+            .slogan-badge { display: none; }
+            .strip-recon .rc-note { display: none; }
+        }
+        @media (max-width: 560px) {
+            body { padding: 12px 10px 30px; }
+            .income-card { padding: 14px 16px; border-radius: 20px; }
+            .income-field { flex-basis: 100%; }
+            .income-field input { font-size: 1.3rem; }
+            .bucket { padding: 14px 13px 12px; border-radius: 20px; }
+            .bucket-actual { font-size: 1.5rem; }
+            .pi-controls { grid-template-columns: 1fr 1fr; }
+            .pi-controls .file-btn { grid-column: 1 / -1; }
+            .slogan-rotator { height: 2.1rem; }
+            .slogan-dots { display: none; }
+            .brand-mark { width: 40px; height: 40px; font-size: 0.82rem; }
+            .brand-text h1 { font-size: 1.2rem; }
+            .txn-amount { width: 62px; }
+            .sc-total { min-width: 54px; font-size: 0.75rem; }
+            .strip-slogan { padding: 9px 13px; min-height: 42px; }
+            .strip-recon { padding: 8px 13px; gap: 8px 12px; }
+            .totals-bar { padding: 14px 16px; }
+        }
+        @media (max-width: 380px) {
+            .strip-recon .rc-stats { gap: 8px; }
+            .bucket-title h2 { font-size: 0.9rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+
+    <!-- HERO -->
+    <header class="hero">
+        <div class="brand">
+            <div class="brand-mark"><span>20<br>60<br>20</span></div>
+            <div class="brand-text">
+                <h1>Smart Budget</h1>
+                <p>Save first. Cover essentials. Enjoy the rest.</p>
+            </div>
+        </div>
+        <div class="month-pill"><span class="dot"></span>April 2026</div>
+    </header>
+
+    <!-- COMPACT TOP STRIP: slogan + recon -->
+    <div class="top-strip">
+        <div class="strip-slogan" id="sloganBanner" title="Tap to pause / resume">
+            <span class="slogan-badge">Reality check</span>
+            <div class="slogan-rotator" id="sloganRotator">
+                <div class="slogan-slide quote active"><span class="qm">“</span>Using money you haven't earned yet, to buy things you don't need, to impress people you don't like.<span class="qm">”</span></div>
+                <div class="slogan-slide">Every dollar you don't track is a dollar working for someone else's future.</div>
+                <div class="slogan-slide">Budgeting isn't restriction — it's deciding in advance what matters more than impulse.</div>
+                <div class="slogan-slide">You don't have a money problem — you have an untracked-spending problem.</div>
+                <div class="slogan-slide">The 20/60/20 rule is the cheapest financial advisor you'll ever meet.</div>
+                <div class="slogan-slide">Buy the latte. Just know you're buying it with money earmarked for something else.</div>
+                <div class="slogan-slide">Rich is not how much you earn — it's how much you keep and grow.</div>
+                <div class="slogan-slide warning"><strong>⚠ Bank secret:</strong> They already have every transaction — your leakage is their revenue. Track it yourself.</div>
+                <div class="slogan-slide warning"><strong>⚠ Not your friend:</strong> Banks are not your advisor or well-wisher. Their model depends on you not noticing the leaks.</div>
+                <div class="slogan-slide warning"><strong>⚠ Nobody else will:</strong> Every merchant and amount is in their system. They will never nudge you. You must.</div>
+            </div>
+            <div class="slogan-dots" id="sloganDots"></div>
+        </div>
+        <div class="strip-recon">
+            <span class="rc-title"><span>🔍</span> Recon</span>
+            <span class="rc-pill ok" id="integrityStatus">✓ Every line accounted for</span>
+            <span class="rc-stats">
+                <span class="rc-stat">Lines <b id="statTotalLines">0</b></span>
+                <span class="rc-stat">Classified <b id="statClassified">0</b></span>
+                <span class="rc-stat parked">Parked <b id="statParked">0</b></span>
+                <span class="rc-stat">Outflow <b id="statOutflow">S$0</b></span>
+            </span>
+            <span class="rc-note" id="integrityNote"></span>
+        </div>
+    </div>
+
+    <!-- INCOME -->
+    <div class="income-card">
+        <div class="income-label">
+            <div class="lbl">Monthly take-home pay</div>
+            <div class="hint">Your net income — the number everything is split from.</div>
+        </div>
+        <div class="income-field">
+            <span class="cur">S$</span>
+            <input type="number" id="incomeInput" value="9500.51" min="0" step="100" placeholder="0" inputmode="decimal">
+        </div>
+        <div class="income-breakdown" id="incomeBreakdown"></div>
+    </div>
+
+    <!-- PARKED (collapsed by default) -->
+    <div class="parked-card hidden" id="parkedPanel">
+        <div class="parked-toggle" id="parkedToggle">
+            <span class="pk-chev">▶</span>
+            <h3>⚠ Others / Unclassified</h3>
+            <span class="parked-count" id="parkedCount">0</span>
+            <span class="pk-total" id="parkedHeaderTotal">S$0.00</span>
+        </div>
+        <div class="parked-body-wrap">
+            <p class="parked-sub">Choose a <strong>bucket</strong> → <strong>sub-category</strong> and tap <strong>File</strong> to move it in. Parked items stay visible so nothing is lost.</p>
+            <div id="parkedBody"></div>
+        </div>
+    </div>
+
+    <!-- BUCKETS -->
+    <div class="buckets">
+        <!-- SAVINGS -->
+        <div class="bucket savings">
+            <div class="bucket-head">
+                <div class="bucket-title">
+                    <div class="bucket-emoji">🛟</div>
+                    <h2>Savings <span class="pct">20%</span></h2>
+                </div>
+            </div>
+            <div class="bucket-actual" id="savingsActual">S$0</div>
+            <div class="bucket-subline">
+                <span class="bucket-target-inline">Target <b id="savingsAmount">S$1,900</b></span>
+                <span class="bucket-chip" id="savingsChip">—</span>
+            </div>
+            <div class="subitems" id="savingsSubitems"></div>
+            <button class="add-subcat" data-add-bucket="savings">+ Add savings sub-category</button>
+        </div>
+
+        <!-- NEEDS -->
+        <div class="bucket needs">
+            <div class="bucket-head">
+                <div class="bucket-title">
+                    <div class="bucket-emoji">🏠</div>
+                    <h2>Needs <span class="pct">60%</span></h2>
+                </div>
+            </div>
+            <div class="bucket-actual" id="needsActual">S$0</div>
+            <div class="bucket-subline">
+                <span class="bucket-target-inline">Target <b id="needsAmount">S$5,700</b></span>
+                <span class="bucket-chip" id="needsChip">—</span>
+            </div>
+            <div class="subitems" id="needsSubitems"></div>
+            <button class="add-subcat" data-add-bucket="needs">+ Add needs sub-category</button>
+        </div>
+
+        <!-- WANTS -->
+        <div class="bucket wants">
+            <div class="bucket-head">
+                <div class="bucket-title">
+                    <div class="bucket-emoji">🎉</div>
+                    <h2>Wants <span class="pct">20%</span></h2>
+                </div>
+            </div>
+            <div class="bucket-actual" id="wantsActual">S$0</div>
+            <div class="bucket-subline">
+                <span class="bucket-target-inline">Target <b id="wantsAmount">S$1,900</b></span>
+                <span class="bucket-chip" id="wantsChip">—</span>
+            </div>
+            <div class="subitems" id="wantsSubitems"></div>
+            <button class="add-subcat" data-add-bucket="wants">+ Add wants sub-category</button>
+        </div>
+    </div>
+
+    <!-- TOTALS -->
+    <div class="totals-bar">
+        <div class="tot-item">
+            <div class="tl">Target total (20/60/20)</div>
+            <div class="tv" id="totalAllocated">S$9,501</div>
+        </div>
+        <div class="tot-item total-spent">
+            <div class="tl">Your simulated total</div>
+            <div class="tv" id="simTotal">S$0</div>
+        </div>
+        <div class="tot-item parked-item-total">
+            <div class="tl">Parked (not in totals)</div>
+            <div class="tv" id="parkedTotalDisplay">S$0</div>
+        </div>
+    </div>
+
+    <div class="foot">
+        <b>20% savings · 60% needs · 20% wants</b> — green = within ideal band · red = over · sky = under (a win for Needs/Wants).
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    // ROLLING SLOGAN
+    // ============================================================
+    (function() {
+        const slides = document.querySelectorAll('.slogan-slide');
+        const dotsContainer = document.getElementById('sloganDots');
+        const banner = document.getElementById('sloganBanner');
+        let current = 0, timer = null, paused = false;
+        const INTERVAL = 4500;
+
+        slides.forEach((_, i) => {
+            const dot = document.createElement('span');
+            dot.className = 'slogan-dot' + (i === 0 ? ' active' : '');
+            dot.addEventListener('click', (e) => { e.stopPropagation(); goTo(i); restart(); });
+            dotsContainer.appendChild(dot);
+        });
+        const dots = dotsContainer.querySelectorAll('.slogan-dot');
+
+        function goTo(i) {
+            if (i === current) return;
+            const prev = slides[current], next = slides[i];
+            prev.classList.remove('active'); prev.classList.add('exit-up');
+            next.classList.remove('exit-up', 'active');
+            void next.offsetWidth;
+            next.classList.add('active');
+            setTimeout(() => prev.classList.remove('exit-up'), 560);
+            dots[current].classList.remove('active');
+            dots[i].classList.add('active');
+            current = i;
+        }
+        function next() { if (!paused) goTo((current + 1) % slides.length); }
+        function start() { if (timer) clearInterval(timer); timer = setInterval(next, INTERVAL); }
+        function restart() { start(); }
+        banner.addEventListener('click', () => {
+            paused = !paused;
+            if (paused) { clearInterval(timer); banner.style.opacity = '0.8'; }
+            else { start(); banner.style.opacity = '1'; }
+        });
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) {
+            slides.forEach((s, i) => { if (i > 0) s.style.display = 'none'; });
+            dotsContainer.style.display = 'none';
+        } else start();
+    })();
+
+    // ============================================================
+    // BUDGET CALCULATOR
+    // ============================================================
+    (function() {
+        const STATEMENT_LINES = [
+            { date: '2026-04-01', description: 'Standing Instruction YADAV SANDEEP KUMAR (SAVINGAMT)', amount: 1000.00, bucket: 'savings', subcategory: 'Emergency fund', confidence: 'ok', notes: 'Recurring savings standing instruction' },
+            { date: '2026-04-01', description: 'Debit Card BUS/MRT 822879088', amount: 16.56, bucket: 'needs', subcategory: 'Transport / petrol', confidence: 'ok' },
+            { date: '2026-04-01', description: 'Debit Card TOAST BOX - HLM', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-01', description: 'Debit Card THE BRICK SHOP PTE LTD', amount: 71.10, bucket: 'wants', subcategory: 'Shopping & clothes', confidence: 'ok', notes: 'Lego/hobby shop' },
+            { date: '2026-04-01', description: 'Debit Card TOAST BOX - SELETAR MA', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-01', description: 'Debit Card TOAST BOX @ TP1 (2) [line 1]', amount: 0, bucket: null, subcategory: null, confidence: 'parked', notes: 'Amount blank in statement — please enter' },
+            { date: '2026-04-01', description: 'Debit Card TOAST BOX @ TP1 (2) [line 2]', amount: 0, bucket: null, subcategory: null, confidence: 'parked', notes: 'Amount blank in statement — please enter' },
+            { date: '2026-04-01', description: 'Debit Card GRAB* A-95L3CDTGW47FAV', amount: 20.20, bucket: 'wants', subcategory: 'Transport / petrol', confidence: 'ok', notes: 'Ride-hailing - Wants' },
+            { date: '2026-04-02', description: 'Debit Card VAANGO V024 NEW DELHI (INR335)', amount: 0, bucket: null, subcategory: null, confidence: 'parked', notes: 'INR335 — amount missing, please enter SGD equivalent' },
+            { date: '2026-04-02', description: 'Debit Card HALDI RAMS NEW DELHI (INR1068)', amount: 0, bucket: null, subcategory: null, confidence: 'parked', notes: 'INR1068 — amount missing, please enter SGD equivalent' },
+            { date: '2026-04-02', description: 'Debit Card FITNESS FIRST SPORE', amount: 0, bucket: null, subcategory: null, confidence: 'parked', notes: 'Amount missing, please enter' },
+            { date: '2026-04-14', description: 'Debit Card FAIRPRICE FINEST-SELET', amount: 15.60, bucket: 'needs', subcategory: 'Groceries & market', confidence: 'ok' },
+            { date: '2026-04-15', description: 'FAST PAYNOW TRANSFER TO FRITZIE', amount: 20.00, bucket: 'needs', subcategory: 'Maid / childcare help', confidence: 'ok', notes: 'Helper payment' },
+            { date: '2026-04-15', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-15', description: 'Debit Card GREENDOT - TAMPINES 1', amount: 9.90, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-15', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-15', description: 'Debit Card COLD STORAGE TAMPINES', amount: 6.75, bucket: 'needs', subcategory: 'Groceries & market', confidence: 'ok' },
+            { date: '2026-04-16', description: 'Outward Telegraphic Transfer MB60416065453382', amount: 110.02, bucket: 'needs', subcategory: 'Maid / childcare help', confidence: 'ok', notes: 'Remittance' },
+            { date: '2026-04-16', description: 'Funds Transfer TOP-UP PAYLAH! JYOTI', amount: 50.00, bucket: 'needs', subcategory: 'Maid / childcare help', confidence: 'ok', notes: 'Helper top-up' },
+            { date: '2026-04-17', description: 'FAST PAYNOW TRANSFER TO ELAINE VICTORIA YANG', amount: 48.00, bucket: 'needs', subcategory: 'Maid / childcare help', confidence: 'ok', notes: 'Household payment' },
+            { date: '2026-04-17', description: 'Cash Withdrawal COMPASS ONE BR', amount: 100.00, bucket: 'needs', subcategory: 'Groceries & market', confidence: 'ok', notes: 'Cash — likely household' },
+            { date: '2026-04-17', description: 'FAST PAYNOW TRANSFER TO FRITZIE', amount: 45.00, bucket: 'needs', subcategory: 'Maid / childcare help', confidence: 'ok', notes: 'Helper payment' },
+            { date: '2026-04-17', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-17', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-17', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-18', description: 'FAST PAYNOW TRANSFER TO SIMBA TELECOM', amount: 12.00, bucket: 'needs', subcategory: 'Phone & internet', confidence: 'ok' },
+            { date: '2026-04-18', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-20', description: 'FAST PAYNOW TRANSFER TO FRITZIE', amount: 180.00, bucket: 'needs', subcategory: 'Maid / childcare help', confidence: 'ok', notes: 'Helper payment' },
+            { date: '2026-04-20', description: 'Debit Card TOAST BOX - CP2', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-20', description: 'Debit Card ESTHECLINIC', amount: 795.00, bucket: null, subcategory: null, confidence: 'parked', notes: 'Aesthetic clinic — Needs (medical) or Wants (cosmetic)? Please tag.' },
+            { date: '2026-04-20', description: 'Debit Card SANOOK KITCHEN-SENGKAN', amount: 16.55, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-20', description: 'Debit Card WATSONS - SELETAR MALL', amount: 17.72, bucket: 'needs', subcategory: 'Medical & dental', confidence: 'ok', notes: 'Pharmacy' },
+            { date: '2026-04-20', description: 'Debit Card P.SKOOL.COM/GWLZN (USD99)', amount: 130.24, bucket: null, subcategory: null, confidence: 'parked', notes: 'Online learning subscription — Needs (education) or Wants (subscription)? Please tag.' },
+            { date: '2026-04-21', description: 'FAST PAYNOW TRANSFER TO FRITZIE', amount: 1060.00, bucket: 'needs', subcategory: 'Maid / childcare help', confidence: 'ok', notes: 'Helper salary' },
+            { date: '2026-04-21', description: 'Debit Card FAIRPRICE FINEST-SELET', amount: 5.55, bucket: 'needs', subcategory: 'Groceries & market', confidence: 'ok' },
+            { date: '2026-04-21', description: 'Debit Card COLD STORAGE-GREENWICH', amount: 40.76, bucket: 'needs', subcategory: 'Groceries & market', confidence: 'ok' },
+            { date: '2026-04-21', description: 'Debit Card POPULAR BOOK COMPANY-S', amount: 23.10, bucket: 'needs', subcategory: 'School fees / tuition', confidence: 'ok', notes: 'Books/educational' },
+            { date: '2026-04-21', description: 'Debit Card GUARDIAN SELETAR MALL', amount: 35.65, bucket: 'needs', subcategory: 'Medical & dental', confidence: 'ok', notes: 'Pharmacy' },
+            { date: '2026-04-22', description: 'Debit Card BUS/MRT 835627004', amount: 17.92, bucket: 'needs', subcategory: 'Transport / petrol', confidence: 'ok' },
+            { date: '2026-04-22', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-22', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-23', description: 'Debit Card TOAST BOX @ TP1', amount: 4.70, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-23', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-24', description: 'FAST PAYNOW TRANSFER TO FRITZIE', amount: 30.00, bucket: 'needs', subcategory: 'Maid / childcare help', confidence: 'ok', notes: 'Helper payment' },
+            { date: '2026-04-24', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-24', description: 'Debit Card GRAB* A-98KQX3NGWXGHAV', amount: 19.70, bucket: 'wants', subcategory: 'Transport / petrol', confidence: 'ok', notes: 'Ride-hailing - Wants' },
+            { date: '2026-04-25', description: 'Debit Card BUS/MRT 838017917', amount: 16.29, bucket: 'needs', subcategory: 'Transport / petrol', confidence: 'ok' },
+            { date: '2026-04-25', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-25', description: 'Debit Card TOAST BOX - WHEELOCK', amount: 2.40, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-25', description: 'Debit Card GRAB* A-98MFI78GWFU8AV', amount: 16.70, bucket: 'wants', subcategory: 'Transport / petrol', confidence: 'ok', notes: 'Ride-hailing - Wants' },
+            { date: '2026-04-25', description: 'Debit Card GRAB* A-98MFI78GWFU8AV (second)', amount: 1.80, bucket: 'wants', subcategory: 'Transport / petrol', confidence: 'ok', notes: 'Ride-hailing - Wants' },
+            { date: '2026-04-25', description: 'Debit Card NATHAN - AUTONOMY DUBAI (USD1000)', amount: 1319.53, bucket: null, subcategory: null, confidence: 'parked', notes: 'Large USD1000 purchase — likely Wants (shopping/luxury) but please confirm and tag.' },
+            { date: '2026-04-25', description: 'Debit Card GUARDIAN SERANGOON NEX', amount: 44.85, bucket: 'needs', subcategory: 'Medical & dental', confidence: 'ok', notes: 'Pharmacy' },
+            { date: '2026-04-27', description: 'FAST PAYNOW TRANSFER TO FRITZIE', amount: 160.00, bucket: 'needs', subcategory: 'Maid / childcare help', confidence: 'ok', notes: 'Helper payment' },
+            { date: '2026-04-27', description: 'Debit Card SP DIGITAL PL-UTILITIE', amount: 236.81, bucket: 'needs', subcategory: 'Utilities & bills', confidence: 'ok' },
+            { date: '2026-04-27', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-27', description: 'Debit Card STAYTION SINGAPORE', amount: 14.00, bucket: 'wants', subcategory: 'Entertainment & movies', confidence: 'ok', notes: 'Lounge access' },
+            { date: '2026-04-27', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-27', description: 'Debit Card TOAST BOX - CP2', amount: 4.70, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-27', description: 'Debit Card GRAB* A-98TUNKKG29VEAV', amount: 30.40, bucket: 'wants', subcategory: 'Transport / petrol', confidence: 'ok', notes: 'Ride-hailing - Wants' },
+            { date: '2026-04-29', description: 'FAST PAYNOW TRANSFER TO FRITZIE', amount: 60.00, bucket: 'needs', subcategory: 'Maid / childcare help', confidence: 'ok', notes: 'Helper payment' },
+            { date: '2026-04-29', description: 'Debit Card BUS/MRT 840597774', amount: 21.59, bucket: 'needs', subcategory: 'Transport / petrol', confidence: 'ok' },
+            { date: '2026-04-29', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-30', description: 'Debit Card TOAST BOX @ TP1', amount: 2.20, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' },
+            { date: '2026-04-30', description: 'Debit Card TOAST BOX @ TP1', amount: 6.60, bucket: 'wants', subcategory: 'Eating out & cafes', confidence: 'ok' }
+        ];
+
+        const INCOME_LINES = [
+            { date: '2026-04-28', description: 'Salary NEURONES IT ASIA PTE. LTD.', amount: 9500.00, subcategory: 'Salary' },
+            { date: '2026-04-30', description: 'Interest Earned', amount: 0.51, subcategory: 'Interest' }
+        ];
+
+        const FIXED_SUBCATS = {
+            savings: ['Emergency fund','Retirement (CPF/SRS)',"Kids' education",'Investments','Home / renovation goal','Family travel fund'],
+            needs: ['Housing loan / rent','Loan payments (car, etc.)','Utilities & bills','Groceries & market','Transport / petrol','Insurance premiums','Medical & dental','School fees / tuition','Phone & internet','Maid / childcare help'],
+            wants: ['Eating out & cafes','Holidays & staycations','Shopping & clothes','Entertainment & movies','Hobbies & sports','Gifts & celebrations','Subscriptions & apps','Gym / club memberships','Transport / petrol']
+        };
+
+        const RATIOS = { savings: 0.2, needs: 0.6, wants: 0.2 };
+        // tolerance band for "green / within ideal" — ±1% of income
+        const TOLERANCE = 0.01;
+
+        const incomeInput = document.getElementById('incomeInput');
+        const totalAllocated = document.getElementById('totalAllocated');
+        const simTotalEl = document.getElementById('simTotal');
+        const incomeBreakdown = document.getElementById('incomeBreakdown');
+
+        const targetAmountEls = { savings: document.getElementById('savingsAmount'), needs: document.getElementById('needsAmount'), wants: document.getElementById('wantsAmount') };
+        const actualEls = { savings: document.getElementById('savingsActual'), needs: document.getElementById('needsActual'), wants: document.getElementById('wantsActual') };
+        const chipEls = { savings: document.getElementById('savingsChip'), needs: document.getElementById('needsChip'), wants: document.getElementById('wantsChip') };
+        const listEls = { savings: document.getElementById('savingsSubitems'), needs: document.getElementById('needsSubitems'), wants: document.getElementById('wantsSubitems') };
+
+        const statTotalLines = document.getElementById('statTotalLines');
+        const statClassified = document.getElementById('statClassified');
+        const statParked = document.getElementById('statParked');
+        const statOutflow = document.getElementById('statOutflow');
+        const integrityStatus = document.getElementById('integrityStatus');
+        const integrityNote = document.getElementById('integrityNote');
+
+        const parkedPanel = document.getElementById('parkedPanel');
+        const parkedBody = document.getElementById('parkedBody');
+        const parkedCount = document.getElementById('parkedCount');
+        const parkedHeaderTotal = document.getElementById('parkedHeaderTotal');
+        const parkedTotalDisplay = document.getElementById('parkedTotalDisplay');
+        const parkedToggle = document.getElementById('parkedToggle');
+
+        let parkedOpen = false;
+        parkedToggle.addEventListener('click', () => {
+            parkedOpen = !parkedOpen;
+            parkedPanel.classList.toggle('open', parkedOpen);
+        });
+
+        let workingLines = STATEMENT_LINES.map((l, i) => ({ ...l, _id: 'line-' + i }));
+
+        function formatSGD(v) { if (isNaN(v) || v < 0) v = 0; return 'S$' + Math.round(v).toLocaleString('en-SG'); }
+        function formatSGD2(v) { if (isNaN(v) || v < 0) v = 0; return 'S$' + Number(v).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        function getIncome() { let v = parseFloat(incomeInput.value); if (isNaN(v) || v < 0) v = 0; return v; }
+
+        function renderIncome() {
+            incomeBreakdown.innerHTML = '';
+            let total = 0;
+            INCOME_LINES.forEach(t => {
+                total += t.amount;
+                const el = document.createElement('span');
+                el.className = 'inc-row';
+                el.innerHTML = `<span>${t.date.slice(5)} · ${t.description.split(' ').slice(0,2).join(' ')}</span><span class="inc-amt">+S$${t.amount.toFixed(2)}</span>`;
+                incomeBreakdown.appendChild(el);
+            });
+            const tot = document.createElement('span');
+            tot.className = 'inc-row total';
+            tot.innerHTML = `<span>Total income</span><span class="inc-amt">S$${total.toFixed(2)}</span>`;
+            incomeBreakdown.appendChild(tot);
+        }
+
+        // ---- transaction row ----
+        function createTxnRow(bucket, block, line) {
+            const row = document.createElement('div');
+            row.className = 'txn';
+            row.dataset.lineId = line._id;
+
+            const main = document.createElement('div');
+            main.className = 'txn-main';
+            const desc = document.createElement('input');
+            desc.type = 'text'; desc.className = 'txn-desc'; desc.placeholder = 'Description';
+            desc.value = line.description || '';
+            if (line.notes) desc.title = line.notes;
+            const meta = document.createElement('div');
+            meta.className = 'txn-meta';
+            const dateInput = document.createElement('input');
+            dateInput.type = 'date'; dateInput.className = 'txn-date'; dateInput.value = line.date || '';
+            meta.appendChild(dateInput);
+            main.appendChild(desc); main.appendChild(meta);
+
+            const right = document.createElement('div');
+            right.className = 'txn-right';
+            const amount = document.createElement('input');
+            amount.type = 'number'; amount.className = 'txn-amount'; amount.min = '0'; amount.step = '0.01';
+            amount.placeholder = '0.00'; amount.inputMode = 'decimal';
+            amount.value = (line.amount === undefined || line.amount === null) ? '' : line.amount;
+            const del = document.createElement('button');
+            del.type = 'button'; del.className = 'txn-del'; del.title = 'Move to Others (nothing is lost)'; del.textContent = '×';
+            right.appendChild(amount); right.appendChild(del);
+
+            row.appendChild(main); row.appendChild(right);
+
+            amount.addEventListener('input', () => {
+                const v = parseFloat(amount.value);
+                const t = workingLines.find(l => l._id === line._id);
+                if (t) t.amount = isNaN(v) ? 0 : v;
+                recalcBlock(block, bucket);
+                updateAll();
+            });
+            amount.addEventListener('blur', () => {
+                if (amount.value.trim() === '') amount.value = 0;
+                const v = parseFloat(amount.value);
+                const t = workingLines.find(l => l._id === line._id);
+                if (t) t.amount = isNaN(v) ? 0 : v;
+                recalcBlock(block, bucket); updateAll();
+            });
+            del.addEventListener('click', () => {
+                const t = workingLines.find(l => l._id === line._id);
+                if (t) { t.bucket = null; t.subcategory = null; t.confidence = 'parked'; }
+                row.remove();
+                recalcBlock(block, bucket); rebuildAll();
+            });
+            return row;
+        }
+
+        function recalcBlock(block, bucket) {
+            let total = 0, count = 0;
+            block.querySelectorAll('.txn-amount').forEach(inp => {
+                let v = parseFloat(inp.value);
+                if (isNaN(v) || v < 0) v = 0;
+                total += v; count++;
+            });
+            block.dataset.amount = total;
+            const tEl = block.querySelector('.sc-total');
+            if (tEl) tEl.textContent = formatSGD(total);
+            const cEl = block.querySelector('.sc-count');
+            if (cEl) cEl.textContent = count;
+        }
+
+        // ---- sub-category block ----
+        function createSubcatBlock(bucket, label, isCustom, lines) {
+            const block = document.createElement('div');
+            block.className = 'subcat';
+            block.dataset.bucket = bucket;
+            block.dataset.amount = 0;
+
+            const head = document.createElement('div');
+            head.className = 'subcat-head';
+            const chev = document.createElement('span'); chev.className = 'chev'; chev.textContent = '▶';
+            const lbl = document.createElement('span'); lbl.className = 'sc-label'; lbl.textContent = label;
+            const cnt = document.createElement('span'); cnt.className = 'sc-count'; cnt.textContent = '0';
+            const tot = document.createElement('span'); tot.className = 'sc-total'; tot.textContent = 'S$0';
+            head.appendChild(chev); head.appendChild(lbl); head.appendChild(cnt); head.appendChild(tot);
+
+            if (isCustom) {
+                const del = document.createElement('button');
+                del.type = 'button'; del.className = 'sc-del'; del.title = 'Remove sub-category (lines move to Others)'; del.textContent = '×';
+                head.appendChild(del);
+                del.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    (lines || []).forEach(l => {
+                        const t = workingLines.find(w => w._id === l._id);
+                        if (t) { t.bucket = null; t.subcategory = null; t.confidence = 'parked'; }
+                    });
+                    rebuildAll();
+                });
+            }
+            head.addEventListener('click', () => block.classList.toggle('open'));
+
+            const body = document.createElement('div');
+            body.className = 'subcat-body';
+            if (lines && lines.length) {
+                lines.forEach(l => body.appendChild(createTxnRow(bucket, block, l)));
+            } else {
+                const empty = document.createElement('div'); empty.className = 'txn-empty'; empty.textContent = 'No transactions yet.';
+                body.appendChild(empty);
+            }
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button'; addBtn.className = 'add-txn'; addBtn.textContent = 'Add transaction';
+            body.appendChild(addBtn);
+            addBtn.addEventListener('click', () => {
+                const empty = body.querySelector('.txn-empty');
+                if (empty) empty.remove();
+                const newLine = { _id: 'manual-' + Date.now() + '-' + Math.random(), date: new Date().toISOString().slice(0,10), description: '', amount: 0, bucket: bucket, subcategory: label, confidence: 'ok', notes: '' };
+                workingLines.push(newLine);
+                const r = createTxnRow(bucket, block, newLine);
+                body.insertBefore(r, addBtn);
+                const inp = r.querySelector('.txn-desc');
+                if (inp) inp.focus();
+                recalcBlock(block, bucket); updateAll();
+            });
+
+            block.appendChild(head); block.appendChild(body);
+            recalcBlock(block, bucket);
+            return block;
+        }
+
+        function buildBucket(bucket) {
+            const container = listEls[bucket];
+            const openState = {};
+            container.querySelectorAll('.subcat').forEach(s => {
+                const k = s.querySelector('.sc-label').textContent;
+                openState[k] = s.classList.contains('open');
+            });
+            container.innerHTML = '';
+            const grouped = {};
+            FIXED_SUBCATS[bucket].forEach(s => { grouped[s] = []; });
+            workingLines.forEach(l => {
+                if (l.confidence === 'ok' && l.bucket === bucket && l.subcategory) {
+                    if (!grouped[l.subcategory]) grouped[l.subcategory] = [];
+                    grouped[l.subcategory].push(l);
+                }
+            });
+            Object.keys(grouped).forEach(k => { if (!FIXED_SUBCATS[bucket].includes(k)) FIXED_SUBCATS[bucket].push(k); });
+            FIXED_SUBCATS[bucket].forEach(label => {
+                const lines = grouped[label] || [];
+                const block = createSubcatBlock(bucket, label, false, lines);
+                if (openState[label]) block.classList.add('open');
+                container.appendChild(block);
+            });
+        }
+
+        // ---- parked panel ----
+        function renderParked() {
+            const parked = workingLines.filter(l => l.confidence === 'parked');
+            parkedBody.innerHTML = '';
+            if (parked.length === 0) {
+                parkedPanel.classList.add('hidden');
+                parkedCount.textContent = '0';
+                parkedHeaderTotal.textContent = 'S$0.00';
+                parkedTotalDisplay.textContent = 'S$0';
+                return;
+            }
+            parkedPanel.classList.remove('hidden');
+            parkedCount.textContent = parked.length + ' item' + (parked.length > 1 ? 's' : '');
+            let total = 0;
+            parked.forEach(line => {
+                total += (line.amount || 0);
+                const item = document.createElement('div');
+                item.className = 'parked-item';
+                item.dataset.lineId = line._id;
+
+                const main = document.createElement('div');
+                main.className = 'pi-main';
+                main.innerHTML = `<div class="pi-date">${line.date || ''}</div>
+                    <div class="pi-desc" title="${(line.description||'').replace(/"/g,'&quot;')}">${line.description || '(no description)'}</div>
+                    ${line.notes ? `<div class="pi-note">${line.notes}</div>` : ''}`;
+
+                const amtWrap = document.createElement('div');
+                amtWrap.className = 'pi-amount';
+                const amtInput = document.createElement('input');
+                amtInput.type = 'number'; amtInput.min = '0'; amtInput.step = '0.01';
+                amtInput.placeholder = '0.00'; amtInput.inputMode = 'decimal';
+                amtInput.value = line.amount || '';
+                amtWrap.appendChild(amtInput);
+
+                const controls = document.createElement('div');
+                controls.className = 'pi-controls';
+                const bucketSel = document.createElement('select');
+                bucketSel.innerHTML = '<option value="">— bucket —</option><option value="savings">Savings</option><option value="needs">Needs</option><option value="wants">Wants</option>';
+                const subSel = document.createElement('select');
+                subSel.disabled = true;
+                subSel.innerHTML = '<option value="">— sub-category —</option>';
+                const fileBtn = document.createElement('button');
+                fileBtn.type = 'button'; fileBtn.className = 'file-btn'; fileBtn.textContent = 'File'; fileBtn.disabled = true;
+                controls.appendChild(bucketSel); controls.appendChild(subSel); controls.appendChild(fileBtn);
+
+                bucketSel.addEventListener('change', () => {
+                    const b = bucketSel.value;
+                    if (!b) { subSel.disabled = true; subSel.innerHTML = '<option value="">— sub-category —</option>'; fileBtn.disabled = true; return; }
+                    subSel.disabled = false;
+                    subSel.innerHTML = '<option value="">— sub-category —</option>' + FIXED_SUBCATS[b].map(s => `<option value="${s}">${s}</option>`).join('');
+                    fileBtn.disabled = true;
+                });
+                subSel.addEventListener('change', () => { fileBtn.disabled = !subSel.value; });
+                fileBtn.addEventListener('click', () => {
+                    const b = bucketSel.value, s = subSel.value;
+                    if (!b || !s) return;
+                    const t = workingLines.find(w => w._id === line._id);
+                    if (!t) return;
+                    t.bucket = b; t.subcategory = s; t.confidence = 'ok';
+                    const v = parseFloat(amtInput.value);
+                    t.amount = isNaN(v) ? 0 : v;
+                    rebuildAll();
+                });
+                amtInput.addEventListener('input', () => {
+                    const v = parseFloat(amtInput.value);
+                    const t = workingLines.find(w => w._id === line._id);
+                    if (t) t.amount = isNaN(v) ? 0 : v;
+                });
+                amtInput.addEventListener('blur', () => {
+                    if (amtInput.value.trim() === '') amtInput.value = 0;
+                    const v = parseFloat(amtInput.value);
+                    const t = workingLines.find(w => w._id === line._id);
+                    if (t) t.amount = isNaN(v) ? 0 : v;
+                });
+
+                item.appendChild(main); item.appendChild(amtWrap); item.appendChild(controls);
+                parkedBody.appendChild(item);
+            });
+            parkedHeaderTotal.textContent = formatSGD2(total);
+            parkedTotalDisplay.textContent = formatSGD(total);
+        }
+
+        function updateIntegrity() {
+            const total = workingLines.length;
+            const classified = workingLines.filter(l => l.confidence === 'ok').length;
+            const parked = workingLines.filter(l => l.confidence === 'parked').length;
+            const outflow = workingLines.reduce((s, l) => s + (l.confidence === 'ok' ? (l.amount || 0) : 0), 0);
+            statTotalLines.textContent = total;
+            statClassified.textContent = classified;
+            statParked.textContent = parked;
+            statOutflow.textContent = formatSGD(outflow);
+            if (parked === 0) {
+                integrityStatus.textContent = '✓ Every line accounted for';
+                integrityStatus.className = 'rc-pill ok';
+                integrityNote.innerHTML = 'All <strong>' + total + '</strong> lines classified. Nothing lost.';
+            } else {
+                integrityStatus.textContent = '⚠ ' + parked + ' parked';
+                integrityStatus.className = 'rc-pill warn';
+                integrityNote.innerHTML = '<strong>' + parked + '</strong> of <strong>' + total + '</strong> lines parked in Others — tag to file them.';
+            }
+        }
+
+        // ---- actual / chip colour logic per bucket ----
+        function updateBucketHeadline(bucket, actual, target, income) {
+            // Actual amount, coloured:
+            //  - green  = within ideal band (|actual - target| <= TOLERANCE*income)
+            //  - red    = over target (actual > target + band)
+            //  - green  = under target for Needs & Wants (a WIN — they're saving vs plan)
+            //  - red    = under target for Savings (they're saving LESS than ideal)
+            const band = income * TOLERANCE;
+            const aEl = actualEls[bucket];
+            const cEl = chipEls[bucket];
+
+            aEl.classList.remove('good', 'bad');
+            cEl.className = 'bucket-chip';
+
+            const within = Math.abs(actual - target) <= band;
+            const over = actual > target;
+            const under = actual < target;
+
+            if (within) {
+                aEl.classList.add('good');
+                cEl.textContent = '✓ On target';
+                cEl.classList.add('chip-good');
+            } else if (bucket === 'savings') {
+                // Savings: under = bad (saving less), over = good (saving more)
+                if (over) {
+                    aEl.classList.add('good');
+                    cEl.textContent = '▲ Above target';
+                    cEl.classList.add('chip-good');
+                } else {
+                    aEl.classList.add('bad');
+                    cEl.textContent = '▼ Below target';
+                    cEl.classList.add('chip-bad');
+                }
+            } else {
+                // Needs & Wants: over = bad, under = positive win
+                if (over) {
+                    aEl.classList.add('bad');
+                    cEl.textContent = '▲ Over target';
+                    cEl.classList.add('chip-bad');
+                } else {
+                    aEl.classList.add('good');
+                    cEl.textContent = '✓ Under target';
+                    cEl.classList.add('chip-good');
+                }
+            }
+        }
+
+        function updateAll() {
+            const income = getIncome();
+            for (const b of ['savings', 'needs', 'wants']) {
+                targetAmountEls[b].textContent = formatSGD(income * RATIOS[b]);
+            }
+            totalAllocated.textContent = formatSGD(income);
+
+            let grand = 0;
+            const actuals = { savings: 0, needs: 0, wants: 0 };
+            for (const b of ['savings', 'needs', 'wants']) {
+                let t = 0;
+                listEls[b].querySelectorAll('.subcat').forEach(s => { t += parseFloat(s.dataset.amount) || 0; });
+                actuals[b] = t;
+                grand += t;
+            }
+            // Headline ACTUAL amounts
+            for (const b of ['savings', 'needs', 'wants']) {
+                actualEls[b].textContent = formatSGD(actuals[b]);
+                updateBucketHeadline(b, actuals[b], income * RATIOS[b], income);
+            }
+            simTotalEl.textContent = formatSGD(grand);
+            updateIntegrity();
+        }
+
+        function rebuildAll() {
+            for (const b of ['savings', 'needs', 'wants']) buildBucket(b);
+            renderParked();
+            updateAll();
+        }
+
+        document.querySelectorAll('[data-add-bucket]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const b = btn.dataset.addBucket;
+                const newLine = { _id: 'manual-' + Date.now() + '-' + Math.random(), date: new Date().toISOString().slice(0,10), description: 'New transaction', amount: 0, bucket: b, subcategory: 'New sub-category', confidence: 'ok', notes: '' };
+                workingLines.push(newLine);
+                if (!FIXED_SUBCATS[b].includes('New sub-category')) FIXED_SUBCATS[b].push('New sub-category');
+                rebuildAll();
+                const last = listEls[b].lastElementChild;
+                if (last) last.classList.add('open');
+            });
+        });
+
+        incomeInput.addEventListener('input', updateAll);
+        incomeInput.addEventListener('blur', () => { if (incomeInput.value.trim() === '') { incomeInput.value = 0; updateAll(); } });
+
+        renderIncome();
+        rebuildAll();
+    })();
+</script>
+</body>
+</html>

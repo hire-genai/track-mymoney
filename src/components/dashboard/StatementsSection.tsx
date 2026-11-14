@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFinance } from "@/context/FinanceContext";
 import Icon from "@/components/Icon";
+import DownloadMenu from "./DownloadMenu";
+import ConfirmModal from "./ConfirmModal";
 import styles from "./statements.module.css";
 
 interface Statement {
@@ -65,11 +67,14 @@ export default function StatementsSection() {
     // Re-fetch whenever a new import lands (importsCount changes).
   }, [load, importsCount]);
 
-  async function handleDelete(id: number, filename: string) {
-    const ok = window.confirm(
-      `Delete "${filename}"? All transactions from this statement will be removed.`,
-    );
-    if (!ok) return;
+  const [deleteTarget, setDeleteTarget] = useState<{ id: number; filename: string } | null>(null);
+  function handleDelete(id: number, filename: string) {
+    setDeleteTarget({ id, filename });
+  }
+  async function doDelete() {
+    if (!deleteTarget) return;
+    const { id } = deleteTarget;
+    setDeleteTarget(null);
     setDeleting(id);
     setError(null);
     try {
@@ -101,6 +106,9 @@ export default function StatementsSection() {
         {statements && statements.length > 0 && (
           <span className={styles.count}>{statements.length} statement{statements.length !== 1 ? "s" : ""} uploaded</span>
         )}
+        <div className={styles.headerActions}>
+          <DownloadMenu />
+        </div>
       </div>
 
       {statements === null ? (
@@ -157,6 +165,16 @@ export default function StatementsSection() {
       )}
 
       {error && <div className={styles.error}>⚠ {error}</div>}
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        tone="danger"
+        title="Delete this statement?"
+        body={deleteTarget && <>&ldquo;{deleteTarget.filename}&rdquo; will be removed, along with all transactions from this statement. This can&apos;t be undone.</>}
+        confirmLabel="Delete"
+        onConfirm={() => void doDelete()}
+        onClose={() => setDeleteTarget(null)}
+      />
     </section>
   );
 }

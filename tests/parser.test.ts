@@ -5,14 +5,15 @@ import { parseStatementText, parseCsvText } from "../src/lib/import/parser";
 test("parses UCO Bank-style line with running balance", () => {
   const text = `
     01-09-2026 MPAY/UPI/TRTR/651485202094/DHEERAJYADAV/HDFC/XXX3 200.00 15,473.95
-    01-09-2026 MPAY/UPI/TRTR/624458976934/MANISHSINGHS/BARB/XXX6 400.00 8,753.95
-    01-09-2026 MPAY/UPI/TRTR/624401062127/DEVANSHUSHUKL/BARB/XXX 3,000.00 11,753.95
+    01-09-2026 MPAY/UPI/TRTR/624458976934/MANISHSINGHS/BARB/XXX6 400.00 15,073.95
+    01-09-2026 MPAY/UPI/TRTR/624401062127/DEVANSHUSHUKL/BARB/XXX 3,000.00 18,073.95
   `;
   const { transactions } = parseStatementText(text);
   assert.equal(transactions.length, 3);
   assert.equal(transactions[0].amount, 200);
   assert.equal(transactions[0].type, "debit");
   assert.equal(transactions[0].isoDate, "2026-09-01");
+  assert.equal(transactions[1].type, "debit");
   assert.equal(transactions[2].amount, 3000);
   assert.equal(transactions[2].type, "credit");
 });

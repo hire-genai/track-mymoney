@@ -31,18 +31,21 @@ const PALETTES = [
 
 interface Props {
   onClose: () => void;
+  prefill?: { name: string; target: number; monthly: number } | null;
 }
 
-export default function NewGoalModal({ onClose }: Props) {
+export default function NewGoalModal({ onClose, prefill }: Props) {
   const { addGoal, goals } = useFinance();
-  const [name, setName] = useState("");
-  const [target, setTarget] = useState<string>("");
-  const [icon, setIcon] = useState<IconName>("plane");
+  const [name, setName] = useState(prefill?.name ?? "");
+  const [target, setTarget] = useState<string>(prefill?.target ? String(prefill.target) : "");
+  const [monthly, setMonthly] = useState<string>(prefill?.monthly ? String(prefill.monthly) : "");
+  const [icon, setIcon] = useState<IconName>("coins");
   const [deadline, setDeadline] = useState(DEADLINES[0]);
 
   function submit() {
     const t = Number.parseFloat(target);
     if (!name.trim() || Number.isNaN(t) || t <= 0) return;
+    const mc = Number.parseFloat(monthly);
     const goal: Goal = {
       id: `goal-${Date.now()}`,
       name: name.trim(),
@@ -52,6 +55,7 @@ export default function NewGoalModal({ onClose }: Props) {
       target: t,
       deadline,
       status: "inprogress",
+      monthlyContribution: Number.isFinite(mc) && mc > 0 ? mc : undefined,
     };
     addGoal(goal);
     onClose();
@@ -63,6 +67,15 @@ export default function NewGoalModal({ onClose }: Props) {
         <h3>
           <Icon name="target" size={16} /> Create new goal
         </h3>
+
+        {prefill && (
+          <div className={styles.infoNote} style={{ marginBottom: 12 }}>
+            <Icon name="info" size={14} />
+            <span>
+              Pre-filled from your Insights simulation. Review and adjust, then <strong>Create goal</strong>. The monthly contribution will be tracked against your Savings bucket.
+            </span>
+          </div>
+        )}
 
         <div className={styles.formGroup}>
           <label>Goal name</label>
@@ -84,6 +97,18 @@ export default function NewGoalModal({ onClose }: Props) {
             placeholder="e.g. 5000"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
+          />
+        </div>
+        <div className={styles.formGroup}>
+          <label>Monthly contribution (added to Savings bucket)</label>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            inputMode="numeric"
+            placeholder="e.g. 2000"
+            value={monthly}
+            onChange={(e) => setMonthly(e.target.value)}
           />
         </div>
         <div className={styles.formGroup}>

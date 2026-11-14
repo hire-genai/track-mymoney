@@ -1,0 +1,123 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 17, 23, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: cm-fade 140ms ease-out;
+}
+
+.dialog {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px 22px 18px;
+  width: 420px;
+  max-width: 100%;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.45);
+  animation: cm-pop 160ms cubic-bezier(.2, .9, .3, 1.2);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.iconDanger {
+  background: color-mix(in srgb, #ef4444 15%, transparent);
+  color: #dc2626;
+  border: 1px solid color-mix(in srgb, #ef4444 40%, transparent);
+}
+.iconPrimary {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.body {
+  font-size: 0.86rem;
+  color: var(--fg-muted);
+  line-height: 1.5;
+  margin: 2px 0 18px 48px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.btnCancel,
+.btnConfirm {
+  padding: 9px 18px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: background 120ms, transform 60ms;
+}
+.btnCancel {
+  background: var(--bg-subtle);
+  color: var(--fg);
+}
+.btnCancel:hover { background: var(--border-soft); }
+.btnConfirm { color: #fff; }
+.btnConfirm:active { transform: translateY(1px); }
+
+.btnConfirmPrimary {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.btnConfirmPrimary:hover { background: var(--brand-dark); }
+
+.btnConfirmDanger {
+  background: #dc2626;
+  border-color: #dc2626;
+}
+.btnConfirmDanger:hover { background: #b91c1c; }
+
+@media (max-width: 480px) {
+  .dialog { padding: 18px 16px 14px; border-radius: 16px; }
+  .body { margin-left: 0; }
+  .actions { flex-direction: column-reverse; }
+  .btnCancel, .btnConfirm { width: 100%; padding: 11px; }
+}
+
+@keyframes cm-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes cm-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}

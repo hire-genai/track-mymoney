@@ -27,6 +27,8 @@ export default function UploadSection() {
   const [parsing, setParsing] = useState(false);
   const [parseStatus, setParseStatus] = useState<string | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
+  const [unparsedRows, setUnparsedRows] = useState<Array<{ isoDate: string; rawText: string; reason: string }>>([]);
+  const [unparsedOpen, setUnparsedOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const runParseAndCommit = useCallback(
@@ -56,12 +58,15 @@ export default function UploadSection() {
           counts?: { total: number; credit: number; debit: number };
           timings?: { extractMs: number; parseMs: number; aiMs: number; totalMs: number };
           debug?: string[];
+          unparsed?: Array<{ isoDate: string; rawText: string; reason: string }>;
+          warnings?: string[];
           error?: string;
           detail?: string;
         };
         if (parseData.debug) for (const d of parseData.debug) console.log(`[parse] ${d}`);
         if (!parseRes.ok || !parseData.ok || !parseData.transactions) {
-          throw new Error(parseData.error ?? `Parse failed (${parseRes.status})`);
+          const base = parseData.error ?? `Parse failed (${parseRes.status})`;
+          throw new Error(parseData.detail ? `${base}: ${parseData.detail}` : base);
         }
         if (parseData.transactions.length === 0) {
           throw new Error("No transactions could be extracted from this file.");
@@ -76,6 +81,7 @@ export default function UploadSection() {
             filename: picked.name,
             mime: picked.type || "application/octet-stream",
             transactions: parseData.transactions,
+            unparsed: parseData.unparsed ?? [],
           }),
         });
         const commitData = (await commitRes.json()) as {
@@ -92,13 +98,16 @@ export default function UploadSection() {
         console.log(
           `[UploadSection] done in ${elapsed}ms — inserted=${commitData.inserted} skipped=${commitData.skipped}`,
         );
+        const unparsed = parseData.unparsed ?? [];
+        setUnparsedRows(unparsed);
+        setUnparsedOpen(false);
         setParseStatus(
-          `✓ ${commitData.inserted ?? 0} saved${commitData.skipped ? `, ${commitData.skipped} dupes skipped` : ""} · ${elapsed}ms`,
+          `✓ ${commitData.inserted ?? 0} saved${commitData.skipped ? `, ${commitData.skipped} dupes skipped` : ""}${unparsed.length ? ` · ⚠ ${unparsed.length} unread row${unparsed.length > 1 ? "s" : ""}` : ""} · ${elapsed}ms`,
         );
         setFile(null);
         if (inputRef.current) inputRef.current.value = "";
         router.refresh();
-        setTimeout(() => setParseStatus(null), 4000);
+        setTimeout(() => setParseStatus(null), 8000);
       } catch (e) {
         const msg = (e as Error).message;
         console.error(`[UploadSection] error:`, msg);
@@ -295,7 +304,7 @@ export default function UploadSection() {
                 </>
               ) : (
                 <>
-                  {file ? "Parse Statement" : "Pick a file"}
+                  {file ? "Extract Details" : "Pick a file"}
                   <Icon name="chevron-right" size={11} />
                 </>
               )}
@@ -306,7 +315,7 @@ export default function UploadSection() {
           ref={inputRef}
           type="file"
           hidden
-          accept={authenticated ? ".pdf,.csv,.txt,application/pdf,text/csv,text/plain" : ".pdf,.csv"}
+          accept={authenticated ? ".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" : ".pdf,.csv,.xlsx,.xls"}
           onChange={onFile}
         />
         <style>{`@keyframes tmm-spin { to { transform: rotate(360deg); } }`}</style>
@@ -328,6 +337,41 @@ export default function UploadSection() {
           }}
         >
           {parseError ? <>⚠ {parseError}</> : <>{parseStatus}</>}
+        </div>
+      )}
+
+      {unparsedRows.length > 0 && (
+        <div
+          style={{
+            marginTop: 8,
+            padding: "8px 12px",
+            borderRadius: 8,
+            fontSize: 13,
+            border: "1px solid #fbbf24",
+            background: "#fffbeb",
+            color: "#92400e",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <span>⚠ {unparsedRows.length} row{unparsedRows.length > 1 ? "s" : ""} on this statement could not be read confidently — please review.</span>
+            <button
+              type="button"
+              onClick={() => setUnparsedOpen((v) => !v)}
+              style={{ background: "transparent", border: "1px solid #fbbf24", color: "#92400e", padding: "2px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12 }}
+            >
+              {unparsedOpen ? "Hide" : "Review"}
+            </button>
+          </div>
+          {unparsedOpen && (
+            <div style={{ marginTop: 8, maxHeight: 220, overflowY: "auto", background: "#fff", borderRadius: 6, border: "1px solid #fde68a" }}>
+              {unparsedRows.map((r, i) => (
+                <div key={i} style={{ padding: "6px 10px", borderBottom: i === unparsedRows.length - 1 ? "none" : "1px solid #fde68a", fontSize: 12 }}>
+                  <div style={{ fontWeight: 600 }}>{r.isoDate} — <span style={{ fontWeight: 400, opacity: 0.8 }}>{r.reason}</span></div>
+                  <div style={{ fontFamily: "monospace", marginTop: 2, color: "#78350f" }}>{r.rawText}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

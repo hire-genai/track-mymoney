@@ -13,13 +13,13 @@
 ──────────────────────────────── */
 .topbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 0;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--border-soft);
+  padding: 10px 0 8px;
+  margin-bottom: 0;
+  min-width: 0;
 }
 
 .brand {
@@ -63,6 +63,68 @@
   flex-wrap: wrap;
 }
 
+.currencyPickerWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  font-size: 0.72rem;
+}
+.currencyPickerSelect {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  font-weight: 700;
+  font-size: 0.72rem;
+  padding: 2px 4px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.currencyPickerSelect:focus { outline: none; }
+.currencyPickerAll {
+  border: none;
+  background: var(--bg-subtle);
+  color: var(--fg-muted);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.currencyPickerAll:hover { color: var(--brand-dark); background: var(--brand-soft); }
+
+.overviewWrap { padding: 16px 0 32px; }
+.overviewHeadline { margin: 0 2px 14px; }
+.overviewTitle { margin: 0; font-size: 1.4rem; font-weight: 800; color: var(--fg); letter-spacing: -0.01em; }
+.overviewSub { margin: 4px 0 0; font-size: 0.82rem; color: var(--fg-muted); }
+.overviewLink {
+  background: none; border: none; padding: 0; margin: 0;
+  color: var(--brand-dark); font-weight: 700; cursor: pointer; font-family: inherit; font-size: inherit;
+  text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--brand-dark) 35%, transparent);
+  text-underline-offset: 2px;
+}
+.overviewLink:hover { text-decoration-color: var(--brand-dark); }
+
+.hideAmountsBtn {
+  width: 32px; height: 32px;
+  display: inline-grid; place-items: center;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  border-radius: 999px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.hideAmountsBtn:hover { border-color: var(--brand); background: var(--brand-soft); }
+.hideAmountsBtn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); }
+
 /* Person switcher */
 .personSwitch {
   display: flex;
@@ -92,13 +154,13 @@
 }
 
 .personBtnActive {
-  background: #fff;
+  background: var(--bg-elev);
   color: var(--brand-dark);
   box-shadow: var(--shadow-xs);
 }
 
 .personBtnActive:hover {
-  background: #fff;
+  background: var(--bg-elev);
   color: var(--brand-dark);
 }
 
@@ -123,7 +185,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: var(--bg-elev);
   padding: 5px 12px 5px 5px;
   border-radius: 999px;
   border: 1px solid var(--border-soft);
@@ -164,7 +226,7 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   color: var(--fg-muted);
   display: inline-flex;
@@ -206,7 +268,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xl);
   padding: 12px;
@@ -333,7 +395,7 @@
   gap: 4px;
   margin-bottom: 20px;
   padding: 4px;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   border-radius: 14px;
   overflow-x: auto;
@@ -381,15 +443,15 @@
 }
 
 .monthSelWrap {
-  display: flex;
-  flex-wrap: wrap;
+  position: relative;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
 .subtabBtn {
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   padding: 6px 14px;
   border-radius: 999px;
@@ -446,7 +508,7 @@
   width: 260px;
   max-height: 340px;
   overflow-y: auto;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid rgba(13, 17, 23, 0.08);
   border-radius: 12px;
   padding: 12px;
@@ -478,7 +540,7 @@
 .monthMoreCell {
   padding: 7px 4px;
   border-radius: 8px;
-  background: #f1f5f9;
+  background: var(--bg-subtle);
   color: #334155;
   font-size: 11.5px;
   font-weight: 600;
@@ -532,7 +594,7 @@
 
 .kpiItem {
   position: relative;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
   padding: 16px 18px;
@@ -625,7 +687,7 @@
 .kpiBadgeGood { background: var(--good-soft); color: var(--good); }
 .kpiBadgeWarn { background: var(--warn-soft); color: var(--warn); }
 .kpiBadgeBad { background: var(--bad-soft); color: var(--bad); }
-.kpiBadgeNeutral { background: #f1f5f9; color: #64748b; }
+.kpiBadgeNeutral { background: var(--bg-subtle); color: #64748b; }
 
 /* ────────────────────────────────
    TWO-COL LAYOUT
@@ -651,7 +713,7 @@
    CATEGORY CARD
 ──────────────────────────────── */
 .catCard {
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xl);
   overflow: hidden;
@@ -773,7 +835,7 @@
 .catPctPillGood { background: var(--good-soft); color: var(--good); }
 .catPctPillWarn { background: var(--warn-soft); color: var(--warn); }
 .catPctPillBad { background: var(--bad-soft); color: var(--bad); }
-.catPctPillNeutral { background: #f1f5f9; color: #64748b; }
+.catPctPillNeutral { background: var(--bg-subtle); color: #64748b; }
 
 .catPctTarget {
   font-size: 10px;
@@ -954,7 +1016,7 @@
   top: calc(100% + 10px);
   right: 0;
   width: 280px;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid rgba(13, 17, 23, 0.08);
   border-radius: 12px;
   padding: 14px;
@@ -969,7 +1031,7 @@
   right: 16px;
   width: 12px;
   height: 12px;
-  background: #fff;
+  background: var(--bg-elev);
   border-left: 1px solid rgba(13, 17, 23, 0.08);
   border-top: 1px solid rgba(13, 17, 23, 0.08);
   transform: rotate(45deg);
@@ -1005,7 +1067,7 @@
 .dlPill {
   padding: 5px 10px;
   border-radius: 999px;
-  background: #f1f5f9;
+  background: var(--bg-subtle);
   color: #334155;
   border: 1px solid transparent;
   font-size: 11.5px;
@@ -1081,7 +1143,7 @@
   font-size: 12.5px;
   font-weight: 600;
   color: #0f172a;
-  background: #f8fafc;
+  background: var(--bg-subtle);
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   padding: 6px 8px;
@@ -1092,7 +1154,7 @@
 .dlRangeInput:focus {
   outline: none;
   border-color: #10b981;
-  background: #fff;
+  background: var(--bg-elev);
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
 }
 
@@ -1175,7 +1237,7 @@
 }
 
 .txTagBtn {
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border);
   width: 22px;
   height: 22px;
@@ -1204,7 +1266,7 @@
 ──────────────────────────────── */
 .popover {
   position: fixed;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
@@ -1257,7 +1319,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #fff;
+  background: var(--bg-elev);
   color: var(--fg-muted);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
@@ -1426,7 +1488,7 @@
    GRAPH CARD
 ──────────────────────────────── */
 .graphCard {
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xl);
   padding: 20px;
@@ -1573,7 +1635,7 @@
 
 .personSummary {
   position: relative;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1.5px solid var(--border-soft);
   border-radius: var(--radius-xl);
   padding: 18px 20px;
@@ -1667,7 +1729,7 @@
    COUPLE SIDE-BY-SIDE CARDS
 ──────────────────────────────── */
 .sideCard {
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xl);
   overflow: hidden;
@@ -1929,7 +1991,7 @@
 
 .goalCard {
   position: relative;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xl);
   padding: 20px;
@@ -2164,7 +2226,7 @@
 }
 
 .modal {
-  background: #fff;
+  background: var(--bg-elev);
   border-radius: var(--radius-xl);
   padding: 28px;
   width: 100%;
@@ -2211,7 +2273,7 @@
   border-radius: 10px;
   font-size: 15px;
   outline: none;
-  background: #fff;
+  background: var(--bg-elev);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -2256,7 +2318,7 @@
    EMPTY STATES
 ──────────────────────────────── */
 .emptyCard {
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xl);
   padding: 48px 24px;
@@ -2358,7 +2420,7 @@
 }
 
 .ccCard {
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-xl);
   padding: 20px;
@@ -2412,7 +2474,7 @@
   font-size: 13px;
   color: #431407;
   line-height: 1.5;
-  background: #fff;
+  background: var(--bg-elev);
   padding: 10px 12px;
   border-radius: 8px;
   border-left: 4px solid #f97316;
@@ -2433,7 +2495,7 @@
 
 /* Sliders + action list */
 .ccSliderGroup {
-  background: #f8fafc;
+  background: var(--bg-subtle);
   border: 1px solid var(--border-soft);
   border-radius: 12px;
   padding: 12px 14px;
@@ -2504,14 +2566,14 @@
   align-items: center;
   justify-content: space-between;
   padding: 9px 12px;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid var(--border-soft);
   border-radius: 8px;
   font-size: 13px;
   cursor: pointer;
   transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
-.ccActionItem:hover { border-color: #cbd5e1; background: #f8fafc; transform: translateX(3px); }
+.ccActionItem:hover { border-color: #cbd5e1; background: var(--bg-subtle); transform: translateX(3px); }
 .ccActionItem.ccActionActive { background: #ecfdf5; border-color: #a7f3d0; }
 .ccActionItem.ccActionActive .ccActionText { text-decoration: line-through; color: var(--fg-muted); }
 .ccActionItem.ccActionActive .ccActionAmount { color: #059669; }
@@ -2526,7 +2588,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--bg-elev);
   color: #fff;
   font-size: 11px;
   font-weight: 800;
@@ -2579,7 +2641,7 @@
 .ccChatWindow {
   width: 360px;
   height: 480px;
-  background: #fff;
+  background: var(--bg-elev);
   border-radius: 16px;
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.18);
   border: 1px solid var(--border-soft);
@@ -2588,7 +2650,7 @@
   overflow: hidden;
 }
 .ccChatHeader {
-  background: #f8fafc;
+  background: var(--bg-subtle);
   padding: 12px 14px;
   border-bottom: 1px solid var(--border-soft);
   display: flex;
@@ -2627,7 +2689,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #f8fafc;
+  background: var(--bg-subtle);
 }
 .ccMsg {
   max-width: 85%;
@@ -2637,7 +2699,7 @@
   line-height: 1.45;
 }
 .ccMsgBot {
-  background: #fff;
+  background: var(--bg-elev);
   color: #1e293b;
   align-self: flex-start;
   border-bottom-left-radius: 3px;
@@ -2656,7 +2718,7 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 10px 14px;
-  background: #fff;
+  background: var(--bg-elev);
   border-top: 1px solid var(--border-soft);
 }
 .ccChip {
@@ -2676,7 +2738,7 @@
   border-top: 1px solid var(--border-soft);
   display: flex;
   gap: 8px;
-  background: #fff;
+  background: var(--bg-elev);
 }
 .ccChatInput {
   flex-grow: 1;
@@ -2725,4 +2787,330 @@
   .personBtn { font-size: 12px; padding: 6px 10px; }
   .tabBtn { padding: 8px 12px; }
   .kpiValue { font-size: 18px; }
+}
+
+/* =========================================================
+   Modern TopBar + sticky Tabs + compact MonthSelector
+   ========================================================= */
+
+/* ----- Sticky shell wraps TopBar + Tabs so both float together -----
+   Modern card look: floats with margin from the viewport edges, rounded
+   corners, subtle shadow, glass background. Stays pinned on scroll. */
+.stickyShell {
+  position: sticky;
+  top: 8px;
+  z-index: 90;
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  border: 1px solid var(--border-soft);
+  border-radius: 18px;
+  padding: 6px 14px 10px;
+  margin: 10px 0 14px;
+  box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.18), 0 2px 6px -2px rgba(0, 0, 0, 0.06);
+}
+
+/* ----- Sticky tab bar + icon-only on mobile ----- */
+.tabBar {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.tabBtnLabel { display: inline; }
+@media (max-width: 720px) {
+  .tabBar {
+    gap: 2px;
+    padding: 4px;
+    border-radius: 12px;
+    justify-content: space-between;
+  }
+  .tabBtn {
+    flex: 1 1 0;
+    padding: 9px 4px;
+    justify-content: center;
+    gap: 0;
+  }
+  .tabBtnLabel { display: none; }
+}
+
+/* ----- TopBar compact modern layout ----- */
+.topbar {
+  gap: 10px;
+  padding: 12px 0;
+}
+.topbarRight { gap: 8px; flex-wrap: wrap; }
+.toolbarGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elev);
+}
+.toolbarGroup > * { margin: 0; }
+
+/* Compact person switch (icon-first, name hides on narrow screens) */
+.personSwitchCompact {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  gap: 2px;
+}
+.personChipBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--fg-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.personChipBtn:hover { color: var(--fg); }
+.personChipBtnActive { background: var(--fg); color: #fff; }
+.personChipBtnActive:hover { color: #fff; }
+.personChipDot {
+  display: inline-grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  font-size: 0.68rem; font-weight: 800; color: #fff;
+}
+.personChipName { white-space: nowrap; }
+@media (max-width: 720px) {
+  .personChipBtn { padding: 3px; }
+  .personChipName { display: none; }
+}
+
+/* User avatar + popover menu */
+.userMenuWrap { position: relative; display: inline-block; }
+.userAvatarBtn {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.78rem;
+  border: none;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  font-family: inherit;
+  box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.2);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.userAvatarBtn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.3); }
+.userMenuPop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.3);
+  padding: 8px;
+  z-index: 100;
+}
+.userMenuHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-soft);
+  margin-bottom: 6px;
+}
+.userMenuAvatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff; display: grid; place-items: center;
+  font-weight: 800; font-size: 0.82rem;
+}
+.userMenuName { font-size: 0.85rem; font-weight: 700; color: var(--fg); }
+.userMenuEmail { font-size: 0.72rem; color: var(--fg-muted); word-break: break-all; }
+.userMenuItem {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+.userMenuItem:hover { background: var(--bg-subtle); }
+
+/* ----- Compact single-dropdown MonthSelector ----- */
+.monthSelBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--fg);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.monthSelBtn:hover { border-color: var(--brand); color: var(--brand-dark); }
+.monthSelBtnOpen { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); }
+.monthSelCalendarIcon { font-size: 0.9rem; line-height: 1; }
+.monthSelLabel { font-variant-numeric: tabular-nums; }
+.monthSelNowBadge {
+  font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 1px 6px; border-radius: 999px;
+  background: color-mix(in srgb, #10b981 18%, transparent);
+  color: #047857;
+}
+.monthSelCaret { font-size: 0.7rem; color: var(--fg-muted); }
+.monthSelPop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 280px;
+  max-height: 360px;
+  overflow-y: auto;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.22);
+  z-index: 100;
+}
+.monthSelGroup + .monthSelGroup {
+  margin-top: 10px;
+  border-top: 1px solid var(--border-soft);
+  padding-top: 8px;
+}
+.monthSelYear {
+  font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--fg-muted); margin-bottom: 6px;
+}
+.monthSelGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.monthSelCell {
+  position: relative;
+  padding: 7px 4px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--fg);
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: center;
+  font-family: inherit;
+}
+.monthSelCell:hover { background: var(--brand-soft); color: var(--brand-dark); }
+.monthSelCellActive, .monthSelCellActive:hover {
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff;
+}
+.monthSelCellNow {
+  position: absolute;
+  top: 2px; right: 3px;
+  font-size: 0.5rem; font-weight: 800; letter-spacing: 0.04em;
+  color: #047857;
+  background: color-mix(in srgb, #10b981 22%, transparent);
+  padding: 0 4px; border-radius: 4px;
+}
+.monthSelCellActive .monthSelCellNow { background: rgba(255, 255, 255, 0.2); color: #fff; }
+
+@media (max-width: 720px) {
+  .monthSelPop {
+    left: 0; right: auto;
+    width: min(280px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+  }
+}
+@media (max-width: 480px) {
+  .monthSelPop {
+    left: 0; right: auto;
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+  }
+}
+
+/* ═════════════════════════════════════════════════════════════
+   MOBILE RESPONSIVE OVERHAUL — keep everything in frame + sticky top
+   ═════════════════════════════════════════════════════════════ */
+
+/* 1. App frame: tighter padding on phones so cards actually fit. */
+@media (max-width: 720px) {
+  .app { padding: 0 12px 4rem; }
+}
+@media (max-width: 400px) {
+  .app { padding: 0 8px 4rem; }
+}
+
+/* 2. Sticky shell: ensure it stays pinned to the top on scroll. We re-declare
+   top + a safe z-index and drop any sibling/ancestor container quirks that
+   can defeat position:sticky on mobile (overflow on the html wrapper, etc.). */
+.stickyShell {
+  position: sticky;
+  top: 8px;
+  z-index: 95;
+}
+/* Safari fallback — solid-ish background when blur isn't supported. */
+.stickyShell { background: var(--bg-elev); }
+@supports (backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px)) {
+  .stickyShell {
+    background: color-mix(in srgb, var(--bg-elev) 85%, transparent);
+    backdrop-filter: saturate(160%) blur(14px);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+  }
+}
+
+/* 3. TopBar on mobile: collapse into a single tidy row.
+   - Brand shrinks (hide the wordmark if very narrow).
+   - Toolbar group becomes icon-only chips.
+   - Everything ends on one row so the sticky shell isn't 3 rows tall.        */
+@media (max-width: 720px) {
+  .stickyShell {
+    padding: 4px 10px 8px;
+    border-radius: 16px;
+    margin: 8px 0 12px;
+  }
+  .topbar {
+    padding: 6px 0;
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .topbarRight { gap: 6px; flex-wrap: nowrap; min-width: 0; flex-shrink: 1; }
+  .toolbarGroup { gap: 2px; padding: 2px; flex-shrink: 1; min-width: 0; }
+  .toolbarGroup > * { padding: 4px; }
+  .brand { flex-shrink: 0; }
+  .brandMark { width: 30px; height: 30px; font-size: 13px; }
+  .brandText { display: none; }
+}
+@media (max-width: 400px) {
+  .toolbarGroup { gap: 1px; }
+  .toolbarGroup > * { padding: 3px; }
+}
+
+/* 4. Tabs: already compact (icon-only) at ≤720px. Make sure the row itself
+   never overflows on very narrow screens. */
+@media (max-width: 720px) {
+  .tabBar { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabBar::-webkit-scrollbar { display: none; }
+}
+
+/* 5. Universal "nothing escapes its container" belt-and-braces inside tabs. */
+@media (max-width: 720px) {
+  .app > div > section,
+  .app > div > div { max-width: 100%; }
 }

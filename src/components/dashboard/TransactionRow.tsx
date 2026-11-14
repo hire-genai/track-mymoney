@@ -24,9 +24,6 @@ export default function TransactionRow({ tx, month, personId }: Props) {
   const displayAmt = credit ? `+${fmt(tx.amount)}` : fmt(tx.amount);
   const shortCat = tx.category.length > 14 ? `${tx.category.slice(0, 12)}…` : tx.category;
   const merchant = extractMerchant(tx.particulars);
-  const showRef =
-    tx.particulars.trim().length > 0 &&
-    merchant.toLowerCase() !== tx.particulars.trim().toLowerCase();
 
   return (
     <div className={styles.txRow}>
@@ -35,11 +32,6 @@ export default function TransactionRow({ tx, month, personId }: Props) {
           <span className={styles.txMerchant} title={tx.particulars}>
             {merchant}
           </span>
-          {showRef && (
-            <span className={styles.txRef} title={tx.particulars}>
-              {tx.particulars}
-            </span>
-          )}
         </div>
         <span className={styles.txDate}>{tx.date}</span>
       </div>

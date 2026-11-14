@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import PwaBoot from "@/components/pwa/PwaBoot";
+import MyAdviser from "@/components/adviser/MyAdviser";
 import "./globals.css";
 
 const inter = Inter({
@@ -36,9 +37,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body>
         <PwaBoot>{children}</PwaBoot>
+        <MyAdviser />
       </body>
     </html>
   );

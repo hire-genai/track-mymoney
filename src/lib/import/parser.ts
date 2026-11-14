@@ -10,8 +10,15 @@ export interface ParsedTransaction {
   category: string;
 }
 
+export interface UnparsedRow {
+  isoDate: string;
+  rawText: string;
+  reason: string;
+}
+
 export interface ParseResult {
   transactions: ParsedTransaction[];
+  unparsed: UnparsedRow[];
   debug: string[];
   warnings: string[];
 }
@@ -64,6 +71,7 @@ export function parseStatementText(raw: string): ParseResult {
   const debug: string[] = [];
   const warnings: string[] = [];
   const transactions: ParsedTransaction[] = [];
+  const unparsed: UnparsedRow[] = [];
 
   const normalized = raw.replace(/\r\n?/g, "\n");
   const rawLines = normalized.split("\n");
@@ -79,12 +87,14 @@ export function parseStatementText(raw: string): ParseResult {
   let prevBalance: number | null = null;
   let dateHits = 0;
   let skippedNoAmount = 0;
+  let skippedUnreconciled = 0;
   let creditCount = 0;
   let debitCount = 0;
 
-  const CREDIT_HINTS = /\b(cr|credit|deposit|received|refund|cashback|salary|interest|int\.pd)\b/i;
-  const DEBIT_HINTS = /\b(dr|debit|withdrawal|payment|purchase|charge|chrg|gst|upi|mpay)\b/i;
+  const RECONCILE_TOL = 0.5;
+  const FIRST_ROW_CREDIT_HINT = /\b(salary|sal\s*cr|interest|deposit|refund|cashback|credit)\b/i;
 
+  const MAX_MERGE_LINES = 10;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const dateMatch = DATE_RX.exec(line);
@@ -97,46 +107,67 @@ export function parseStatementText(raw: string): ParseResult {
       continue;
     }
 
-    const afterDateIdx = dateMatch.index + dateMatch[0].length;
-    const rest = line.slice(afterDateIdx).trim();
+    let j = i + 1;
+    const windowEnd = Math.min(lines.length, i + 1 + MAX_MERGE_LINES);
+    while (j < windowEnd && !DATE_RX.test(lines[j])) j++;
+    const merged = lines.slice(i, j).join(" ").replace(/\s+/g, " ");
+    const mergedDate = DATE_RX.exec(merged);
+    const afterDateIdx = mergedDate ? mergedDate.index + mergedDate[0].length : dateMatch.index + dateMatch[0].length;
+    const rest = merged.slice(afterDateIdx).trim();
 
     const numMatches = Array.from(rest.matchAll(NUMBER_RX));
     const nums = numMatches
       .map((m) => ({ value: parseAmount(m[0]), index: m.index ?? 0, raw: m[0] }))
-      .filter((n) => n.value !== null && Math.abs(n.value as number) >= 0.01) as Array<{ value: number; index: number; raw: string }>;
+      .filter((n) => n.value !== null && Math.abs(n.value as number) >= 0.01)
+      // Only keep numbers that look monetary: either have a decimal point, or
+      // contain a thousands separator. Pure 4-digit+ integers are almost always
+      // card-number fragments, ref ids, or phone numbers — never amounts.
+      .filter((n) => n.raw.includes(".") || n.raw.includes(",")) as Array<{ value: number; index: number; raw: string }>;
 
     if (nums.length === 0) {
       skippedNoAmount++;
       debug.push(`[parser] line ${i}: date ${iso} but NO numbers (${rest.slice(0, 60)})`);
+      unparsed.push({ isoDate: iso, rawText: rest.slice(0, 200), reason: "no amount found near this date" });
       continue;
     }
 
-    let amount: number;
+    let amount: number | null = null;
     let balance: number | null = null;
-    let particularsEndIdx: number;
-    let type: TxType;
+    let particularsEndIdx = nums[0].index;
+    let type: TxType | null = null;
 
     if (nums.length >= 2) {
-      balance = nums[nums.length - 1].value;
-      amount = nums[nums.length - 2].value;
-      particularsEndIdx = nums[nums.length - 2].index;
-
-      if (prevBalance !== null && Number.isFinite(balance) && Number.isFinite(prevBalance)) {
-        const delta = (balance as number) - prevBalance;
-        if (Math.abs(delta - amount) < 0.5) type = "credit";
-        else if (Math.abs(delta + amount) < 0.5) type = "debit";
-        else {
-          type = delta >= 0 ? "credit" : "debit";
+      const lastIdx = nums.length - 1;
+      for (let cand = lastIdx - 1; cand >= 0; cand--) {
+        const candAmount = nums[cand].value;
+        const candBalance = nums[lastIdx].value;
+        if (prevBalance !== null) {
+          const delta = candBalance - prevBalance;
+          if (Math.abs(delta - candAmount) < RECONCILE_TOL) {
+            amount = candAmount; balance = candBalance; type = "credit";
+            particularsEndIdx = nums[cand].index; break;
+          }
+          if (Math.abs(delta + candAmount) < RECONCILE_TOL) {
+            amount = candAmount; balance = candBalance; type = "debit";
+            particularsEndIdx = nums[cand].index; break;
+          }
+        } else {
+          amount = candAmount; balance = candBalance;
+          type = FIRST_ROW_CREDIT_HINT.test(line) ? "credit" : "debit";
+          particularsEndIdx = nums[cand].index; break;
         }
-      } else {
-        if (CREDIT_HINTS.test(line) && !DEBIT_HINTS.test(line)) type = "credit";
-        else type = "debit";
       }
-    } else {
-      amount = nums[0].value;
-      particularsEndIdx = nums[0].index;
-      if (CREDIT_HINTS.test(line) && !DEBIT_HINTS.test(line)) type = "credit";
-      else type = "debit";
+    }
+
+    if (amount === null || type === null) {
+      skippedUnreconciled++;
+      debug.push(`[parser] line ${i}: date ${iso} — amount could not be reconciled with running balance; skipping (${rest.slice(0, 80)})`);
+      unparsed.push({
+        isoDate: iso,
+        rawText: rest.slice(0, 200),
+        reason: "amount could not be reconciled with the running balance",
+      });
+      continue;
     }
 
     if (balance !== null) prevBalance = balance;
@@ -166,17 +197,20 @@ export function parseStatementText(raw: string): ParseResult {
     });
   }
 
-  debug.push(`[parser] date hits: ${dateHits}, parsed txns: ${transactions.length}, skipped (no amount): ${skippedNoAmount}`);
+  debug.push(`[parser] date hits: ${dateHits}, parsed txns: ${transactions.length}, skipped (no amount): ${skippedNoAmount}, skipped (unreconciled): ${skippedUnreconciled}`);
   debug.push(`[parser] credits: ${creditCount}, debits: ${debitCount}`);
 
+  if (unparsed.length > 0) {
+    warnings.push(`${unparsed.length} row(s) on this statement could not be read confidently — please review.`);
+  }
   if (transactions.length === 0 && dateHits > 0) {
-    warnings.push("Found dates but no amounts could be extracted. The statement format may be unusual.");
+    warnings.push("Found dates but no amounts could be reconciled. The statement format may be unusual.");
   }
   if (transactions.length === 0 && dateHits === 0) {
     warnings.push("No date-like lines found. If this is a PDF, text may be image-based.");
   }
 
-  return { transactions, debug, warnings };
+  return { transactions, unparsed, debug, warnings };
 }
 
 /**
@@ -194,7 +228,7 @@ export function parseCsvText(raw: string): ParseResult {
 
   if (lines.length === 0) {
     warnings.push("Empty CSV");
-    return { transactions, debug, warnings };
+    return { transactions, unparsed: [], debug, warnings };
   }
 
   const headerRow = splitCsvRow(lines[0]);
@@ -273,11 +307,12 @@ export function parseCsvText(raw: string): ParseResult {
     const fallback = parseStatementText(raw);
     return {
       transactions: fallback.transactions,
+      unparsed: fallback.unparsed,
       debug: [...debug, ...fallback.debug],
       warnings: [...warnings, ...fallback.warnings],
     };
   }
-  return { transactions, debug, warnings };
+  return { transactions, unparsed: [], debug, warnings };
 }
 
 function splitCsvRow(line: string): string[] {

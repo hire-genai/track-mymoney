@@ -125,8 +125,25 @@ export const MERCHANT_MAP: MerchantRule[] = [
 // Rail prefixes commonly leading UPI/IMPS/NEFT descriptions.
 const RAIL_PREFIX = /^(upi|mpay|imps|neft|rtgs|pos|atm|chg|bil|bbps|ach|ecs|pay(?:u|tm)?|bhim|gpay|phonepe|txn|trtr|p2a|p2m|cms)[-/_@\s]+/i;
 
+// Banking phrase prefixes seen on card / corporate statements.
+const PHRASE_PREFIXES: RegExp[] = [
+  /^debit\s+card\s+transaction\s*/i,
+  /^credit\s+card\s+transaction\s*/i,
+  /^standing\s+instruction(?:\s+by\s*:)?\s*/i,
+  /^fast\s+payment(?:\s*\/\s*receipt)?\s*/i,
+  /^interest\s+earned\s*/i,
+  /^salary\b\s*/i,
+  /^atm\s+(?:withdrawal|cash)\s*/i,
+  /^fund\s+transfer\s*/i,
+  /^bank\s+charge(?:s)?\s*/i,
+];
+
 // Noise tokens we never want surfacing as the merchant name.
-const NOISE = /^(upi|imps|neft|rtgs|hdfc|icici|axis|sbi|kotak|yes|idfc|pnb|bob|hsbc|amazonpay|phonepe|paytm|gpay|bhim|utib|ybl|okaxis|oksbi|okicici|okhdfcbank|ibl|paytmbank|apl|ok)$/i;
+const NOISE = /^(upi|imps|neft|rtgs|hdfc|icici|axis|sbi|kotak|yes|idfc|pnb|bob|hsbc|amazonpay|phonepe|paytm|gpay|bhim|utib|ybl|okaxis|oksbi|okicici|okhdfcbank|ibl|paytmbank|apl|ok|sgp|sg|si|usd|sgd|inr|part|ref|by|to|from|dated|dt|txn|trf|ntb|ib)$/i;
+// Common date-suffix like "29MAR", "24APR"
+const DATE_SUFFIX = /^\d{1,2}(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)$/i;
+// Looks like a card / account number fragment
+const NUM_HEAVY = /^[0-9][0-9\-]{3,}$/;
 
 function titleCase(str: string): string {
   return str
@@ -135,25 +152,35 @@ function titleCase(str: string): string {
 }
 
 function fallbackClean(raw: string): string {
-  const trimmed = raw.replace(RAIL_PREFIX, "").trim();
+  let trimmed = raw.replace(RAIL_PREFIX, "").trim();
+  for (const rx of PHRASE_PREFIXES) trimmed = trimmed.replace(rx, "").trim();
   if (!trimmed) return raw.slice(0, 32);
 
-  // Split on common bank-statement delimiters.
+  // Take only the first chunk of the description — the merchant name is
+  // almost always at the front; everything after is reference ids, location,
+  // card numbers, dates.
   const parts = trimmed
     .split(/[\/|_\-@\s]+/)
     .map((p) => p.trim())
     .filter(Boolean)
-    .filter((p) => !/^\d+$/.test(p)) // drop pure digit sequences (ref ids)
+    .filter((p) => !/^\d+$/.test(p))
+    .filter((p) => !NUM_HEAVY.test(p))
+    .filter((p) => !DATE_SUFFIX.test(p))
     .filter((p) => !NOISE.test(p));
 
-  // Prefer the longest alphabetic token — usually the merchant.
-  const alphaParts = parts
-    .filter((p) => /[a-zA-Z]/.test(p))
-    .sort((a, b) => b.length - a.length);
+  // Take the first few consecutive alpha tokens as the merchant name,
+  // stopping at the first noise/number/location token.
+  const head: string[] = [];
+  for (const p of parts) {
+    if (!/[a-zA-Z]/.test(p)) break;
+    if (p.length <= 1) break;
+    head.push(p);
+    if (head.join(" ").length >= 24) break;
+  }
+  const pick = head.length > 0
+    ? head.join(" ")
+    : parts.filter((p) => /[a-zA-Z]/.test(p)).sort((a, b) => b.length - a.length)[0] ?? trimmed;
 
-  const pick = alphaParts[0] ?? parts[parts.length - 1] ?? trimmed;
-
-  // Insert spaces at camel-case boundaries, normalise whitespace.
   const spaced = pick
     .replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
@@ -162,7 +189,7 @@ function fallbackClean(raw: string): string {
 
   const out = titleCase(spaced);
   if (!out) return raw.slice(0, 32);
-  return out.length > 32 ? `${out.slice(0, 30)}…` : out;
+  return out.length > 28 ? `${out.slice(0, 26)}…` : out;
 }
 
 export function extractMerchant(particulars: string): string {

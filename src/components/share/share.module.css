@@ -44,7 +44,7 @@
   top: calc(100% + 10px);
   right: 0;
   width: 280px;
-  background: #fff;
+  background: var(--bg-elev);
   border: 1px solid rgba(13, 17, 23, 0.08);
   border-radius: 12px;
   padding: 12px 12px 10px;
@@ -59,7 +59,7 @@
   right: 16px;
   width: 12px;
   height: 12px;
-  background: #fff;
+  background: var(--bg-elev);
   border-left: 1px solid rgba(13, 17, 23, 0.08);
   border-top: 1px solid rgba(13, 17, 23, 0.08);
   transform: rotate(45deg);
@@ -88,7 +88,7 @@
   gap: 4px;
   padding: 10px 4px 8px;
   border-radius: 10px;
-  background: #f8fafc;
+  background: var(--bg-subtle);
   border: 1px solid transparent;
   text-decoration: none;
   font-size: 10.5px;
@@ -97,7 +97,7 @@
   transition: background 0.12s, border-color 0.12s, transform 0.1s;
 }
 .target:hover {
-  background: #fff;
+  background: var(--bg-elev);
   border-color: rgba(13, 17, 23, 0.12);
   transform: translateY(-1px);
 }
@@ -110,7 +110,7 @@
   width: 100%;
   padding: 9px 10px;
   border-radius: 9px;
-  background: #f1f5f9;
+  background: var(--bg-subtle);
   color: #0f172a;
   border: 1px solid transparent;
   cursor: pointer;

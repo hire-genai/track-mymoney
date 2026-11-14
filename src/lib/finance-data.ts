@@ -210,6 +210,96 @@ export const INCOME_SUBS = ["Gross monthly income", "Net monthly income"];
 
 export const GUILT_SUBS = ["Guilt-Free Spending"];
 
+/* ======================================================================
+ * 20/60/20 budget taxonomy (Phase-1 parallel model used by MonthsTab)
+ * ====================================================================== */
+
+export type BucketKey = "savings" | "needs" | "wants";
+
+export const BUCKET_RATIOS: Record<BucketKey, number> = {
+  savings: 0.20,
+  needs: 0.60,
+  wants: 0.20,
+};
+
+export const BUCKET_LABELS: Record<BucketKey, { label: string; emoji: string; pct: string; tagline: string }> = {
+  savings: { label: "Savings", emoji: "🌱", pct: "20%", tagline: "Future you & family security" },
+  needs:   { label: "Needs",   emoji: "🏠", pct: "60%", tagline: "Essential expenses you can't skip" },
+  wants:   { label: "Wants",   emoji: "🎉", pct: "20%", tagline: "The good stuff — fun & extras" },
+};
+
+export const SAVINGS_BUCKET_SUBS = [
+  "Emergency fund",
+  "Retirement (CPF/SRS)",
+  "Kids' education",
+  "Investments",
+  "Home / renovation goal",
+  "Family travel fund",
+];
+
+export const NEEDS_BUCKET_SUBS = [
+  "Housing loan / rent",
+  "Loan payments (car, etc.)",
+  "Utilities & bills",
+  "Groceries & market",
+  "Transport / petrol",
+  "Insurance premiums",
+  "Medical & dental",
+  "School fees / tuition",
+  "Phone & internet",
+  "Maid / childcare help",
+];
+
+export const WANTS_BUCKET_SUBS = [
+  "Eating out & cafes",
+  "Holidays & staycations",
+  "Shopping & clothes",
+  "Entertainment & movies",
+  "Hobbies & sports",
+  "Gifts & celebrations",
+  "Subscriptions & apps",
+  "Gym / club memberships",
+];
+
+export const BUCKET_SUBS: Record<BucketKey, string[]> = {
+  savings: SAVINGS_BUCKET_SUBS,
+  needs: NEEDS_BUCKET_SUBS,
+  wants: WANTS_BUCKET_SUBS,
+};
+
+/** Map old-taxonomy category -> new bucket + sub-category. */
+const LEGACY_CATEGORY_MAP: Record<string, { bucket: BucketKey; sub: string } | null> = {
+  "Gross monthly income": null,
+  "Net monthly income": null,
+  "Rent / Mortgage": { bucket: "needs", sub: "Housing loan / rent" },
+  "Utilities": { bucket: "needs", sub: "Utilities & bills" },
+  "Insurance": { bucket: "needs", sub: "Insurance premiums" },
+  "Car Payment / Transportation": { bucket: "needs", sub: "Transport / petrol" },
+  "Debt Payments": { bucket: "needs", sub: "Loan payments (car, etc.)" },
+  "Groceries": { bucket: "needs", sub: "Groceries & market" },
+  "Clothes": { bucket: "wants", sub: "Shopping & clothes" },
+  "Phone": { bucket: "needs", sub: "Phone & internet" },
+  "Subscriptions": { bucket: "wants", sub: "Subscriptions & apps" },
+  "Miscellaneous": { bucket: "needs", sub: "Groceries & market" },
+  "Post-Tax Retirement Savings": { bucket: "savings", sub: "Retirement (CPF/SRS)" },
+  "Stocks": { bucket: "savings", sub: "Investments" },
+  "Vacations": { bucket: "savings", sub: "Family travel fund" },
+  "Gifts": { bucket: "wants", sub: "Gifts & celebrations" },
+  "Long Term Emergency Fund": { bucket: "savings", sub: "Emergency fund" },
+  "Guilt-Free Spending": { bucket: "wants", sub: "Eating out & cafes" },
+};
+
+const BUCKET_BY_SUB = new Map<string, BucketKey>();
+for (const [bucket, subs] of Object.entries(BUCKET_SUBS) as Array<[BucketKey, string[]]>) {
+  for (const s of subs) BUCKET_BY_SUB.set(s, bucket);
+}
+
+export function toBudgetBucket(category: string): { bucket: BucketKey; sub: string } | null {
+  if (BUCKET_BY_SUB.has(category)) return { bucket: BUCKET_BY_SUB.get(category)!, sub: category };
+  if (category in LEGACY_CATEGORY_MAP) return LEGACY_CATEGORY_MAP[category];
+  return { bucket: "needs", sub: "Groceries & market" };
+}
+
 export interface GroupDef {
   key: string;
   label: string;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useFinance } from "@/context/FinanceContext";
 import {
   computeGoalFunded,
@@ -39,9 +40,28 @@ export default function GoalsTab() {
   } = useFinance();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [prefill, setPrefill] = useState<{ name: string; target: number; monthly: number } | null>(null);
   const [menuGoalId, setMenuGoalId] = useState<string | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const menuBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  // Detect pre-fill query from Insights simulation and auto-open modal.
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  useEffect(() => {
+    if (searchParams.get("prefill") !== "1") return;
+    const name = searchParams.get("name") ?? "";
+    const target = Number(searchParams.get("target") ?? "");
+    const monthly = Number(searchParams.get("monthly") ?? "");
+    if (!name || !Number.isFinite(target) || target <= 0) return;
+    setPrefill({ name, target, monthly: Number.isFinite(monthly) ? monthly : 0 });
+    setModalOpen(true);
+    // Strip the prefill params so a refresh doesn't re-open the modal.
+    const next = new URLSearchParams(searchParams.toString());
+    for (const k of ["prefill", "name", "target", "monthly"]) next.delete(k);
+    router.replace(next.toString() ? `/dashboard?${next.toString()}` : "/dashboard?tab=goals", { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const computed = useMemo(() => {
     return goals.map((g) => {
@@ -127,7 +147,12 @@ export default function GoalsTab() {
         />
       )}
 
-      {modalOpen && <NewGoalModal onClose={() => setModalOpen(false)} />}
+      {modalOpen && (
+        <NewGoalModal
+          onClose={() => { setModalOpen(false); setPrefill(null); }}
+          prefill={prefill}
+        />
+      )}
     </div>
   );
 }

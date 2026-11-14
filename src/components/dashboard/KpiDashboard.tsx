@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { buildStatusMap, fmt, getMonthTotals } from "@/lib/finance-calc";
 import type { PersonId } from "@/lib/types";
 import { useFinance } from "@/context/FinanceContext";
+import { useHideAmounts } from "@/context/HideAmountsContext";
 import Icon, { type IconName } from "@/components/Icon";
 import styles from "./dashboard.module.css";
 
@@ -24,16 +25,17 @@ interface KpiCardDef {
 
 export default function KpiDashboard({ month, personId }: KpiProps) {
   const { txns } = useFinance();
+  const { mask } = useHideAmounts();
+  const mfmt = (v: number) => mask(fmt(v));
   const txs = txns[personId]?.[month] || [];
   const totals = useMemo(() => getMonthTotals(txs), [txs]);
   const map = useMemo(() => buildStatusMap(totals), [totals]);
 
   const cards: KpiCardDef[] = [
     { key: "Income", label: "Income", icon: "arrow-down", color: "#059669", amount: totals.income, sub: "Net monthly", extraClass: styles.kpiValuePositive },
-    { key: "Fixed", label: "Fixed", icon: "house", color: "#f59e0b", amount: totals.fixed, sub: "Target 50–60%" },
-    { key: "Investments", label: "Invest", icon: "trending", color: "#4f46e5", amount: totals.invest, sub: "Target ≥10%" },
-    { key: "Savings", label: "Savings", icon: "piggy", color: "#0891b2", amount: totals.savings, sub: "Target ≥5%" },
-    { key: "Guilt-Free", label: "Guilt-Free", icon: "smile", color: "#db2777", amount: totals.guilt, sub: "Target ≤35%" },
+    { key: "Fixed", label: "Needs", icon: "house", color: "#0284c7", amount: totals.fixed, sub: "Target 60%" },
+    { key: "Savings", label: "Savings", icon: "piggy", color: "#059669", amount: totals.savings + totals.invest, sub: "Target 20%" },
+    { key: "Guilt-Free", label: "Wants", icon: "smile", color: "#d97706", amount: totals.guilt, sub: "Target 20%" },
   ];
 
   return (
@@ -71,7 +73,7 @@ export default function KpiDashboard({ month, personId }: KpiProps) {
               <Icon name={c.icon} size={10} style={{ color: c.color }} />
               {c.label}
             </div>
-            <div className={`${styles.kpiValue} ${c.extraClass || ""}`}>{fmt(c.amount)}</div>
+            <div className={`${styles.kpiValue} ${c.extraClass || ""}`}>{mfmt(c.amount)}</div>
             <div className={styles.kpiSub}>{c.sub}</div>
           </div>
         );
@@ -87,7 +89,7 @@ export default function KpiDashboard({ month, personId }: KpiProps) {
           }`}
         >
           {totals.net >= 0 ? "+" : "-"}
-          {fmt(Math.abs(totals.net))}
+          {mfmt(Math.abs(totals.net))}
         </div>
         <div className={styles.kpiSub}>Income − spend</div>
       </div>

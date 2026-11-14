@@ -23,6 +23,20 @@
 # misc
 .DS_Store
 *.pem
+*.key
+*.cer
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.asc
+*.gpg
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+*.ppk
 
 # debug
 npm-debug.log*
@@ -31,7 +45,39 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
-.env*
+.env
+.env.*
+.env.local
+.env.*.local
+.envrc
+
+# secrets / credentials
+secrets/
+secret/
+*.secret
+*.secrets
+secrets.json
+secrets.yaml
+secrets.yml
+credentials
+credentials.json
+credentials.yaml
+credentials.yml
+*credentials*.json
+service-account*.json
+gcp-key*.json
+aws-credentials
+.aws/
+.ssh/
+.npmrc
+.netrc
+.pypirc
+.htpasswd
+
+# claude / editor local settings that may hold tokens
+.claude/settings.local.json
+.vscode/settings.local.json
+.idea/workspace.xml
 
 # vercel
 .vercel

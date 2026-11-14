@@ -1,12 +1,28 @@
 import "server-only";
 import { sql, ensureSchema } from "@/lib/db";
-import { MONTHS, monthLabel, getPrimaryCategory } from "@/lib/finance-data";
+import { MONTHS, monthLabel, getPrimaryCategory, INCOME_SUBS } from "@/lib/finance-data";
 import type { PersonId, Transaction } from "@/lib/types";
+import { categorize as keywordCategorize } from "@/lib/import/categorize";
+
+const INCOME_SET = new Set<string>(INCOME_SUBS);
+const DEBIT_HINT_RX = /\b(debit\s+card|withdrawal|purchase|\bpos\b|atm\s+cash|standing\s+instruction|fast\s+payment|bill\s+payment|utility|recharge)\b/i;
+const SALARY_RX = /\b(salary|sal\s*cr|sal\s*credit|payroll|wages)\b/i;
 
 export type TxnStore = Record<PersonId, Record<string, Transaction[]>>;
 
+export interface UnparsedEntry {
+  importId: number;
+  index: number;
+  isoDate: string;
+  rawText: string;
+  reason: string;
+  month: string;
+}
+export type UnparsedStore = Record<PersonId, Record<string, UnparsedEntry[]>>;
+
 export interface UserDataResult {
   txns: TxnStore;
+  unparsed: UnparsedStore;
   importsCount: number;
   importsByPerson: Record<PersonId, number>;
 }
@@ -15,6 +31,7 @@ interface ImportRow {
   id: number;
   person: "A" | "B";
   transactions: unknown;
+  unparsed: unknown;
 }
 
 interface JsonTxn {
@@ -44,7 +61,7 @@ export async function loadUserData(userId: number): Promise<UserDataResult> {
   const q = sql();
 
   const imports = (await q`
-    SELECT id, person, transactions
+    SELECT id, person, transactions, unparsed
     FROM imports
     WHERE user_id = ${userId}
     ORDER BY created_at ASC, id ASC
@@ -54,6 +71,7 @@ export async function loadUserData(userId: number): Promise<UserDataResult> {
     A: Object.fromEntries(MONTHS.map((m) => [m, []])) as Record<string, Transaction[]>,
     B: Object.fromEntries(MONTHS.map((m) => [m, []])) as Record<string, Transaction[]>,
   };
+  const unparsedStore: UnparsedStore = { A: {}, B: {} };
   const importsByPerson: Record<PersonId, number> = { A: 0, B: 0 };
 
   for (const imp of imports) {
@@ -79,7 +97,13 @@ export async function loadUserData(userId: number): Promise<UserDataResult> {
           : typeof row.isoDate === "string"
             ? monthFromIso(row.isoDate)
             : "Unknown";
-      const category = typeof row.category === "string" && row.category ? row.category : "Miscellaneous";
+      let category = typeof row.category === "string" && row.category ? row.category : "Miscellaneous";
+      if (type === "credit") {
+        category = "Net monthly income";
+      } else if (INCOME_SET.has(category)) {
+        const fixed = keywordCategorize(particulars, "debit");
+        category = INCOME_SET.has(fixed) ? "Miscellaneous" : fixed;
+      }
       const monthList = (bucket[month] ??= []);
       monthList.push({
         id: `db-${imp.id}-${idx}`,
@@ -91,10 +115,53 @@ export async function loadUserData(userId: number): Promise<UserDataResult> {
         primaryCategory: getPrimaryCategory(category),
       });
     });
+
+    const unparsedList = Array.isArray(imp.unparsed) ? (imp.unparsed as Array<Record<string, unknown>>) : [];
+    const unparsedBucket = unparsedStore[imp.person];
+    unparsedList.forEach((u, idx) => {
+      if (!u || typeof u !== "object") return;
+      const isoDate = typeof u.isoDate === "string" ? u.isoDate : "";
+      const rawText = typeof u.rawText === "string" ? u.rawText : "";
+      const reason = typeof u.reason === "string" ? u.reason : "";
+      const m = typeof u.month === "string" && u.month ? u.month : (isoDate ? monthFromIso(isoDate) : "Unknown");
+      if (!rawText) return;
+      const list = (unparsedBucket[m] ??= []);
+      list.push({ importId: imp.id, index: idx, isoDate, rawText, reason, month: m });
+    });
+  }
+
+  // Manual (user-entered) transactions live in their own table so they can be
+  // deleted without touching bank-sourced JSONB rows. Id in memory is
+  // `manual-{dbId}` — the DELETE route parses the suffix.
+  const manuals = (await q`
+    SELECT id, person, month, date_display, particulars, category, type, amount
+    FROM manual_transactions
+    WHERE user_id = ${userId}
+    ORDER BY created_at ASC, id ASC
+  `) as unknown as Array<{
+    id: number; person: "A" | "B"; month: string;
+    date_display: string; particulars: string; category: string;
+    type: "credit" | "debit"; amount: number | string;
+  }>;
+  for (const m of manuals) {
+    const bucket = store[m.person];
+    if (!bucket) continue;
+    const amt = typeof m.amount === "number" ? m.amount : Number(m.amount);
+    if (!Number.isFinite(amt) || amt <= 0) continue;
+    const list = (bucket[m.month] ??= []);
+    list.push({
+      id: `manual-${m.id}`,
+      date: m.date_display,
+      particulars: m.particulars,
+      amount: amt,
+      type: m.type,
+      category: m.category,
+      primaryCategory: getPrimaryCategory(m.category),
+    });
   }
 
   const importsCount = importsByPerson.A + importsByPerson.B;
-  return { txns: store, importsCount, importsByPerson };
+  return { txns: store, unparsed: unparsedStore, importsCount, importsByPerson };
 }
 
 /** Kept for backward compatibility. */

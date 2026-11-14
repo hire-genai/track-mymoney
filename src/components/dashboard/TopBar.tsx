@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useFinance } from "@/context/FinanceContext";
-import { PEOPLE } from "@/lib/finance-data";
 import type { AuthUser } from "@/lib/types";
 import Icon from "@/components/Icon";
 import LoginModal from "@/components/auth/LoginModal";
 import InstallButton from "@/components/pwa/InstallButton";
 import ShareButton from "@/components/share/ShareButton";
+import GlobalCurrencyPicker from "./GlobalCurrencyPicker";
+import HideAmountsToggle from "./HideAmountsToggle";
 import styles from "./dashboard.module.css";
 
 function initials(name: string): string {
@@ -18,10 +18,26 @@ function initials(name: string): string {
 
 export default function TopBar({ user }: { user: AuthUser | null }) {
   const router = useRouter();
-  const { activePerson, setActivePerson, currentMonth } = useFinance();
   const [loginOpen, setLoginOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onEsc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [menuOpen]);
 
   async function logout() {
+    setMenuOpen(false);
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/");
     router.refresh();
@@ -37,52 +53,41 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
       </div>
 
       <div className={styles.topbarRight}>
-        <div className={styles.personSwitch} role="tablist" aria-label="Switch person">
-          {(["A", "B"] as const).map((pid) => {
-            const p = PEOPLE[pid];
-            const active = activePerson === pid;
-            return (
-              <button
-                key={pid}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={`${styles.personBtn} ${active ? styles.personBtnActive : ""} ${
-                  pid === "B" ? styles.personBtnPartner : ""
-                }`}
-                onClick={() => setActivePerson(pid)}
-              >
-                <span className={styles.personDot} style={{ background: p.color }}>
-                  {p.initial.charAt(0)}
-                </span>
-                <span>{p.name}</span>
-              </button>
-            );
-          })}
+        <div className={styles.toolbarGroup} aria-label="App controls">
+          <GlobalCurrencyPicker />
+          <HideAmountsToggle />
+          <ShareButton />
+          <InstallButton />
         </div>
 
-        <ShareButton />
-        <InstallButton />
-
         {user ? (
-          <>
-            <div className={styles.userChip} title={user.email}>
-              <div className={styles.userAvatar}>{initials(user.name)}</div>
-              <div className={styles.userMeta}>
-                <span className={styles.userName}>{user.name}</span>
-                <span className={styles.userSub}>{currentMonth}</span>
-              </div>
-            </div>
-
+          <div className={styles.userMenuWrap} ref={menuRef}>
             <button
               type="button"
-              className={styles.iconBtn}
-              onClick={logout}
-              title="Sign out"
+              className={styles.userAvatarBtn}
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              title={user.name}
             >
-              <Icon name="logout" size={16} />
+              {initials(user.name)}
             </button>
-          </>
+            {menuOpen && (
+              <div className={styles.userMenuPop} role="menu">
+                <div className={styles.userMenuHead}>
+                  <div className={styles.userMenuAvatar}>{initials(user.name)}</div>
+                  <div>
+                    <div className={styles.userMenuName}>{user.name}</div>
+                    <div className={styles.userMenuEmail}>{user.email}</div>
+                  </div>
+                </div>
+                <button type="button" className={styles.userMenuItem} onClick={logout} role="menuitem">
+                  <Icon name="logout" size={14} />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           <button
             type="button"

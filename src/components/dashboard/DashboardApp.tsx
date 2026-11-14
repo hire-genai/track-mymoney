@@ -4,29 +4,32 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AuthUser } from "@/lib/types";
 import TopBar from "./TopBar";
-import UploadSection from "./UploadSection";
 import StatementsSection from "./StatementsSection";
 import MonthsTab from "./MonthsTab";
 import ComparisonTab from "./ComparisonTab";
-import CoupleTab from "./CoupleTab";
+import HouseholdTab from "./HouseholdTab";
 import GoalsTab from "./GoalsTab";
 import Icon, { type IconName } from "@/components/Icon";
 import styles from "./dashboard.module.css";
 
-type TabKey = "months" | "comparison" | "couple" | "goals" | "statements";
+// Dashboard tab dropped per user request — Insights is the single overview.
+// URL keys preserved for back-compat; `?tab=dashboard` resolves to Insights.
+type TabKey = "comparison" | "months" | "goals" | "couple" | "statements";
 
 const TABS: Array<{ key: TabKey; label: string; icon: IconName }> = [
-  { key: "months", label: "Months", icon: "calendar" },
-  { key: "comparison", label: "Comparison", icon: "line-chart" },
-  { key: "couple", label: "Couple", icon: "heart" },
+  { key: "months", label: "Smart Budget", icon: "calendar" },
+  { key: "comparison", label: "Action Plan", icon: "line-chart" },
   { key: "goals", label: "Goals", icon: "target" },
-  { key: "statements", label: "Statements", icon: "file" },
+  { key: "couple", label: "Household", icon: "heart" },
+  { key: "statements", label: "Documents", icon: "file" },
 ];
 
-const TAB_KEYS: readonly TabKey[] = ["months", "comparison", "couple", "goals", "statements"];
+const TAB_KEYS: readonly TabKey[] = ["months", "comparison", "goals", "couple", "statements"];
 
 function parseTab(v: string | null): TabKey {
-  return (TAB_KEYS as readonly string[]).includes(v ?? "") ? (v as TabKey) : "months";
+  // Legacy `?tab=dashboard` folds into Smart Budget (now the landing tab).
+  if (v === "dashboard" || v === null || v === "") return "months";
+  return (TAB_KEYS as readonly string[]).includes(v) ? (v as TabKey) : "months";
 }
 
 export default function DashboardApp({ user }: { user: AuthUser | null }) {
@@ -46,7 +49,7 @@ export default function DashboardApp({ user }: { user: AuthUser | null }) {
       if (next === tab) return;
       setTab(next);
       const params = new URLSearchParams(searchParams.toString());
-      if (next === "months") params.delete("tab");
+      if (next === "comparison") params.delete("tab");
       else params.set("tab", next);
       const qs = params.toString();
       router.replace(qs ? `/dashboard?${qs}` : "/dashboard", { scroll: false });
@@ -56,35 +59,37 @@ export default function DashboardApp({ user }: { user: AuthUser | null }) {
 
   return (
     <div className={styles.app}>
-      <TopBar user={user} />
-      <UploadSection />
-
-      <nav className={styles.tabBar} role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            className={`${styles.tabBtn} ${tab === t.key ? styles.tabBtnActive : ""}`}
-            onClick={() => switchTab(t.key)}
-          >
-            <Icon name={t.icon} size={14} />
-            <span>{t.label}</span>
-          </button>
-        ))}
-      </nav>
+      <div className={styles.stickyShell}>
+        <TopBar user={user} />
+        <nav className={styles.tabBar} role="tablist" aria-label="Sections">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.key}
+              aria-label={t.label}
+              title={t.label}
+              className={`${styles.tabBtn} ${tab === t.key ? styles.tabBtnActive : ""}`}
+              onClick={() => switchTab(t.key)}
+            >
+              <Icon name={t.icon} size={16} />
+              <span className={styles.tabBtnLabel}>{t.label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
 
       {/* Mount all panes once and toggle visibility — avoids unmount/remount
           churn when switching tabs, which was making the UI feel sluggish. */}
-      <div style={{ display: tab === "months" ? "block" : "none" }}>
-        <MonthsTab />
-      </div>
       <div style={{ display: tab === "comparison" ? "block" : "none" }}>
         <ComparisonTab />
       </div>
+      <div style={{ display: tab === "months" ? "block" : "none" }}>
+        <MonthsTab />
+      </div>
       <div style={{ display: tab === "couple" ? "block" : "none" }}>
-        <CoupleTab />
+        <HouseholdTab />
       </div>
       <div style={{ display: tab === "goals" ? "block" : "none" }}>
         <GoalsTab />

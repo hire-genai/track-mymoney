@@ -23,6 +23,8 @@ export interface Goal {
   target: number;
   deadline: string;
   status: GoalStatus;
+  /** Monthly contribution the user plans to funnel into Savings for this goal. */
+  monthlyContribution?: number;
 }
 
 export interface MonthSummary {

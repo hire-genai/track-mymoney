@@ -14,11 +14,18 @@ const rowSchema = z.object({
   category: z.string().min(1).max(100),
 });
 
+const unparsedRowSchema = z.object({
+  isoDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  rawText: z.string().min(1).max(300),
+  reason: z.string().min(1).max(200),
+});
+
 const bodySchema = z.object({
   person: z.enum(["A", "B"]),
   filename: z.string().min(1).max(300),
   mime: z.string().min(1).max(100),
   transactions: z.array(rowSchema).min(1).max(3000),
+  unparsed: z.array(unparsedRowSchema).max(500).optional(),
 });
 
 export async function POST(request: Request) {
@@ -47,7 +54,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  const { person, filename, mime, transactions } = parsed.data;
+  const { person, filename, mime, transactions, unparsed } = parsed.data;
 
   const allowed = new Set(allowedCategories());
   const normalized = transactions.map((row) => {
@@ -88,11 +95,17 @@ export async function POST(request: Request) {
 
   const q = sql();
   const jsonBody = JSON.stringify(normalized);
+  const unparsedWithMonth = (unparsed ?? []).map((u) => {
+    const d = new Date(u.isoDate);
+    const month = Number.isNaN(d.getTime()) ? "Unknown" : formatMonth(d);
+    return { ...u, month };
+  });
+  const unparsedJson = JSON.stringify(unparsedWithMonth);
 
   // ON CONFLICT handles the idempotent re-upload — same file by the same user
   // overwrites the earlier row rather than creating a duplicate statement.
   const rows = (await q`
-    INSERT INTO imports (user_id, person, filename, mime, row_count, transactions, file_hash)
+    INSERT INTO imports (user_id, person, filename, mime, row_count, transactions, unparsed, file_hash)
     VALUES (
       ${user.id},
       ${person},
@@ -100,6 +113,7 @@ export async function POST(request: Request) {
       ${mime},
       ${normalized.length},
       ${jsonBody}::jsonb,
+      ${unparsedJson}::jsonb,
       ${fileHash}
     )
     ON CONFLICT (user_id, file_hash)
@@ -110,6 +124,7 @@ export async function POST(request: Request) {
       mime = EXCLUDED.mime,
       row_count = EXCLUDED.row_count,
       transactions = EXCLUDED.transactions,
+      unparsed = EXCLUDED.unparsed,
       created_at = NOW()
     RETURNING id, (xmax = 0) AS inserted
   `) as unknown as Array<{ id: number; inserted: boolean }>;

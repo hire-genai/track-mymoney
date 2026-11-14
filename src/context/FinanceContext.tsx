@@ -12,8 +12,18 @@ import {
   personB_SepTransactions,
 } from "@/lib/finance-data";
 import type { Goal, GoalStatus, PersonId, Transaction } from "@/lib/types";
+import { getPrimaryCategory } from "@/lib/finance-data";
 
 export type TxnStore = Record<PersonId, Record<string, Transaction[]>>;
+export interface UnparsedEntry {
+  importId: number;
+  index: number;
+  isoDate: string;
+  rawText: string;
+  reason: string;
+  month: string;
+}
+export type UnparsedStore = Record<PersonId, Record<string, UnparsedEntry[]>>;
 type UploadMap = Record<PersonId, boolean>;
 
 interface FinanceCtx {
@@ -22,6 +32,7 @@ interface FinanceCtx {
   currentMonth: string;
   setCurrentMonth: (m: string) => void;
   txns: TxnStore;
+  unparsed: UnparsedStore;
   moveTransaction: (txId: string, newCat: string, month: string, personId: PersonId) => void;
   openCategories: Set<string>;
   toggleCategory: (key: string) => void;
@@ -29,8 +40,17 @@ interface FinanceCtx {
   toggleCoupleGroup: (key: string) => void;
   taggedIds: Set<string>;
   toggleTag: (id: string) => void;
+  /** Insert a manual (user-entered) transaction into the current store. Persists to DB when authenticated. */
+  addManualTransaction: (input: {
+    person: PersonId; month: string; isoDate: string; category: string;
+    type: "credit" | "debit"; amount: number; particulars: string;
+  }) => Promise<void>;
+  /** Delete a manual transaction. Only ids with the `manual-` prefix are allowed. */
+  deleteManualTransaction: (id: string, person: PersonId, month: string) => Promise<void>;
   goals: Goal[];
   addGoal: (g: Goal) => void;
+  /** Credit a goal for a set of months at once — used by the spending-plan lock. */
+  recordGoalContributions: (goalId: string, perMonth: Record<string, number>) => void;
   updateGoalStatus: (id: string, status: GoalStatus) => void;
   updateGoalFunded: (id: string) => void;
   goalHistory: Record<string, Record<string, number>>;
@@ -64,6 +84,7 @@ interface ProviderProps {
   children: React.ReactNode;
   /** When provided, uses this store instead of the demo seed. Pass `{}` for an empty authenticated user. */
   initialTxns?: TxnStore;
+  initialUnparsed?: UnparsedStore;
   /** True when the user is authenticated (controls default upload-state flags). */
   authenticated?: boolean;
   /** Real import file counts from DB (authenticated users). */
@@ -73,6 +94,7 @@ interface ProviderProps {
 export function FinanceProvider({
   children,
   initialTxns,
+  initialUnparsed,
   authenticated = false,
   importsByPerson: importsByPersonProp,
 }: ProviderProps) {
@@ -91,6 +113,7 @@ export function FinanceProvider({
   const [activePerson, setActivePerson] = useState<PersonId>("A");
   const [currentMonth, setCurrentMonth] = useState<string>(defaultMonth);
   const [txns, setTxns] = useState<TxnStore>(seedTxns);
+  const [unparsed, setUnparsed] = useState<UnparsedStore>(initialUnparsed ?? { A: {}, B: {} });
   const [openCategories, setOpenCategories] = useState<Set<string>>(new Set());
   const [openCoupleGroups, setOpenCoupleGroups] = useState<Set<string>>(new Set());
   const [taggedIds, setTaggedIds] = useState<Set<string>>(new Set());
@@ -125,7 +148,8 @@ export function FinanceProvider({
     }
     if (!authenticated || !initialTxns) return;
     setTxns(initialTxns);
-  }, [authenticated, initialTxns]);
+    if (initialUnparsed) setUnparsed(initialUnparsed);
+  }, [authenticated, initialTxns, initialUnparsed]);
   const [uploadedPersons, setUploadedPersons] = useState<UploadMap>(() => {
     if (!authenticated) return { A: true, B: false };
     // Authenticated: a person is "uploaded" iff they have real persisted import files AND txn rows.
@@ -207,6 +231,79 @@ export function FinanceProvider({
     [authenticated],
   );
 
+  const addManualTransaction = useCallback(
+    async (input: {
+      person: PersonId; month: string; isoDate: string; category: string;
+      type: "credit" | "debit"; amount: number; particulars: string;
+    }) => {
+      const { person, month, isoDate, category, type, amount, particulars } = input;
+      const [, mm, dd] = isoDate.split("-");
+      const dateDisplay = `${dd}-${mm}`;
+
+      // Unauthenticated / demo: synthesize a local id and insert in-memory only.
+      if (!authenticated) {
+        const tempId = `manual-local-${Date.now()}`;
+        setTxns((prev) => ({
+          ...prev,
+          [person]: {
+            ...prev[person],
+            [month]: [
+              ...(prev[person]?.[month] ?? []),
+              { id: tempId, date: dateDisplay, particulars, amount, type, category, primaryCategory: getPrimaryCategory(category) },
+            ],
+          },
+        }));
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/transactions/manual", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ person, isoDate, category, type, amount, particulars }),
+        });
+        if (!res.ok) throw new Error(`manual txn insert failed: ${res.status}`);
+        const data = await res.json() as { transaction: { id: string } };
+        setTxns((prev) => ({
+          ...prev,
+          [person]: {
+            ...prev[person],
+            [month]: [
+              ...(prev[person]?.[month] ?? []),
+              { id: data.transaction.id, date: dateDisplay, particulars, amount, type, category, primaryCategory: getPrimaryCategory(category) },
+            ],
+          },
+        }));
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    [authenticated],
+  );
+
+  const deleteManualTransaction = useCallback(
+    async (id: string, person: PersonId, month: string) => {
+      if (!id.startsWith("manual-")) return;
+      // Optimistic UI removal; on failure the next router.refresh() restores it.
+      setTxns((prev) => {
+        const list = prev[person]?.[month] ?? [];
+        return {
+          ...prev,
+          [person]: { ...prev[person], [month]: list.filter((t) => t.id !== id) },
+        };
+      });
+      if (!authenticated) return;
+      const dbId = id.replace(/^manual-/, "");
+      if (!/^\d+$/.test(dbId)) return; // local-only id (demo), nothing to delete server-side
+      try {
+        await fetch(`/api/transactions/manual/${encodeURIComponent(dbId)}`, { method: "DELETE" });
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    [authenticated],
+  );
+
   const addGoal = useCallback((g: Goal) => {
     setGoals((prev) => [...prev, g]);
     setGoalHistory((prev) => ({
@@ -214,6 +311,15 @@ export function FinanceProvider({
       [g.id]: { "Jun 2026": 0, "Jul 2026": 0, "Aug 2026": 0, "Sep 2026": 0 },
     }));
     setGoalPartnerSplitState((prev) => ({ ...prev, [g.id]: 0.5 }));
+  }, []);
+
+  const recordGoalContributions = useCallback((goalId: string, perMonth: Record<string, number>) => {
+    setGoalHistory((prev) => {
+      const existing = prev[goalId] ?? {};
+      const next = { ...existing };
+      for (const [m, v] of Object.entries(perMonth)) next[m] = (next[m] ?? 0) + v;
+      return { ...prev, [goalId]: next };
+    });
   }, []);
 
   const updateGoalStatus = useCallback((id: string, status: GoalStatus) => {
@@ -264,6 +370,7 @@ export function FinanceProvider({
       currentMonth,
       setCurrentMonth,
       txns,
+      unparsed,
       moveTransaction,
       openCategories,
       toggleCategory,
@@ -271,8 +378,11 @@ export function FinanceProvider({
       toggleCoupleGroup,
       taggedIds,
       toggleTag,
+      addManualTransaction,
+      deleteManualTransaction,
       goals,
       addGoal,
+      recordGoalContributions,
       updateGoalStatus,
       updateGoalFunded,
       goalHistory,
@@ -293,6 +403,7 @@ export function FinanceProvider({
       activePerson,
       currentMonth,
       txns,
+      unparsed,
       moveTransaction,
       openCategories,
       toggleCategory,
@@ -300,8 +411,11 @@ export function FinanceProvider({
       toggleCoupleGroup,
       taggedIds,
       toggleTag,
+      addManualTransaction,
+      deleteManualTransaction,
       goals,
       addGoal,
+      recordGoalContributions,
       updateGoalStatus,
       updateGoalFunded,
       goalHistory,
