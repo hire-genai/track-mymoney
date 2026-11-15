@@ -137,8 +137,8 @@ export default function Landing() {
           <div className={styles.navActions}>
             <ShareButton />
             <InstallButton />
-            <Link href="/login" className={styles.navCta}>
-              <span>Sign in</span>
+            <Link href="#pricing" className={styles.navCta}>
+              <span>Get started</span>
               <IconArrowRight size={13} />
             </Link>
           </div>
@@ -173,8 +173,8 @@ export default function Landing() {
             </p>
 
             <div className={styles.heroCtas}>
-              <Link href="/login" className={styles.ctaHeroSignIn}>
-                Sign in — it&apos;s free
+              <Link href="#pricing" className={styles.ctaHeroSignIn}>
+                See plans — start free
                 <IconArrowRight size={14} />
               </Link>
             </div>
@@ -592,12 +592,9 @@ function FinalCta() {
         </p>
 
         <div className={styles.ctaButtons}>
-          <Link href="/login" className={styles.ctaPrimaryDark}>
-            Create your free account
+          <a href="#pricing" className={styles.ctaPrimaryDark}>
+            Pick your plan — start free
             <IconArrowRight size={14} />
-          </Link>
-          <a href="#pricing" className={styles.ctaGhostDark}>
-            See pricing
           </a>
         </div>
         <div className={styles.ctaMicro}>
