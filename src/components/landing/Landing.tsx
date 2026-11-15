@@ -278,6 +278,9 @@ export default function Landing() {
       {/* ═══ TAKE CONTROL — primary manifesto, moved to the top ═══ */}
       <TakeControlSection money={money} />
 
+      {/* ═══ FINAL CTA — section 3 per product decision ═══ */}
+      <FinalCta />
+
       {/* ═══ WHY — compact "whole story" framing ═══ */}
       <WhySection />
 
@@ -292,9 +295,6 @@ export default function Landing() {
 
       {/* ═══ PRICING ═══ */}
       <PricingSection />
-
-      {/* ═══ FINAL CTA ═══ */}
-      <FinalCta />
 
       {/* ═══ FOOTER ═══ */}
       <footer className={styles.footer}>
