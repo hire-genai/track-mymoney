@@ -775,7 +775,8 @@ function TakeControlSection({ money }: { money: { symbol: string } }) {
         </div>
 
         <h2 className={styles.controlTitle}>
-          For the price of <span className={styles.controlCoffee}>☕ one cup of coffee</span>,
+          For the price of <span className={styles.controlCoffeeEmoji} aria-hidden>☕</span>{" "}
+          <span className={styles.controlCoffee}>one cup of coffee</span>,
           <br />
           <span className={styles.controlHeadlineGrad}>take control of your money — and your life.</span>
         </h2>

@@ -2335,6 +2335,16 @@
   color: transparent;
   font-style: italic;
 }
+.controlCoffeeEmoji {
+  display: inline-block;
+  font-style: normal;
+  /* Emoji gets its own color — keep it OUT of the gradient-clip span so it
+     doesn't clip to transparent and disappear. */
+  -webkit-text-fill-color: initial;
+  font-size: 0.95em;
+  vertical-align: -0.08em;
+  margin-right: 2px;
+}
 .controlHeadlineGrad {
   background: linear-gradient(135deg, #10b981 0%, #059669 60%, #047857 100%);
   -webkit-background-clip: text;
