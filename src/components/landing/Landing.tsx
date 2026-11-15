@@ -588,15 +588,62 @@ function FinalCta() {
         </h2>
         <p className={styles.ctaSub}>
           Every month you wait is another month of blind spending.
-          Take 60 seconds — see the real picture.
+          Here&apos;s what starting today unlocks.
         </p>
+
+        <div className={styles.ctaTimeline}>
+          <div className={styles.ctaStep}>
+            <div className={styles.ctaStepStamp} data-tone="now">60 seconds from now</div>
+            <h3>You see the picture.</h3>
+            <p>
+              Upload one statement. Watch every transaction land in its right bucket —
+              Needs, Wants, Savings. For the first time, you&apos;ll <b>see</b> where your money went.
+            </p>
+            <ul className={styles.ctaStepList}>
+              <li><IconCheck size={13} /> First honest Smart Budget view</li>
+              <li><IconCheck size={13} /> Instant month-vs-month comparison</li>
+              <li><IconCheck size={13} /> No credit card, no onboarding tunnel</li>
+            </ul>
+          </div>
+
+          <div className={styles.ctaStep}>
+            <div className={styles.ctaStepStamp} data-tone="soon">30 days from now</div>
+            <h3>You start deciding.</h3>
+            <p>
+              You&apos;ll have caught a sneaky subscription, trimmed one Wants line that was
+              running away, and started your first <b>Action Plan</b> with real monthly targets.
+              The budget stops being a vibe — it becomes a rule you set.
+            </p>
+            <ul className={styles.ctaStepList}>
+              <li><IconCheck size={13} /> Two full months of categorized data</li>
+              <li><IconCheck size={13} /> One locked Action Plan with targets</li>
+              <li><IconCheck size={13} /> A savings-rate number you actually trust</li>
+            </ul>
+          </div>
+
+          <div className={styles.ctaStep}>
+            <div className={styles.ctaStepStamp} data-tone="future">6 months from now</div>
+            <h3>You&apos;re in control.</h3>
+            <p>
+              A goal halfway funded. A partner you plan with on one screen.
+              A savings rate climbing because <b>you</b> decided it — not because your bank
+              hid the truth well enough that you stopped looking.
+            </p>
+            <ul className={styles.ctaStepList}>
+              <li><IconCheck size={13} /> First savings goal closing in on done</li>
+              <li><IconCheck size={13} /> Household view aligned with your partner</li>
+              <li><IconCheck size={13} /> One honest view, every month, forever</li>
+            </ul>
+          </div>
+        </div>
+
         <div className={styles.ctaButtons}>
           <Link href="/login" className={styles.ctaPrimaryDark}>
             Create your free account
             <IconArrowRight size={14} />
           </Link>
-          <a href="#features" className={styles.ctaGhostDark}>
-            Browse features
+          <a href="#pricing" className={styles.ctaGhostDark}>
+            See pricing
           </a>
         </div>
         <div className={styles.ctaMicro}>
