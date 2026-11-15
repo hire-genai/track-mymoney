@@ -879,7 +879,7 @@ const LATEST_FEATURES: Array<{
     tag: "NEW",
     title: "Invite your partner, decide together",
     body:
-      "One household, one honest view. Both partners upload their statements and plan from the same data — no more guessing who spent what on what.",
+      "Send an email invite, your partner joins with one click, and from then on both of you log in to the same household view — see each person's income, spending by bucket, and shared goal progress on one screen. No sharing passwords, no spreadsheets passed back and forth.",
   },
 ];
 
@@ -912,6 +912,70 @@ function LatestFeaturesSection() {
               </div>
             );
           })}
+        </div>
+
+        {/* Deep-dive explainer for Household — the feature people ask about most */}
+        <div className={styles.householdExplainer}>
+          <div className={styles.householdHead}>
+            <div className={styles.householdBadge}><IconUsers size={16} /> How Household works</div>
+            <h3 className={styles.householdTitle}>One account, two people, zero drama.</h3>
+            <p className={styles.householdLead}>
+              Most money fights start with <i>&ldquo;wait, who spent what?&rdquo;</i>.
+              Household makes that question disappear — both partners log in to the <b>same shared view</b>,
+              with each person&apos;s own bank data merged on one screen.
+            </p>
+          </div>
+
+          <div className={styles.householdSteps}>
+            <div className={styles.householdStep}>
+              <div className={styles.householdStepNum}>1</div>
+              <h4>Send a one-click invite</h4>
+              <p>
+                From the <b>Household</b> tab, type your partner&apos;s email. We email them a secure
+                link that expires in 7 days. You never share your password.
+              </p>
+            </div>
+
+            <div className={styles.householdStep}>
+              <div className={styles.householdStepNum}>2</div>
+              <h4>Partner joins with one click</h4>
+              <p>
+                They click the link, sign in (new account or existing), and the two accounts
+                are linked as Person A and Person B. Each of you keeps your own login.
+              </p>
+            </div>
+
+            <div className={styles.householdStep}>
+              <div className={styles.householdStepNum}>3</div>
+              <h4>Each uploads their own statements</h4>
+              <p>
+                Person A uploads their bank PDFs, Person B uploads theirs. Nothing is shared
+                across accounts outside this app. Each person sees their own data <i>plus</i> the combined view.
+              </p>
+            </div>
+
+            <div className={styles.householdStep}>
+              <div className={styles.householdStepNum}>4</div>
+              <h4>Plan together on the Household tab</h4>
+              <p>
+                Side-by-side monthly income, Needs vs Wants vs Savings per person, shared goals
+                with partner split, and household-level insights. You both see the same truth
+                — now you can decide what to do about it.
+              </p>
+            </div>
+          </div>
+
+          <div className={styles.householdPerks}>
+            <div className={styles.householdPerk}>
+              <IconLock size={14} /> Revoke access anytime — their view empties instantly.
+            </div>
+            <div className={styles.householdPerk}>
+              <IconShield size={14} /> Each person&apos;s raw transactions stay private to them by default; the Household tab aggregates to totals.
+            </div>
+            <div className={styles.householdPerk}>
+              <IconCheck size={14} /> Works on Pro Monthly and Pro Annual.
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -976,7 +1040,13 @@ function PricingSection() {
               <li><IconCheck size={14} /> Action Plan — 6-month planning</li>
               <li><IconCheck size={14} /> Unlimited Goals + monthly reminders</li>
               <li><IconCheck size={14} /> Manual transactions</li>
-              <li><IconCheck size={14} /> Household: invite your partner</li>
+              <li>
+                <IconCheck size={14} />
+                <span>
+                  <b>Household:</b> invite your partner — each of you keeps your own login, uploads your own statements,
+                  and sees a merged view (<a href="#latest" className={styles.priceInlineLink}>how it works ↑</a>).
+                </span>
+              </li>
               <li><IconCheck size={14} /> Multi-currency + Hide amounts</li>
               <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>—</span> AI Adviser (Pro Annual only)</li>
             </ul>
