@@ -250,22 +250,23 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #0d1117, #1e293b);
+  background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
   color: #fff;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 10px 18px;
   border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
-  box-shadow: 0 4px 12px -2px rgba(13, 17, 23, 0.3);
+  box-shadow: 0 8px 20px -6px rgba(5, 150, 105, 0.45);
 }
 
 .navCta::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, #10b981, #047857);
+  background: linear-gradient(135deg, #059669, #065f46);
   opacity: 0;
   transition: opacity 0.25s;
 }
@@ -435,24 +436,49 @@
 }
 
 .ctaHeroSignIn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #0d1117;
+  background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
   color: #fff;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
   padding: 14px 28px;
   border-radius: 12px;
-  transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
-  box-shadow: 0 4px 14px -4px rgba(13, 17, 23, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+  box-shadow:
+    0 12px 28px -10px rgba(5, 150, 105, 0.55),
+    0 2px 6px -2px rgba(5, 150, 105, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
   text-decoration: none;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ctaHeroSignIn::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -40%;
+  width: 40%;
+  height: 200%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transform: skewX(-18deg);
+  transition: left 600ms ease;
+  pointer-events: none;
 }
 .ctaHeroSignIn:hover {
-  background: #1e293b;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px -6px rgba(13, 17, 23, 0.5);
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.05);
+  box-shadow:
+    0 18px 36px -12px rgba(5, 150, 105, 0.65),
+    0 4px 10px -2px rgba(5, 150, 105, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
+.ctaHeroSignIn:hover::after { left: 140%; }
+.ctaHeroSignIn svg { transition: transform 180ms ease; }
+.ctaHeroSignIn:hover svg { transform: translateX(3px); }
 
 /* ─ Primary CTA with animated gradient fill ─ */
 .ctaPrimary {
@@ -2071,39 +2097,46 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--bg-elev);
-  color: #047857;
+  background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+  color: #fff;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
   padding: 16px 28px;
   border-radius: 12px;
-  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 12px 28px -10px rgba(5, 150, 105, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ctaPrimaryDark:hover {
   transform: translateY(-3px);
-  box-shadow: 0 20px 44px -12px rgba(16, 185, 129, 0.5);
-  color: #0d1117;
+  filter: brightness(1.05);
+  box-shadow:
+    0 20px 44px -12px rgba(16, 185, 129, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #fff;
 }
 
 .ctaGhostDark {
   display: inline-flex;
   align-items: center;
   font-size: 15px;
-  font-weight: 600;
-  color: #e2e8f0;
+  font-weight: 700;
+  color: #6ee7b7;
   padding: 16px 24px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(110, 231, 183, 0.4);
   backdrop-filter: blur(10px);
   transition: all 0.2s;
 }
 
 .ctaGhostDark:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: rgba(16, 185, 129, 0.22);
+  color: #d1fae5;
+  border-color: rgba(110, 231, 183, 0.65);
   transform: translateY(-2px);
 }
 
@@ -2729,67 +2762,138 @@
 }
 
 .howCompact {
-  padding: 72px 24px 56px;
-  background: #f8fafc;
+  position: relative;
+  padding: 100px 24px 80px;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(16, 185, 129, 0.08), transparent 60%),
+    linear-gradient(180deg, #ffffff 0%, #f0fdf4 50%, #ffffff 100%);
   text-align: center;
+  overflow: hidden;
 }
-.howCompactInner { max-width: 980px; margin: 0 auto; }
+.howCompact::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(16, 185, 129, 0.08) 1px, transparent 0);
+  background-size: 28px 28px;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black 0%, transparent 80%);
+}
+.howCompactInner { position: relative; max-width: 1080px; margin: 0 auto; }
 .howCompactTitle {
-  margin: 12px 0 28px;
-  font-size: clamp(26px, 4vw, 38px);
+  margin: 16px 0 42px;
+  font-size: clamp(28px, 4.4vw, 44px);
   font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
   color: #0f172a;
 }
+
+/* Horizontal connector line between step cards (desktop only) */
 .howCompactSteps {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
   text-align: left;
   margin-bottom: 8px;
 }
+.howCompactSteps::before {
+  content: "";
+  position: absolute;
+  top: 42px;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #a7f3d0 25%, #6ee7b7 50%, #a7f3d0 75%, transparent);
+  z-index: 0;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .howCompactSteps::before { display: none; }
+}
+
 .howCompactStep {
   position: relative;
-  padding: 24px 22px 22px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  z-index: 1;
+  padding: 28px 24px 24px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(16, 185, 129, 0.15);
+  border-radius: 20px;
+  box-shadow:
+    0 4px 10px -4px rgba(15, 23, 42, 0.05),
+    0 20px 40px -20px rgba(16, 185, 129, 0.15);
+  transition: transform 220ms cubic-bezier(.2, .9, .3, 1.2), box-shadow 220ms ease, border-color 220ms ease;
+  overflow: hidden;
+}
+.howCompactStep::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--c, #10b981), transparent);
+  opacity: 0.8;
 }
 .howCompactStep:hover {
-  transform: translateY(-3px);
-  border-color: #cbd5e1;
-  box-shadow: 0 14px 28px -16px rgba(15, 23, 42, 0.14);
+  transform: translateY(-6px);
+  border-color: rgba(16, 185, 129, 0.35);
+  box-shadow:
+    0 10px 24px -8px rgba(15, 23, 42, 0.08),
+    0 30px 60px -20px rgba(16, 185, 129, 0.3);
 }
+
+/* Big circular step number centered at the top of each card */
 .howCompactNum {
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  font-weight: 800;
-  color: var(--c, #10b981);
-  margin-bottom: 8px;
-}
-.howCompactIcon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 10px;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 10px 24px -8px rgba(5, 150, 105, 0.6),
+    0 0 0 6px rgba(16, 185, 129, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.howCompactIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 14px;
+  background: rgba(16, 185, 129, 0.1);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.2);
 }
 .howCompactStep h3 {
-  margin: 0 0 4px;
-  font-size: 16px;
+  margin: 0 0 8px;
+  font-size: 18px;
   font-weight: 800;
   color: #0f172a;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  text-align: center;
 }
 .howCompactStep p {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.55;
   color: #475569;
+  text-align: center;
 }
 
 .showcaseLead {
@@ -2972,14 +3076,20 @@
   justify-content: center;
   padding: 13px 20px;
   border-radius: 12px;
-  background: #0f172a;
+  background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
   color: #fff;
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 800;
   text-decoration: none;
-  transition: background 150ms ease, transform 100ms ease;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 8px 18px -6px rgba(5, 150, 105, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease;
 }
-.priceCta:hover { background: #1e293b; }
+.priceCta:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -8px rgba(5, 150, 105, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
 .priceCta:active { transform: translateY(1px); }
 .priceCtaFeatured {
   background: linear-gradient(135deg, #10b981, #047857);
