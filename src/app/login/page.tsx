@@ -6,9 +6,20 @@ import styles from "./login.module.css";
 
 export const instant = false;
 
-export default async function LoginPage() {
+function safeNext(raw: string | undefined): string {
+  if (!raw) return "/dashboard";
+  if (!raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
+  return raw;
+}
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const sp = await searchParams;
   const user = await getSessionUser();
-  if (user) redirect("/dashboard");
+  if (user) redirect(safeNext(sp.next));
 
   return (
     <div className={styles.page}>

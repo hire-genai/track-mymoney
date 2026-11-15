@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import Stripe from "stripe";
 import { getSessionUser } from "@/lib/auth";
 import { ensureSchema, sql } from "@/lib/db";
 import { appBaseUrl, priceIdFor, stripe, stripeConfigured, type PlanKey } from "@/lib/stripe";
@@ -6,11 +7,7 @@ import { appBaseUrl, priceIdFor, stripe, stripeConfigured, type PlanKey } from "
 /**
  * POST /api/billing/checkout
  * Body: { plan: "pro_monthly" | "pro_annual" }
- * Returns: { url } — Stripe-hosted Checkout Session URL.
- *
- * Reuses the user's existing Stripe customer if one exists; otherwise creates
- * one. Success/cancel redirect back to /dashboard with a query flag the UI
- * can surface.
+ * Returns: { url } — Stripe-hosted Checkout Session URL (subscription mode).
  */
 export async function POST(request: Request) {
   const user = await getSessionUser();
@@ -39,38 +36,67 @@ export async function POST(request: Request) {
     );
   }
 
-  await ensureSchema();
-  const q = sql();
-  const [row] = (await q`
-    SELECT stripe_customer_id FROM users WHERE id = ${user.id}
-  `) as unknown as Array<{ stripe_customer_id: string | null }>;
+  try {
+    await ensureSchema();
+    const q = sql();
+    const [row] = (await q`
+      SELECT stripe_customer_id FROM users WHERE id = ${user.id}
+    `) as unknown as Array<{ stripe_customer_id: string | null }>;
 
-  const s = stripe();
-  let customerId = row?.stripe_customer_id ?? null;
-  if (!customerId) {
-    const c = await s.customers.create({
-      email: user.email,
-      name: user.name,
-      metadata: { user_id: String(user.id) },
-    });
-    customerId = c.id;
-    await q`UPDATE users SET stripe_customer_id = ${customerId} WHERE id = ${user.id}`;
-  }
+    const s = stripe();
+    const customerId = await resolveCustomerId(s, q, user.id, user.email, user.name, row?.stripe_customer_id ?? null);
 
-  const base = appBaseUrl();
-  const session = await s.checkout.sessions.create({
-    mode: "subscription",
-    customer: customerId,
-    line_items: [{ price: priceId, quantity: 1 }],
-    allow_promotion_codes: true,
-    success_url: `${base}/dashboard?billing=success`,
-    cancel_url: `${base}/dashboard?billing=cancel`,
-    client_reference_id: String(user.id),
-    metadata: { user_id: String(user.id), plan },
-    subscription_data: {
+    const base = appBaseUrl();
+    const session = await s.checkout.sessions.create({
+      mode: "subscription",
+      customer: customerId,
+      line_items: [{ price: priceId, quantity: 1 }],
+      allow_promotion_codes: true,
+      success_url: `${base}/dashboard?billing=success`,
+      cancel_url: `${base}/dashboard?billing=cancel`,
+      client_reference_id: String(user.id),
       metadata: { user_id: String(user.id), plan },
-    },
-  });
+      subscription_data: {
+        metadata: { user_id: String(user.id), plan },
+      },
+    });
 
-  return NextResponse.json({ url: session.url });
+    return NextResponse.json({ url: session.url });
+  } catch (e) {
+    const err = e as Stripe.errors.StripeError & { message?: string };
+    return NextResponse.json(
+      {
+        error: "Could not start checkout",
+        code: err.code || "STRIPE_ERROR",
+        detail: err.message || "Unknown error",
+      },
+      { status: 500 },
+    );
+  }
+}
+
+async function resolveCustomerId(
+  s: Stripe,
+  q: ReturnType<typeof sql>,
+  userId: number,
+  email: string,
+  name: string,
+  stored: string | null,
+): Promise<string> {
+  if (stored) {
+    try {
+      const existing = await s.customers.retrieve(stored);
+      if (!(existing as Stripe.DeletedCustomer).deleted) return stored;
+    } catch (e) {
+      const err = e as Stripe.errors.StripeError;
+      if (err.code !== "resource_missing") throw e;
+    }
+  }
+  const created = await s.customers.create({
+    email,
+    name,
+    metadata: { user_id: String(userId) },
+  });
+  await q`UPDATE users SET stripe_customer_id = ${created.id} WHERE id = ${userId}`;
+  return created.id;
 }

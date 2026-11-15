@@ -242,6 +242,59 @@
   background: var(--bad-soft);
 }
 
+/* ─── Plan chip (shows current subscription) ─── */
+.planChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.planChip:hover { transform: translateY(-1px); }
+
+.planChipDot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
+}
+
+.planChipText { line-height: 1; }
+
+.planChipCta {
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #064e3b;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.planChip_active {
+  background: linear-gradient(90deg, #10b981, #34d399);
+  color: #052e2b;
+  box-shadow: 0 4px 14px -4px rgba(16, 185, 129, 0.5);
+}
+
+.planChip_free {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #e2e8f0;
+}
+
+.planChip_warn {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #fed7aa;
+}
+
 .loginBtn {
   display: inline-flex;
   align-items: center;

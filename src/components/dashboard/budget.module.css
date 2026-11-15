@@ -143,6 +143,20 @@
 }
 .scAddBtn:hover { background: var(--bg-elev); color: var(--fg); border-style: solid; }
 
+.scDelBtn {
+  width: 20px; height: 20px;
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-left: 4px;
+  font-size: 1rem; line-height: 1;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px dashed #fecaca;
+  background: transparent;
+  color: #b91c1c;
+  cursor: pointer;
+}
+.scDelBtn:hover { background: #fef2f2; border-style: solid; }
+
 .manualAddForm {
   display: flex; flex-direction: column; gap: 6px;
   padding: 8px 10px;

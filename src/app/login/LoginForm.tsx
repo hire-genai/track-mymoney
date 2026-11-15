@@ -1,13 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import styles from "./login.module.css";
 
 type Step = "email" | "name" | "code";
 
+// Only allow same-origin relative paths in `next` to prevent open-redirect.
+function safeNext(raw: string | null): string {
+  if (!raw) return "/dashboard";
+  if (!raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
+  return raw;
+}
+
 export default function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = safeNext(searchParams.get("next"));
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -92,7 +101,7 @@ export default function LoginForm() {
         setError(data.error || "Verification failed.");
         return;
       }
-      router.replace("/dashboard");
+      router.replace(next);
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -149,7 +158,7 @@ export default function LoginForm() {
         <input
           className={styles.input}
           type="text"
-          placeholder="e.g. Dheeraj Yadav"
+          placeholder="First Last Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="name"

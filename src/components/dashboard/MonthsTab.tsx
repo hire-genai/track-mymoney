@@ -312,7 +312,17 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
     setCustomSubs(next);
     try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* noop */ }
   }
+  function removeCustomSub(name: string, txnCount: number) {
+    const msg = txnCount > 0
+      ? `Delete sub-category “${name}”?\n\n${txnCount} transaction${txnCount === 1 ? "" : "s"} tagged with it will be hidden from this bucket until you recategorize them.`
+      : `Delete sub-category “${name}”?`;
+    if (!window.confirm(msg)) return;
+    const next = customSubs.filter((s) => s !== name);
+    setCustomSubs(next);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* noop */ }
+  }
 
+  const customSet = new Set(customSubs);
   const subNames = [...BUCKET_SUBS[bucket], ...customSubs];
   const chipClass =
     data.chip === "ok" ? styles.chipOk :
@@ -337,19 +347,24 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
         <span className={`${styles.bucketChip} ${chipClass}`}>{chipText}</span>
       </div>
       <div className={styles.subitems}>
-        {subNames.map((sub) => (
-          <SubCategoryBlock
-            key={sub}
-            label={sub}
-            bucket={bucket}
-            month={month}
-            txns={data.subs.get(sub) ?? []}
-            authenticated={authenticated}
-            fmt={fmt}
-            selected={selected}
-            onToggleSelect={onToggleSelect}
-          />
-        ))}
+        {subNames.map((sub) => {
+          const subTxns = data.subs.get(sub) ?? [];
+          const isCustom = customSet.has(sub);
+          return (
+            <SubCategoryBlock
+              key={sub}
+              label={sub}
+              bucket={bucket}
+              month={month}
+              txns={subTxns}
+              authenticated={authenticated}
+              fmt={fmt}
+              selected={selected}
+              onToggleSelect={onToggleSelect}
+              onRemoveCustom={isCustom ? () => removeCustomSub(sub, subTxns.length) : undefined}
+            />
+          );
+        })}
       </div>
       <button type="button" className={styles.addSubcat} onClick={() => setAddOpen(true)}>
         + Add {BUCKET_LABELS[bucket].label.toLowerCase()} sub-category
@@ -447,9 +462,10 @@ function MonthPlanBanner({ month, fmt }: { month: string; fmt: (v: number) => st
   );
 }
 
-function SubCategoryBlock({ label, bucket, month, txns, authenticated, fmt, selected, onToggleSelect }: {
+function SubCategoryBlock({ label, bucket, month, txns, authenticated, fmt, selected, onToggleSelect, onRemoveCustom }: {
   label: string; bucket: BucketKey; month: string; txns: Transaction[]; authenticated: boolean; fmt: (v: number) => string;
   selected: Set<string>; onToggleSelect: (id: string, on: boolean) => void;
+  onRemoveCustom?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -495,6 +511,17 @@ function SubCategoryBlock({ label, bucket, month, txns, authenticated, fmt, sele
         >
           +
         </button>
+        {onRemoveCustom && (
+          <button
+            type="button"
+            className={styles.scDelBtn}
+            onClick={(e) => { e.stopPropagation(); onRemoveCustom(); }}
+            title={`Delete sub-category ${label}`}
+            aria-label={`Delete sub-category ${label}`}
+          >
+            ×
+          </button>
+        )}
       </div>
       <div className={styles.subcatBody}>
         {addOpen && (

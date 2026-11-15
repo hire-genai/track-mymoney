@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { AuthUser } from "@/lib/types";
 import Icon from "@/components/Icon";
 import LoginModal from "@/components/auth/LoginModal";
@@ -9,6 +10,7 @@ import InstallButton from "@/components/pwa/InstallButton";
 import ShareButton from "@/components/share/ShareButton";
 import GlobalCurrencyPicker from "./GlobalCurrencyPicker";
 import HideAmountsToggle from "./HideAmountsToggle";
+import PlanChip from "./PlanChip";
 import styles from "./dashboard.module.css";
 
 function initials(name: string): string {
@@ -60,6 +62,8 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
           <InstallButton />
         </div>
 
+        {user && <PlanChip />}
+
         {user ? (
           <div className={styles.userMenuWrap} ref={menuRef}>
             <button
@@ -81,6 +85,10 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
                     <div className={styles.userMenuEmail}>{user.email}</div>
                   </div>
                 </div>
+                <Link href="/profile" className={styles.userMenuItem} role="menuitem" onClick={() => setMenuOpen(false)}>
+                  <Icon name="target" size={14} />
+                  <span>Profile & subscription</span>
+                </Link>
                 <button type="button" className={styles.userMenuItem} onClick={logout} role="menuitem">
                   <Icon name="logout" size={14} />
                   <span>Sign out</span>

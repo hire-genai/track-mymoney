@@ -841,10 +841,12 @@ function SeePricingCta({ symbol = "$" }: { symbol?: string }) {
 }
 
 async function startCheckout(plan: "pro_monthly" | "pro_annual"): Promise<void> {
+  // Pro plans go directly to Stripe Checkout (card + subscription in one page).
+  // The unauthenticated path bounces through login → dashboard, where
+  // DashboardApp reads `?subscribe=plan_X` and auto-starts checkout.
   try {
     const me = await fetch("/api/auth/me").then((r) => r.json()).catch(() => null);
     if (!me?.user) {
-      // Send to login; after login land on dashboard and auto-initiate checkout.
       const next = encodeURIComponent(`/dashboard?subscribe=${plan}`);
       window.location.href = `/login?next=${next}`;
       return;
@@ -897,7 +899,7 @@ function PricingSection() {
               <li><IconCheck size={14} /> Delete your data anytime</li>
               <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>—</span> AI Adviser (Pro Annual only)</li>
             </ul>
-            <Link href="/login" className={styles.priceCta}>
+            <Link href="/subscribe?plan=free" className={styles.priceCta}>
               Start free →
             </Link>
           </div>
