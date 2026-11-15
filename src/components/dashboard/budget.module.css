@@ -101,6 +101,14 @@
 
 .subitems { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
 .subcat { background: var(--bg-subtle); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); overflow: hidden; }
+/* Empty sub-categories (no spend this month) get dimmed so the eye lands
+   on the categories that actually have activity. Expanding an empty row
+   restores full opacity so Add/Edit controls stay legible. */
+.subcatEmpty { opacity: 0.45; }
+.subcatEmpty .scLabel, .subcatEmpty .scTotal { color: var(--fg-muted); font-weight: 500; }
+.subcatEmpty .scCount { opacity: 0.6; }
+.subcatEmpty.open { opacity: 1; }
+.subcatEmpty:hover { opacity: 0.85; }
 .subcatHead { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; font-size: 0.8rem; }
 .subcatHead:hover { background: var(--bg); }
 .chev { font-size: 0.6rem; color: var(--fg-soft); transition: transform 0.2s; width: 10px; display: inline-block; }

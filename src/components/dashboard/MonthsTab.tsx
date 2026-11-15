@@ -469,8 +469,10 @@ function SubCategoryBlock({ label, bucket, month, txns, authenticated, fmt, sele
     setAddOpen(true);
   }
 
+  const empty = total === 0;
+
   return (
-    <div className={`${styles.subcat} ${open ? styles.open : ""}`}>
+    <div className={`${styles.subcat} ${open ? styles.open : ""} ${empty ? styles.subcatEmpty : ""}`}>
       <div className={styles.subcatHead} onClick={() => setOpen((v) => !v)} role="button">
         <span className={styles.chev}>▶</span>
         <span className={styles.scLabel}>{label}</span>
