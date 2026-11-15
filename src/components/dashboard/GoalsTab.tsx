@@ -138,6 +138,8 @@ export default function GoalsTab() {
         </div>
       )}
 
+      <SavingSuggestions goalCount={computed.length} />
+
       {menuAnchor && menuGoalId && (
         <GoalStatusMenu
           anchor={menuAnchor}
@@ -154,6 +156,119 @@ export default function GoalsTab() {
         />
       )}
     </div>
+  );
+}
+
+interface Suggestion {
+  icon: string;
+  title: string;
+  horizon: string;
+  risk: "Low" | "Very Low" | "Low-Med";
+  blurb: string;
+  how: string;
+}
+
+const SUGGESTIONS: Suggestion[] = [
+  {
+    icon: "🏦",
+    title: "Fixed Deposit (FD)",
+    horizon: "6 months – 5 years",
+    risk: "Very Low",
+    blurb: "Lock a one-time lump sum at a guaranteed interest rate for a fixed term.",
+    how: "Open an FD at your bank for the exact amount your goal needs; the bank withholds it until the maturity date you pick. Zero temptation to spend.",
+  },
+  {
+    icon: "📆",
+    title: "Recurring Deposit (RD)",
+    horizon: "6 months – 5 years",
+    risk: "Very Low",
+    blurb: "Auto-debit a fixed amount into a locked deposit every month.",
+    how: "Great for goals with a monthly plan — the bank pulls, say, $200 on the 1st of every month into the RD. No action needed, and you can’t accidentally spend it.",
+  },
+  {
+    icon: "🔁",
+    title: "Standing instruction to a separate savings a/c",
+    horizon: "Any",
+    risk: "Very Low",
+    blurb: "Automatic monthly transfer to a sister savings account used only for this goal.",
+    how: "Set a standing instruction with your bank: on payday, move the goal amount to a secondary account. Out of sight = out of spending.",
+  },
+  {
+    icon: "🌊",
+    title: "Auto-sweep / Liquid account",
+    horizon: "Any",
+    risk: "Very Low",
+    blurb: "Sweep idle balance above a threshold into a higher-interest liquid account.",
+    how: "Most banks let you set a sweep rule — balance above your spending buffer auto-moves to a higher-yield pocket. You still get instant access when the goal matures.",
+  },
+  {
+    icon: "📜",
+    title: "Government bonds (SGB / T-bills)",
+    horizon: "1 – 8 years",
+    risk: "Very Low",
+    blurb: "Sovereign-backed bonds with fixed payouts; ideal for long-horizon goals.",
+    how: "Buy once through your bank or broker. Interest credits straight into your account on a schedule, principal returns at maturity — fully automated.",
+  },
+  {
+    icon: "📈",
+    title: "Short-term debt mutual fund (SIP)",
+    horizon: "1 – 3 years",
+    risk: "Low",
+    blurb: "Monthly SIP into a short-duration or liquid debt fund — better yield than savings a/c.",
+    how: "Start a SIP equal to your goal’s monthly set-aside. The amount auto-debits every month, and you redeem at maturity. Avoid equity for short-horizon goals.",
+  },
+  {
+    icon: "🛡",
+    title: "Emergency buffer first",
+    horizon: "Always",
+    risk: "Very Low",
+    blurb: "Before locking money, keep 3–6 months of expenses in a liquid savings account.",
+    how: "Goals shouldn’t compete with emergencies. If your emergency fund isn’t full, send the monthly set-aside there first, then start the FD/RD once it’s built.",
+  },
+  {
+    icon: "💸",
+    title: "Pay yourself first",
+    horizon: "Any",
+    risk: "Very Low",
+    blurb: "Move the goal amount the day salary lands, not at month-end.",
+    how: "Schedule the auto-transfer for payday + 1. Budgeting from what’s left (instead of saving what’s left) is the single biggest behavioural win.",
+  },
+];
+
+function SavingSuggestions({ goalCount }: { goalCount: number }) {
+  const [expanded, setExpanded] = useState(goalCount === 0);
+  return (
+    <section className={styles.suggestionsBlock}>
+      <header className={styles.suggestionsHead} onClick={() => setExpanded((v) => !v)} role="button" aria-expanded={expanded}>
+        <div>
+          <h3 className={styles.suggestionsTitle}>
+            <Icon name="target" size={16} /> Smart ways to actually save for these goals
+          </h3>
+          <p className={styles.suggestionsSub}>
+            Hand-picked automation ideas so money moves to your goal <b>without</b> you having to remember each month.
+          </p>
+        </div>
+        <span className={styles.suggestionsCaret} aria-hidden>{expanded ? "▴" : "▾"}</span>
+      </header>
+      {expanded && (
+        <div className={styles.suggestionsGrid}>
+          {SUGGESTIONS.map((s) => (
+            <div key={s.title} className={styles.suggestionCard}>
+              <div className={styles.suggestionTop}>
+                <span className={styles.suggestionIcon} aria-hidden>{s.icon}</span>
+                <div className={styles.suggestionTitle}>{s.title}</div>
+              </div>
+              <div className={styles.suggestionMeta}>
+                <span className={styles.suggestionChip}>⏱ {s.horizon}</span>
+                <span className={`${styles.suggestionChip} ${styles.suggestionChipRisk}`}>⚖ {s.risk} risk</span>
+              </div>
+              <p className={styles.suggestionBlurb}>{s.blurb}</p>
+              <p className={styles.suggestionHow}><b>How:</b> {s.how}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 

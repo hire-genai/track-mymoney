@@ -1989,6 +1989,127 @@
   gap: 14px;
 }
 
+/* Smart ways to save — curated automation suggestions */
+.suggestionsBlock {
+  margin-top: 24px;
+  background: color-mix(in srgb, var(--brand) 4%, var(--bg-elev));
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--border));
+  border-radius: 18px;
+  padding: 16px 18px;
+}
+.suggestionsHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.suggestionsTitle {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+}
+.suggestionsTitle svg { color: var(--brand); }
+.suggestionsSub {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+  line-height: 1.4;
+}
+.suggestionsCaret {
+  font-size: 1rem;
+  color: var(--brand);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-soft);
+}
+.suggestionsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.suggestionCard {
+  background: var(--bg-elev);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+.suggestionCard:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.18);
+}
+.suggestionTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.suggestionIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--brand) 12%, var(--bg-elev));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+.suggestionTitle {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+}
+.suggestionMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.suggestionChip {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--fg-muted);
+  border: 1px solid var(--border-soft);
+}
+.suggestionChipRisk {
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+  border-color: color-mix(in srgb, var(--brand) 25%, var(--border));
+}
+.suggestionBlurb {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--fg);
+  line-height: 1.45;
+}
+.suggestionHow {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--fg-muted);
+  line-height: 1.5;
+  padding: 8px 10px;
+  background: var(--bg-subtle);
+  border-radius: 8px;
+  border-left: 3px solid var(--brand);
+}
+.suggestionHow b { color: var(--brand-dark); }
+
 .goalCard {
   position: relative;
   background: var(--bg-elev);

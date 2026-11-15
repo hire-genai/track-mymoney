@@ -1,0 +1,117 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--fg);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 120ms, box-shadow 120ms, background 120ms;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.trigger:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--border)); }
+.trigger:focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.trigger:disabled { opacity: 0.55; cursor: not-allowed; }
+.triggerOpen {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+.triggerCompact {
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  gap: 4px;
+}
+
+.triggerIcon {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.85rem;
+  color: var(--fg-muted);
+}
+.triggerLabel {
+  white-space: nowrap;
+}
+.triggerCaret {
+  font-size: 0.7rem;
+  color: var(--fg-muted);
+  transition: transform 150ms ease;
+}
+.triggerOpen .triggerCaret {
+  transform: rotate(180deg);
+  color: var(--brand);
+}
+
+.popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 180px;
+  max-width: min(280px, calc(100vw - 32px));
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.22), 0 2px 6px -2px rgba(0, 0, 0, 0.08);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: ms-pop 140ms cubic-bezier(.2, .9, .3, 1.2);
+}
+.popupEnd { left: auto; right: 0; }
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms, color 120ms;
+  white-space: nowrap;
+}
+.option:hover { background: color-mix(in srgb, var(--brand) 10%, var(--bg-elev)); color: var(--brand-dark); }
+.optionLabel { flex: 1; }
+.optionHint {
+  font-size: 0.68rem;
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+.optionCheck {
+  color: var(--brand);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.optionActive {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+.optionActive:hover { background: var(--brand-soft); }
+
+@media (max-width: 480px) {
+  .popup { max-width: calc(100vw - 24px); }
+  .trigger { font-size: 0.74rem; padding: 6px 10px; }
+  .triggerCompact { font-size: 0.68rem; padding: 4px 8px; }
+}
+
+@keyframes ms-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}

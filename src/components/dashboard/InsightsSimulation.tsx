@@ -12,6 +12,7 @@ import type { Goal } from "@/lib/types";
 import budget from "./budget.module.css";
 import styles from "./insights.module.css";
 import ConfirmModal from "./ConfirmModal";
+import ModernSelect from "./ModernSelect";
 
 interface Props {
   multi: MultiMonthInsights;
@@ -238,21 +239,19 @@ export default function InsightsSimulation({ multi }: Props) {
           )}
         </div>
         <div className={styles.planBlockHeadRight}>
-          <label className={styles.planScopeLabel}>
-            Apply
-            <select
-              className={styles.planScopeSelect}
-              value={scope}
-              onChange={(e) => setScope(e.target.value as Scope)}
-              aria-label="Apply plan to"
-              disabled={anyLocked}
-              title={anyLocked ? "Unlock earlier plan to set another one" : undefined}
-            >
-              {(["current", "next", "next3", "next6"] as Scope[]).map((s) => (
-                <option key={s} value={s}>{SCOPE_LABEL[s]}</option>
-              ))}
-            </select>
-          </label>
+          <span className={styles.planScopeLabel}>Apply</span>
+          <ModernSelect<Scope>
+            value={scope}
+            options={(["current", "next", "next3", "next6"] as Scope[]).map((s) => ({
+              value: s,
+              label: SCOPE_LABEL[s],
+            }))}
+            onChange={setScope}
+            ariaLabel="Apply plan to"
+            disabled={anyLocked}
+            disabledTitle="Unlock earlier plan to set another one"
+            compact
+          />
           <span className={styles.planScopeChip}>
             {months.length === 1 ? months[0] : `${months[0]} → ${months[months.length - 1]}`}
           </span>

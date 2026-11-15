@@ -2,6 +2,7 @@
 
 import { useFinance } from "@/context/FinanceContext";
 import { useCurrency, CURRENCIES, type Currency } from "@/context/CurrencyContext";
+import ModernSelect from "./ModernSelect";
 import styles from "./dashboard.module.css";
 
 export default function GlobalCurrencyPicker() {
@@ -11,16 +12,13 @@ export default function GlobalCurrencyPicker() {
 
   return (
     <div className={styles.currencyPickerWrap} title={`Currency (${cur}) · click "all" to apply to every month`}>
-      <select
-        className={styles.currencyPickerSelect}
+      <ModernSelect<Currency>
         value={cur}
-        aria-label="Currency"
-        onChange={(e) => setCurrencyForMonth(currentMonth, e.target.value as Currency)}
-      >
-        {CURRENCIES.map((c) => (
-          <option key={c} value={c}>{c}</option>
-        ))}
-      </select>
+        options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+        onChange={(v) => setCurrencyForMonth(currentMonth, v)}
+        ariaLabel="Currency"
+        compact
+      />
       <button
         type="button"
         className={styles.currencyPickerAll}

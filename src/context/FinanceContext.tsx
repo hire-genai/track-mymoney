@@ -314,18 +314,18 @@ export function FinanceProvider({
     }));
     setGoalPartnerSplitState((prev) => ({ ...prev, [g.id]: 0.5 }));
 
-    // Spread a reminder row across every month from now → deadline, inside the
-    // active person's Savings bucket. The user sees it each month and is nudged
-    // to actually fund the goal that month.
+    // Drop a zero-amount reminder tag into the active person's Savings bucket
+    // for every month from now → deadline. The row is a LABEL ONLY — amount
+    // stays zero so it never inflates spend. The user still has to move real
+    // money themselves; seeing the tag each month is the nudge.
     const timeline = monthsBetween(CURRENT_MONTH, g.deadline);
     if (timeline.length === 0) return;
-    const planned = g.monthlyContribution ?? (g.target > 0 ? Math.ceil(g.target / timeline.length) : 0);
     const category = g.subCat || `Goal: ${g.name}`;
+    const target = g.monthlyContribution ?? (g.target > 0 ? Math.ceil(g.target / timeline.length) : 0);
     setTxns((prev) => {
       const personTxns = { ...(prev[activePerson] ?? {}) };
       for (const m of timeline) {
         const list = personTxns[m] ?? [];
-        // Don't duplicate reminders if addGoal is called twice for the same id.
         if (list.some((t) => t.id === `manual-goal-${g.id}-${m}`)) continue;
         const d = parseMonthLabel(m);
         const mmStr = String((d ? d.getMonth() : 0) + 1).padStart(2, "0");
@@ -335,8 +335,10 @@ export function FinanceProvider({
           {
             id: `manual-goal-${g.id}-${m}`,
             date: `${ddStr}-${mmStr}`,
-            particulars: `Reminder: Save for ${g.name}`,
-            amount: planned,
+            particulars: target > 0
+              ? `🎯 ${g.name} — set aside ~${target} this month`
+              : `🎯 ${g.name} — plan your monthly set-aside`,
+            amount: 0,
             type: "debit",
             category,
             primaryCategory: "Savings",
