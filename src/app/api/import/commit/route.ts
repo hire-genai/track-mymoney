@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ensureSchema, sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { allowedCategories, formatMonth } from "@/lib/import/utils";
+import { checkUploadQuota } from "@/lib/plans";
 
 const rowSchema = z.object({
   isoDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -34,6 +35,26 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Unauthorized", code: "UNAUTHORIZED" },
       { status: 401 },
+    );
+  }
+
+  // Plan-based upload quota gate. Free: 1 lifetime. Pro Monthly: 5/30-days.
+  // Pro Annual: unlimited. Idempotent re-uploads of the same file hash don't
+  // count against the limit — they hit ON CONFLICT DO UPDATE below — but we
+  // only know the hash after we've parsed the body, so the first-pass gate
+  // here is a soft cap. Final enforcement is in the INSERT branch.
+  const quota = await checkUploadQuota(user.id);
+  if (!quota.ok) {
+    return NextResponse.json(
+      {
+        error: "Upload quota reached",
+        code: "QUOTA_EXCEEDED",
+        detail: `Your ${quota.plan.replace("_", " ")} plan allows ${quota.limit} statement${quota.limit === 1 ? "" : "s"}${quota.plan === "free" ? " total" : " per 30 days"}. You've used ${quota.used}. Upgrade to add more.`,
+        plan: quota.plan,
+        used: quota.used,
+        limit: quota.limit,
+      },
+      { status: 402 },
     );
   }
 

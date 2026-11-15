@@ -118,5 +118,15 @@ export async function ensureSchema(): Promise<void> {
     )
   `;
 
+  // Stripe subscription columns on users. `plan` is the source of truth the
+  // app reads; `plan_status` reflects Stripe's state so we can gate features
+  // when a payment fails. Fields stay NULL for users who never upgraded.
+  await q`ALTER TABLE users ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'free'`;
+  await q`ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_status TEXT`;
+  await q`ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_period_end TIMESTAMPTZ`;
+  await q`ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT`;
+  await q`ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT`;
+  await q`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_stripe_customer ON users(stripe_customer_id) WHERE stripe_customer_id IS NOT NULL`;
+
   ensured = true;
 }

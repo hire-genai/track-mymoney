@@ -44,6 +44,32 @@ export default function DashboardApp({ user }: { user: AuthUser | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlTab]);
 
+  // Post-login deep-link into Stripe Checkout. The pricing CTAs on the landing
+  // bounce unauthenticated users to /login?next=/dashboard?subscribe=plan_X;
+  // once they land here we start checkout and strip the query so a refresh
+  // doesn't re-trigger it.
+  useEffect(() => {
+    const subscribe = searchParams.get("subscribe");
+    if (!subscribe) return;
+    if (subscribe !== "pro_monthly" && subscribe !== "pro_annual") return;
+    if (!user) return;
+    void (async () => {
+      try {
+        const res = await fetch("/api/billing/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ plan: subscribe }),
+        });
+        const data = (await res.json()) as { url?: string };
+        if (data.url) window.location.href = data.url;
+      } catch { /* silent — user can retry from /pricing */ }
+    })();
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("subscribe");
+    router.replace(`/dashboard${params.toString() ? `?${params.toString()}` : ""}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
   const switchTab = useCallback(
     (next: TabKey) => {
       if (next === tab) return;

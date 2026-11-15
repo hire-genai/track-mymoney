@@ -987,6 +987,31 @@ function LatestFeaturesSection() {
 /*  PRICING — Free / Pro Monthly / Pro Annual                  */
 /* ──────────────────────────────────────────────────────────── */
 
+async function startCheckout(plan: "pro_monthly" | "pro_annual"): Promise<void> {
+  try {
+    const me = await fetch("/api/auth/me").then((r) => r.json()).catch(() => null);
+    if (!me?.user) {
+      // Send to login; after login land on dashboard and auto-initiate checkout.
+      const next = encodeURIComponent(`/dashboard?subscribe=${plan}`);
+      window.location.href = `/login?next=${next}`;
+      return;
+    }
+    const res = await fetch("/api/billing/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plan }),
+    });
+    const data = (await res.json()) as { url?: string; error?: string; detail?: string };
+    if (data.url) {
+      window.location.href = data.url;
+      return;
+    }
+    alert(`Could not start checkout: ${data.error ?? "unknown"}${data.detail ? ` — ${data.detail}` : ""}`);
+  } catch (e) {
+    alert(`Could not start checkout: ${(e as Error).message}`);
+  }
+}
+
 function PricingSection() {
   return (
     <section id="pricing" className={styles.pricingWrap}>
@@ -1051,9 +1076,13 @@ function PricingSection() {
               <li><IconCheck size={14} /> Multi-currency + Hide amounts</li>
               <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>—</span> AI Adviser (Pro Annual only)</li>
             </ul>
-            <Link href="/login" className={`${styles.priceCta} ${styles.priceCtaFeatured}`}>
+            <button
+              type="button"
+              className={`${styles.priceCta} ${styles.priceCtaFeatured}`}
+              onClick={() => void startCheckout("pro_monthly")}
+            >
               Go Pro — $5 / month →
-            </Link>
+            </button>
             <div className={styles.priceFinePrint}>
               Less than a coffee a week. Cancel anytime.
             </div>
@@ -1083,9 +1112,13 @@ function PricingSection() {
               <li><IconCheck size={14} /> Grandfathered pricing — forever</li>
               <li><IconCheck size={14} /> Early access to new features</li>
             </ul>
-            <Link href="/login" className={styles.priceCta}>
+            <button
+              type="button"
+              className={styles.priceCta}
+              onClick={() => void startCheckout("pro_annual")}
+            >
               Grab launch price →
-            </Link>
+            </button>
             <div className={styles.priceFinePrint}>
               Limited to first 1,000 users. After that, standard annual pricing applies.
             </div>
