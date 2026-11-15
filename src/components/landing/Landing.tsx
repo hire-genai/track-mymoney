@@ -127,10 +127,11 @@ export default function Landing() {
           </Link>
 
           <nav className={styles.navLinks}>
-            <a href="#features">Features</a>
-            <a href="#showcase">Showcase</a>
-            <a href="#how">How it works</a>
-            <a href="#why">Why</a>
+            <a href="#control">Why now</a>
+            <a href="#showcase">Dashboards</a>
+            <a href="#how">How</a>
+            <a href="#latest">Features</a>
+            <a href="#pricing" className={styles.navLinkPricing}>Pricing</a>
           </nav>
 
           <div className={styles.navActions}>
@@ -161,11 +162,6 @@ export default function Landing() {
 
         <div className={styles.heroContent}>
           <div className={styles.heroLeft}>
-            <div className={styles.heroPill}>
-              <span className={styles.heroPillOrb} />
-              <span>v2.0 · AI categorization is live</span>
-            </div>
-
             <h1 className={styles.heroTitle}>
               Know exactly where<br />
               your <span className={styles.heroGrad}>money</span> goes.
@@ -279,29 +275,26 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ═══ CTA (moved to top) ═══ */}
-      <FinalCta />
-
-      {/* ═══ WHY ═══ */}
-      <WhySection />
-
-      {/* ═══ SHOWCASE ═══ */}
-      <ShowcaseSection money={money.format} />
-
-      {/* ═══ FEATURES BENTO ═══ */}
-      <FeaturesBento />
-
-      {/* ═══ HOW ═══ */}
-      <HowSection />
-
-      {/* ═══ TAKE CONTROL (manifesto) ═══ */}
+      {/* ═══ TAKE CONTROL — primary manifesto, moved to the top ═══ */}
       <TakeControlSection money={money} />
 
-      {/* ═══ WHAT'S NEW ═══ */}
+      {/* ═══ WHY — compact "whole story" framing ═══ */}
+      <WhySection />
+
+      {/* ═══ SHOWCASE — Smart Budget / Action Plan / Goals / Household ═══ */}
+      <ShowcaseSection money={money.format} />
+
+      {/* ═══ HOW — Three steps. One honest view. ═══ */}
+      <HowSection />
+
+      {/* ═══ WHAT'S NEW — reframed as "built from your asks" ═══ */}
       <LatestFeaturesSection />
 
       {/* ═══ PRICING ═══ */}
       <PricingSection />
+
+      {/* ═══ FINAL CTA ═══ */}
+      <FinalCta />
 
       {/* ═══ FOOTER ═══ */}
       <footer className={styles.footer}>
@@ -374,54 +367,19 @@ function StatsBar() {
 
 function WhySection() {
   return (
-    <section id="why" className={styles.why}>
-      <div className={styles.whyInner}>
-        <div className={styles.whyLeft}>
-          <div className={styles.sectionEyebrow}>Why Track-MyMoney</div>
-          <h2 className={styles.sectionTitle}>
-            Your bank shows <span className={styles.titleItalic}>transactions</span>.<br />
-            We show you the <span className={styles.heroGrad}>whole story</span>.
-          </h2>
-          <p className={styles.whyBody}>
-            Every month, thousands of rupees slip through small purchases, forgotten subscriptions,
-            and &ldquo;just this once&rdquo; dinners. You feel it in your balance, but you can&apos;t name it.
-          </p>
-          <p className={styles.whyBody}>
-            Track-MyMoney turns a raw bank statement into a clear, categorized picture in under
-            a minute — so you stop guessing, start deciding, and finally watch your savings grow
-            on purpose.
-          </p>
-          <Link href="/login" className={styles.ctaPrimary} style={{ marginTop: 32, display: "inline-flex" }}>
-            <span className={styles.ctaPrimaryBg} />
-            <span className={styles.ctaPrimaryText}>
-              Start free in 60 seconds
-              <IconArrowRight size={14} />
-            </span>
-          </Link>
-        </div>
-
-        <div className={styles.whyRight}>
-          {[
-            { heading: "See where it really goes", body: "Groceries, rent, dining, subscriptions — every rupee landed in the right bucket, automatically.", color: "#10b981", icon: IconSparkles },
-            { heading: "Spend together, without the fights", body: "Couples mode shows both partners side-by-side. One honest view replaces every awkward money talk.", color: "#9333ea", icon: IconUsers },
-            { heading: "Save for what matters", body: "Pick a goal — a trip, a safety net, a first home. Watch each month&apos;s surplus push it forward.", color: "#4f46e5", icon: IconTarget },
-            { heading: "No spreadsheets, no tagging", body: "Drop a PDF or CSV. In 60 seconds you&apos;ll see trends your bank app has hidden from you for years.", color: "#f59e0b", icon: IconZap },
-          ].map((c) => {
-            const Icon = c.icon;
-            return (
-              <div key={c.heading} className={styles.whyCard}>
-                <div className={styles.whyCardIcon} style={{ background: `${c.color}18`, color: c.color }}>
-                  <Icon size={18} />
-                </div>
-                <div className={styles.whyCardContent}>
-                  <h3>{c.heading}</h3>
-                  <p>{c.body}</p>
-                </div>
-                <div className={styles.whyCardAccent} style={{ background: `linear-gradient(180deg, ${c.color}, transparent)` }} />
-              </div>
-            );
-          })}
-        </div>
+    <section id="why" className={styles.whyCompact}>
+      <div className={styles.whyCompactInner}>
+        <div className={styles.sectionEyebrow}>Why Track-MyMoney</div>
+        <h2 className={styles.whyCompactTitle}>
+          Your bank shows <span className={styles.titleItalic}>transactions</span>.{" "}
+          We show you the <span className={styles.heroGrad}>whole story</span>.
+        </h2>
+        <p className={styles.whyCompactBody}>
+          Rupees slip through small purchases, forgotten subscriptions, and &ldquo;just this once&rdquo;
+          dinners. You feel it — you can&apos;t name it. We turn a raw bank statement into a clear,
+          categorized picture in under a minute so you stop guessing and start deciding.
+        </p>
+        <SeePricingCta />
       </div>
     </section>
   );
@@ -434,20 +392,24 @@ function ShowcaseSection({ money }: { money: (n: number) => string }) {
         <div className={styles.showcaseHead}>
           <div className={styles.sectionEyebrow}>What you&apos;ll see</div>
           <h2 className={styles.sectionTitle}>Dashboards that look as<br />honest as they feel.</h2>
+          <p className={styles.showcaseLead}>
+            Four surfaces, one coherent story — from today&apos;s spend all the way
+            to the six-month plan that gets you where you want to go.
+          </p>
         </div>
 
         <div className={styles.showcaseGrid}>
+          {/* Smart Budget */}
           <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
-            <div className={styles.scBadge}>Monthly breakdown</div>
-            <div className={styles.scTitle}>Where it actually went in October</div>
-            <div className={styles.scSub}>Every transaction labeled, every category totalled</div>
+            <div className={styles.scBadge}>Smart Budget</div>
+            <div className={styles.scTitle}>50 / 30 / 20 — made real</div>
+            <div className={styles.scSub}>Every transaction classified into Needs / Wants / Savings with a live chip vs. target.</div>
 
             <div className={styles.scCats}>
               {[
-                { name: "Fixed costs", amount: money(2145), pct: 62, color: "#4f46e5", target: "50-60%", status: "warn" },
-                { name: "Investments", amount: money(520), pct: 15, color: "#10b981", target: "≥10%", status: "good" },
-                { name: "Savings", amount: money(280), pct: 8, color: "#06b6d4", target: "≥5%", status: "good" },
-                { name: "Guilt-free", amount: money(483), pct: 14, color: "#ec4899", target: "≤35%", status: "good" },
+                { name: "Needs", amount: money(2145), pct: 54, color: "#4f46e5", target: "50%", status: "good" },
+                { name: "Wants", amount: money(880), pct: 22, color: "#ec4899", target: "30%", status: "good" },
+                { name: "Savings", amount: money(975), pct: 24, color: "#10b981", target: "20%", status: "good" },
               ].map((c) => (
                 <div key={c.name} className={styles.scCatRow}>
                   <div className={styles.scCatLeft}>
@@ -469,44 +431,49 @@ function ShowcaseSection({ money }: { money: (n: number) => string }) {
             </div>
           </div>
 
+          {/* Action Plan */}
           <div className={styles.showcaseCard}>
-            <div className={styles.scBadge} style={{ background: "#f3e8ff", color: "#7c3aed" }}>Couples view</div>
-            <div className={styles.scTitle}>Side-by-side, no drama</div>
-            <div className={styles.scSub}>Spending across both partners this month</div>
+            <div className={styles.scBadge} style={{ background: "#ecfccb", color: "#365314" }}>Action Plan</div>
+            <div className={styles.scTitle}>6-month plan with live sliders</div>
+            <div className={styles.scSub}>Trim Needs/Wants, watch Savings climb, lock it to Monthly View.</div>
 
-            <div className={styles.scCouple}>
-              <div className={styles.scCoupleRow}>
-                <div className={styles.scCoupleAvatar} style={{ background: "linear-gradient(135deg,#10b981,#059669)" }}>M</div>
-                <div className={styles.scCoupleBar}>
-                  <div style={{ width: "62%", background: "linear-gradient(90deg,#10b981,#059669)" }} />
+            <div className={styles.scCats} style={{ marginTop: 12 }}>
+              {[
+                { name: "Trim Dining", pct: 40, color: "#ec4899" },
+                { name: "Trim Subs", pct: 55, color: "#f59e0b" },
+                { name: "Savings rate", pct: 26, color: "#10b981", strong: true },
+              ].map((c) => (
+                <div key={c.name} className={styles.scCatRow}>
+                  <div className={styles.scCatLeft}>
+                    <div className={styles.scCatDot} style={{ background: c.color }} />
+                    <div className={styles.scCatName} style={{ fontSize: 13 }}>{c.name}</div>
+                  </div>
+                  <div className={styles.scCatBar}>
+                    <div style={{ width: `${c.pct}%`, background: `linear-gradient(90deg, ${c.color}, ${c.color}dd)` }} />
+                  </div>
+                  <div className={styles.scCatRight}>
+                    <strong>{c.pct}%</strong>
+                  </div>
                 </div>
-                <strong>{money(3428)}</strong>
-              </div>
-              <div className={styles.scCoupleRow}>
-                <div className={styles.scCoupleAvatar} style={{ background: "linear-gradient(135deg,#9333ea,#7c3aed)" }}>A</div>
-                <div className={styles.scCoupleBar}>
-                  <div style={{ width: "48%", background: "linear-gradient(90deg,#9333ea,#7c3aed)" }} />
-                </div>
-                <strong>{money(2681)}</strong>
-              </div>
+              ))}
             </div>
-
-            <div className={styles.scCoupleFoot}>
+            <div className={styles.scCoupleFoot} style={{ marginTop: 14 }}>
               <div>
-                <span>Combined</span>
-                <strong>{money(6109)}</strong>
+                <span>New savings / mo</span>
+                <strong>{money(1039)}</strong>
               </div>
               <div>
-                <span>Shared</span>
-                <strong>{money(1840)}</strong>
+                <span>Window</span>
+                <strong>6 mo</strong>
               </div>
             </div>
           </div>
 
+          {/* Goals */}
           <div className={styles.showcaseCard}>
             <div className={styles.scBadge} style={{ background: "#dbeafe", color: "#1e40af" }}>Goals</div>
-            <div className={styles.scTitle}>Progress you can feel</div>
-            <div className={styles.scSub}>Real surplus pushing each goal forward</div>
+            <div className={styles.scTitle}>Nudges every month, until it&apos;s done</div>
+            <div className={styles.scSub}>Each goal drops a soft reminder into your Savings bucket.</div>
 
             <div className={styles.scGoals}>
               {[
@@ -531,146 +498,38 @@ function ShowcaseSection({ money }: { money: (n: number) => string }) {
             </div>
           </div>
 
-          <div className={`${styles.showcaseCard} ${styles.showcaseWide} ${styles.scInsightCard}`}>
-            <div className={styles.scInsightIcon}>
-              <IconSparkles size={22} />
+          {/* Household */}
+          <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
+            <div className={styles.scBadge} style={{ background: "#fef3c7", color: "#b45309" }}>Household</div>
+            <div className={styles.scTitle}>You + your partner, side-by-side</div>
+            <div className={styles.scSub}>Each person keeps their own login, their own bank data; the Household tab compares you.</div>
+
+            <div className={styles.scCouple}>
+              <div className={styles.scCoupleRow}>
+                <div className={styles.scCoupleAvatar} style={{ background: "linear-gradient(135deg,#10b981,#059669)" }}>M</div>
+                <div className={styles.scCoupleBar}>
+                  <div style={{ width: "62%", background: "linear-gradient(90deg,#10b981,#059669)" }} />
+                </div>
+                <strong>{money(3428)}</strong>
+              </div>
+              <div className={styles.scCoupleRow}>
+                <div className={styles.scCoupleAvatar} style={{ background: "linear-gradient(135deg,#9333ea,#7c3aed)" }}>A</div>
+                <div className={styles.scCoupleBar}>
+                  <div style={{ width: "48%", background: "linear-gradient(90deg,#9333ea,#7c3aed)" }} />
+                </div>
+                <strong>{money(2681)}</strong>
+              </div>
             </div>
-            <div className={styles.scInsightBody}>
-              <div className={styles.scInsightTag}>AI insight</div>
-              <h3>Dining spend jumped 34% this month.</h3>
-              <p>
-                You spent <strong>{money(342)}</strong> on dining — up from <strong>{money(255)}</strong> in September.
-                At this pace you&apos;ll hit <strong>{money(4100)}</strong>/year on restaurants alone.
-                Consider setting a dining budget of <strong>{money(280)}/month</strong>.
-              </p>
+
+            <div className={styles.scCoupleFoot}>
+              <div><span>Combined</span><strong>{money(6109)}</strong></div>
+              <div><span>Shared bills</span><strong>{money(1840)}</strong></div>
+              <div><span>Household savings rate</span><strong>22%</strong></div>
             </div>
           </div>
         </div>
-      </div>
-    </section>
-  );
-}
 
-function FeaturesBento() {
-  return (
-    <section id="features" className={styles.features}>
-      <div className={styles.featuresInner}>
-        <div className={styles.featuresMeta}>
-          <div className={styles.sectionEyebrow}>Features</div>
-          <h2 className={styles.sectionTitle}>
-            Everything you need<br />to take real control.
-          </h2>
-          <p className={styles.featuresLead}>
-            No bloat. No ads. No sold data. Just the tools you actually use.
-          </p>
-        </div>
-
-        <div className={styles.bento}>
-          <div className={`${styles.bentoCell} ${styles.bentoImport}`}>
-            <div className={styles.bentoIconWrap}>
-              <div className={styles.bentoIcon} style={{ background: "linear-gradient(135deg,#ecfdf5,#a7f3d0)", color: "#047857" }}>
-                <IconUpload size={22} />
-              </div>
-            </div>
-            <h3>Universal import</h3>
-            <p>PDF and CSV from any major bank. No credentials, no OAuth, no third-party connections. Just your file.</p>
-            <div className={styles.bentoBankList}>
-              {["Chase", "BofA", "Wells", "HDFC", "ICICI", "+ 40 more"].map((b) => (
-                <span key={b}>{b}</span>
-              ))}
-            </div>
-          </div>
-
-          <div className={`${styles.bentoCell} ${styles.bentoAI}`}>
-            <div className={styles.bentoIconWrap}>
-              <div className={styles.bentoIcon} style={{ background: "linear-gradient(135deg,#eef2ff,#c7d2fe)", color: "#4338ca" }}>
-                <IconSparkles size={22} />
-              </div>
-            </div>
-            <h3>AI that learns</h3>
-            <p>Groceries, rent, dining, travel — every line labeled sensibly. Fix any category once, it sticks.</p>
-            <div className={styles.bentoTags}>
-              <span style={{ background: "#dcfce7", color: "#15803d" }}>Groceries</span>
-              <span style={{ background: "#dbeafe", color: "#1e40af" }}>Transport</span>
-              <span style={{ background: "#fef3c7", color: "#b45309" }}>Dining</span>
-              <span style={{ background: "#f3e8ff", color: "#7c3aed" }}>Rent</span>
-            </div>
-          </div>
-
-          <div className={`${styles.bentoCell} ${styles.bentoPrivacy}`}>
-            <div className={styles.bentoIconWrap}>
-              <div className={styles.bentoIcon} style={{ background: "linear-gradient(135deg,#f1f5f9,#cbd5e1)", color: "#334155" }}>
-                <IconShield size={22} />
-              </div>
-            </div>
-            <h3>Private by default</h3>
-            <p>Statements and transactions live in your account only. Delete anything, anytime.</p>
-          </div>
-
-          <div className={`${styles.bentoCell} ${styles.bentoCouple}`}>
-            <div className={styles.bentoIconWrap}>
-              <div className={styles.bentoIcon} style={{ background: "linear-gradient(135deg,#fdf4ff,#e9d5ff)", color: "#7c3aed" }}>
-                <IconUsers size={22} />
-              </div>
-            </div>
-            <h3>Couples mode</h3>
-            <p>Compare side-by-side, split shared costs, and see combined KPIs — without merging bank accounts.</p>
-            <div className={styles.bentoCoupleMini}>
-              <div className={styles.bcmPerson} style={{ background: "linear-gradient(135deg,#10b981,#047857)" }}>M</div>
-              <div className={styles.bcmVs}>vs</div>
-              <div className={styles.bcmPerson} style={{ background: "linear-gradient(135deg,#9333ea,#7c3aed)" }}>A</div>
-            </div>
-          </div>
-
-          <div className={`${styles.bentoCell} ${styles.bentoGoals}`}>
-            <div className={styles.bentoIconWrap}>
-              <div className={styles.bentoIcon} style={{ background: "linear-gradient(135deg,#fef9c3,#fde68a)", color: "#b45309" }}>
-                <IconTarget size={22} />
-              </div>
-            </div>
-            <h3>Savings goals</h3>
-            <p>Set it, forget it — surplus auto-flows toward goals every month, no math required.</p>
-            <div className={styles.bentoGoalRing}>
-              <svg width="100" height="100" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="40" fill="none" stroke="#fef3c7" strokeWidth="8" />
-                <circle cx="50" cy="50" r="40" fill="none" stroke="url(#goalGrad)" strokeWidth="8"
-                  strokeDasharray={`${Math.PI * 80 * 0.68} ${Math.PI * 80}`}
-                  strokeDashoffset={Math.PI * 80 * 0.25}
-                  strokeLinecap="round"
-                  transform="rotate(-90 50 50)"
-                />
-                <defs>
-                  <linearGradient id="goalGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#f59e0b" />
-                    <stop offset="100%" stopColor="#d97706" />
-                  </linearGradient>
-                </defs>
-              </svg>
-              <div className={styles.bentoGoalRingText}>
-                <strong>68%</strong>
-                <span>funded</span>
-              </div>
-            </div>
-          </div>
-
-          <div className={`${styles.bentoCell} ${styles.bentoTrends}`}>
-            <div className={styles.bentoIconWrap}>
-              <div className={styles.bentoIcon} style={{ background: "linear-gradient(135deg,#ecfeff,#a5f3fc)", color: "#0e7490" }}>
-                <IconChart size={22} />
-              </div>
-            </div>
-            <h3>Month-over-month trends</h3>
-            <p>Catch the sneaky creep in subscriptions, dining, or travel before it eats your buffer.</p>
-            <div className={styles.bentoTrendBars}>
-              {[42, 55, 38, 61, 48, 72, 58, 83].map((h, i) => (
-                <div key={i} className={styles.bentoTrendBar} style={{
-                  height: `${h}%`,
-                  background: i === 7 ? "linear-gradient(180deg,#0891b2,#0e7490)" : "linear-gradient(180deg,#67e8f9,#06b6d4)",
-                }} />
-              ))}
-            </div>
-          </div>
-        </div>
+        <SeePricingCta />
       </div>
     </section>
   );
@@ -678,43 +537,32 @@ function FeaturesBento() {
 
 function HowSection() {
   return (
-    <section id="how" className={styles.how}>
-      <div className={styles.howInner}>
+    <section id="how" className={styles.howCompact}>
+      <div className={styles.howCompactInner}>
         <div className={styles.sectionEyebrow} style={{ textAlign: "center" }}>How it works</div>
-        <h2 className={styles.sectionTitle} style={{ textAlign: "center" }}>
-          Three steps. One honest view.
-        </h2>
-        <p className={styles.howLead}>
-          No setup fatigue. No onboarding tunnel. From signup to real insight in under two minutes.
-        </p>
+        <h2 className={styles.howCompactTitle}>Three steps. One honest view.</h2>
 
-        <div className={styles.steps}>
+        <div className={styles.howCompactSteps}>
           {[
-            { n: "01", icon: IconUpload, title: "Upload your statement", body: "Drop a PDF or CSV from your bank. Duplicates are handled automatically — re-upload the same file and nothing breaks.", detail: "PDF · CSV · 50+ banks supported", color: "#10b981" },
-            { n: "02", icon: IconSparkles, title: "Review the auto-categorized view", body: "Every transaction parsed and labeled with AI in seconds. Fix any category with a single click — the system adapts to you.", detail: "Groceries · Rent · Dining · Transport · Investments", color: "#4f46e5" },
-            { n: "03", icon: IconTarget, title: "Act on what you see", body: "Compare months, see your partner's picture side-by-side, push surplus toward goals. Real clarity, real action.", detail: "Monthly KPIs · Savings goals · Couple comparison", color: "#9333ea" },
+            { n: "01", icon: IconUpload, title: "Upload", body: "Drop a PDF or CSV. 50+ banks, duplicates handled.", color: "#10b981" },
+            { n: "02", icon: IconSparkles, title: "AI categorizes", body: "Every row labeled in seconds. Fix any category with one click.", color: "#4f46e5" },
+            { n: "03", icon: IconTarget, title: "Act", body: "Plan, compare months, push surplus to goals. Done.", color: "#9333ea" },
           ].map((step) => {
             const Icon = step.icon;
             return (
-              <div key={step.n} className={styles.step}>
-                <div className={styles.stepLeft}>
-                  <div className={styles.stepNum} style={{ ["--c" as string]: step.color }}>
-                    <span>{step.n}</span>
-                    <div className={styles.stepNumGlow} style={{ background: `radial-gradient(circle, ${step.color}44, transparent 70%)` }} />
-                  </div>
+              <div key={step.n} className={styles.howCompactStep}>
+                <div className={styles.howCompactNum} style={{ ["--c" as string]: step.color }}>{step.n}</div>
+                <div className={styles.howCompactIcon} style={{ background: `${step.color}15`, color: step.color }}>
+                  <Icon size={16} />
                 </div>
-                <div className={styles.stepContent}>
-                  <div className={styles.stepIcon} style={{ background: `${step.color}15`, color: step.color }}>
-                    <Icon size={16} />
-                  </div>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
-                  <div className={styles.stepDetail}>{step.detail}</div>
-                </div>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
               </div>
             );
           })}
         </div>
+
+        <SeePricingCta />
       </div>
     </section>
   );
@@ -834,6 +682,8 @@ function TakeControlSection({ money }: { money: { symbol: string } }) {
             Less than <b>{money.symbol}5/mo</b> to go Pro. Cancel in one click.
           </span>
         </div>
+
+        <SeePricingCta label="See all plans →" />
       </div>
     </section>
   );
@@ -853,15 +703,15 @@ const LATEST_FEATURES: Array<{
   {
     icon: IconUpload,
     color: "#10b981",
-    tag: "NEW",
-    title: "Add transactions by hand",
+    tag: "SHIPPED",
+    title: "Upload Statement — or update manually",
     body:
-      "Cash purchase, forgotten expense, out-of-band credit — add it in seconds. Tag the right bucket, set the amount, done. Your month stays honest.",
+      "Drop a PDF/CSV and we extract every row with AI. Or add a cash purchase, forgotten expense, or out-of-band credit by hand in seconds. Your month stays honest either way.",
   },
   {
     icon: IconTrendingUp,
     color: "#4f46e5",
-    tag: "NEW",
+    tag: "SHIPPED",
     title: "Action Plan — a 6-month plan, not a wish",
     body:
       "Slide your Needs and Wants down, watch your Savings rate climb live, then lock it into real monthly targets. No spreadsheet, no yearly budget rituals.",
@@ -869,7 +719,7 @@ const LATEST_FEATURES: Array<{
   {
     icon: IconTarget,
     color: "#9333ea",
-    tag: "NEW",
+    tag: "SHIPPED",
     title: "Goals that remind you every month",
     body:
       "Create a goal — vacation, laptop, emergency fund — and a soft reminder appears in your Savings bucket every month until the deadline. You see it, you fund it.",
@@ -877,7 +727,7 @@ const LATEST_FEATURES: Array<{
   {
     icon: IconUsers,
     color: "#f59e0b",
-    tag: "NEW",
+    tag: "SHIPPED",
     title: "Invite your partner, decide together",
     body:
       "Send an email invite, your partner joins with one click, and from then on both of you log in to the same household view — see each person's income, spending by bucket, and shared goal progress on one screen. No sharing passwords, no spreadsheets passed back and forth.",
@@ -888,12 +738,14 @@ function LatestFeaturesSection() {
   return (
     <section id="latest" className={styles.latestWrap}>
       <div className={styles.latestInner}>
-        <div className={styles.sectionEyebrow}>Shipped this month</div>
+        <div className={styles.sectionEyebrow}>Born from your asks</div>
         <h2 className={styles.latestTitle}>
-          Fresh out of the oven — <span className={styles.heroGrad}>built for people doing the work</span>
+          You asked. <span className={styles.heroGrad}>We built.</span>
         </h2>
         <p className={styles.latestLead}>
-          Not another theme. Real tools that move the needle on where your money ends up.
+          These are not &ldquo;new app&rdquo; features. Each one came from the overwhelming
+          ask of real people — hundreds of survey responses from around the world kept
+          repeating the same four pains. We listened, and we shipped.
         </p>
 
         <div className={styles.latestGrid}>
@@ -978,6 +830,8 @@ function LatestFeaturesSection() {
             </div>
           </div>
         </div>
+
+        <SeePricingCta />
       </div>
     </section>
   );
@@ -986,6 +840,17 @@ function LatestFeaturesSection() {
 /* ──────────────────────────────────────────────────────────── */
 /*  PRICING — Free / Pro Monthly / Pro Annual                  */
 /* ──────────────────────────────────────────────────────────── */
+
+function SeePricingCta({ label = "See pricing" }: { label?: string }) {
+  return (
+    <div className={styles.seePricingRow}>
+      <a href="#pricing" className={styles.seePricingBtn}>
+        {label}
+        <IconArrowRight size={14} />
+      </a>
+    </div>
+  );
+}
 
 async function startCheckout(plan: "pro_monthly" | "pro_annual"): Promise<void> {
   try {

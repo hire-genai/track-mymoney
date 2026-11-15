@@ -2621,6 +2621,135 @@
 }
 .householdPerk svg { color: #d97706; flex-shrink: 0; }
 
+/* ══════════════════════════════════════════════════════════════
+   COMPACT sections (Why / How) + shared "See pricing" CTA + nav
+   ══════════════════════════════════════════════════════════════ */
+.navLinkPricing {
+  background: #ecfdf5;
+  color: #047857 !important;
+  padding: 6px 14px !important;
+  border-radius: 999px;
+  font-weight: 800 !important;
+  border: 1px solid #a7f3d0;
+  transition: background 150ms ease, transform 100ms ease;
+}
+.navLinkPricing:hover { background: #d1fae5; transform: translateY(-1px); }
+
+.seePricingRow {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+.seePricingBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 150ms ease, transform 100ms ease;
+}
+.seePricingBtn:hover { background: #1e293b; transform: translateY(-1px); }
+
+.whyCompact {
+  padding: 72px 24px 56px;
+  background: #fff;
+  text-align: center;
+}
+.whyCompactInner { max-width: 820px; margin: 0 auto; }
+.whyCompactTitle {
+  margin: 12px 0 14px;
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #0f172a;
+}
+.whyCompactBody {
+  margin: 0 auto;
+  max-width: 680px;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: #475569;
+}
+
+.howCompact {
+  padding: 72px 24px 56px;
+  background: #f8fafc;
+  text-align: center;
+}
+.howCompactInner { max-width: 980px; margin: 0 auto; }
+.howCompactTitle {
+  margin: 12px 0 28px;
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #0f172a;
+}
+.howCompactSteps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  text-align: left;
+  margin-bottom: 8px;
+}
+.howCompactStep {
+  position: relative;
+  padding: 24px 22px 22px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+.howCompactStep:hover {
+  transform: translateY(-3px);
+  border-color: #cbd5e1;
+  box-shadow: 0 14px 28px -16px rgba(15, 23, 42, 0.14);
+}
+.howCompactNum {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  font-weight: 800;
+  color: var(--c, #10b981);
+  margin-bottom: 8px;
+}
+.howCompactIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.howCompactStep h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+.howCompactStep p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.showcaseLead {
+  max-width: 620px;
+  margin: 10px auto 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #475569;
+  text-align: center;
+}
+
 /* Inline link inside pricing bullets */
 .priceInlineLink {
   color: #047857;
