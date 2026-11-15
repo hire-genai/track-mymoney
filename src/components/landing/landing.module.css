@@ -2637,23 +2637,74 @@
 
 .seePricingRow {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
+  gap: 14px;
   margin-top: 28px;
 }
 .seePricingBtn {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 11px 22px;
+  gap: 10px;
+  padding: 13px 26px;
   border-radius: 999px;
-  background: #0f172a;
+  background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
   color: #fff;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.005em;
   text-decoration: none;
-  transition: background 150ms ease, transform 100ms ease;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 12px 28px -10px rgba(5, 150, 105, 0.55),
+    0 2px 6px -2px rgba(5, 150, 105, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: transform 150ms cubic-bezier(.2, .9, .3, 1.2), box-shadow 180ms ease, filter 180ms ease;
+  overflow: hidden;
+  isolation: isolate;
 }
-.seePricingBtn:hover { background: #1e293b; transform: translateY(-1px); }
+.seePricingBtn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%);
+  z-index: -1;
+  pointer-events: none;
+}
+.seePricingBtn::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -40%;
+  width: 40%;
+  height: 200%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-18deg);
+  transition: left 600ms ease;
+  pointer-events: none;
+}
+.seePricingBtn:hover {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.05);
+  box-shadow:
+    0 18px 36px -12px rgba(5, 150, 105, 0.65),
+    0 4px 10px -2px rgba(5, 150, 105, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.seePricingBtn:hover::after { left: 140%; }
+.seePricingBtn:active { transform: translateY(0) scale(1); }
+.seePricingBtn svg { transition: transform 180ms ease; }
+.seePricingBtn:hover svg { transform: translateX(3px); }
+.seePricingNote {
+  font-size: 13.5px;
+  color: #475569;
+}
+.seePricingNote b { color: #047857; font-weight: 800; }
+/* On darker sections (the Final CTA) the note must stay readable. */
+.cta .seePricingNote { color: rgba(226, 232, 240, 0.9); }
+.cta .seePricingNote b { color: #6ee7b7; }
 
 .whyCompact {
   padding: 72px 24px 56px;

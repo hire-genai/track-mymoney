@@ -282,16 +282,16 @@ export default function Landing() {
       <FinalCta />
 
       {/* ═══ WHY — compact "whole story" framing ═══ */}
-      <WhySection />
+      <WhySection symbol={money.symbol} />
 
       {/* ═══ SHOWCASE — Smart Budget / Action Plan / Goals / Household ═══ */}
-      <ShowcaseSection money={money.format} />
+      <ShowcaseSection money={money.format} symbol={money.symbol} />
 
       {/* ═══ HOW — Three steps. One honest view. ═══ */}
-      <HowSection />
+      <HowSection symbol={money.symbol} />
 
       {/* ═══ WHAT'S NEW — reframed as "built from your asks" ═══ */}
-      <LatestFeaturesSection />
+      <LatestFeaturesSection symbol={money.symbol} />
 
       {/* ═══ PRICING ═══ */}
       <PricingSection />
@@ -365,7 +365,7 @@ function StatsBar() {
   );
 }
 
-function WhySection() {
+function WhySection({ symbol }: { symbol: string }) {
   return (
     <section id="why" className={styles.whyCompact}>
       <div className={styles.whyCompactInner}>
@@ -379,13 +379,13 @@ function WhySection() {
           dinners. You feel it — you can&apos;t name it. We turn a raw bank statement into a clear,
           categorized picture in under a minute so you stop guessing and start deciding.
         </p>
-        <SeePricingCta />
+        <SeePricingCta symbol={symbol} />
       </div>
     </section>
   );
 }
 
-function ShowcaseSection({ money }: { money: (n: number) => string }) {
+function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symbol: string }) {
   return (
     <section id="showcase" className={styles.showcase}>
       <div className={styles.showcaseInner}>
@@ -529,13 +529,13 @@ function ShowcaseSection({ money }: { money: (n: number) => string }) {
           </div>
         </div>
 
-        <SeePricingCta />
+        <SeePricingCta symbol={symbol} />
       </div>
     </section>
   );
 }
 
-function HowSection() {
+function HowSection({ symbol }: { symbol: string }) {
   return (
     <section id="how" className={styles.howCompact}>
       <div className={styles.howCompactInner}>
@@ -562,7 +562,7 @@ function HowSection() {
           })}
         </div>
 
-        <SeePricingCta />
+        <SeePricingCta symbol={symbol} />
       </div>
     </section>
   );
@@ -671,20 +671,7 @@ function TakeControlSection({ money }: { money: { symbol: string } }) {
           <div className={styles.controlQuoteFoot}>— The reason we built Track-MyMoney</div>
         </div>
 
-        <div className={styles.controlCtaRow}>
-          <Link href="/login" className={styles.ctaPrimary}>
-            <span className={styles.ctaPrimaryBg} />
-            <span className={styles.ctaPrimaryText}>
-              Start free — upload 1 statement
-              <IconArrowRight size={14} />
-            </span>
-          </Link>
-          <span className={styles.controlCtaNote}>
-            Less than <b>{money.symbol}5/mo</b> to go Pro. Cancel in one click.
-          </span>
-        </div>
-
-        <SeePricingCta label="See all plans →" />
+        <SeePricingCta symbol={money.symbol} />
       </div>
     </section>
   );
@@ -735,7 +722,7 @@ const LATEST_FEATURES: Array<{
   },
 ];
 
-function LatestFeaturesSection() {
+function LatestFeaturesSection({ symbol }: { symbol: string }) {
   return (
     <section id="latest" className={styles.latestWrap}>
       <div className={styles.latestInner}>
@@ -832,7 +819,7 @@ function LatestFeaturesSection() {
           </div>
         </div>
 
-        <SeePricingCta />
+        <SeePricingCta symbol={symbol} />
       </div>
     </section>
   );
@@ -842,13 +829,16 @@ function LatestFeaturesSection() {
 /*  PRICING — Free / Pro Monthly / Pro Annual                  */
 /* ──────────────────────────────────────────────────────────── */
 
-function SeePricingCta({ label = "See pricing" }: { label?: string }) {
+function SeePricingCta({ symbol = "$" }: { symbol?: string }) {
   return (
     <div className={styles.seePricingRow}>
       <a href="#pricing" className={styles.seePricingBtn}>
-        {label}
+        Start free — upload 1 statement
         <IconArrowRight size={14} />
       </a>
+      <span className={styles.seePricingNote}>
+        Less than <b>{symbol}5/mo</b> to go Pro. Cancel in one click.
+      </span>
     </div>
   );
 }
