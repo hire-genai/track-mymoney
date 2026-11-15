@@ -939,19 +939,20 @@ function PricingSection() {
           <div className={styles.priceCard}>
             <div className={styles.priceCardHead}>
               <div className={styles.priceName}>Free</div>
-              <div className={styles.priceSub}>Try it. No card needed.</div>
+              <div className={styles.priceSub}>See how it works. No card needed.</div>
             </div>
             <div className={styles.priceAmount}>
               <span className={styles.priceCurr}>$</span>
               <span className={styles.priceBig}>0</span>
-              <span className={styles.pricePeriod}>/month</span>
+              <span className={styles.pricePeriod}>/forever</span>
             </div>
             <ul className={styles.priceFeatures}>
-              <li><IconCheck size={14} /> <b>1 statement upload</b> per month</li>
+              <li><IconCheck size={14} /> <b>1 bank statement</b> upload (one-time)</li>
               <li><IconCheck size={14} /> Smart Budget view</li>
               <li><IconCheck size={14} /> AI-powered categorization</li>
               <li><IconCheck size={14} /> Mobile + desktop access</li>
               <li><IconCheck size={14} /> Delete your data anytime</li>
+              <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>—</span> AI Adviser (Pro Annual only)</li>
             </ul>
             <Link href="/login" className={styles.priceCta}>
               Start free →
@@ -963,7 +964,7 @@ function PricingSection() {
             <div className={styles.priceBadge}>MOST POPULAR</div>
             <div className={styles.priceCardHead}>
               <div className={styles.priceName}>Pro Monthly</div>
-              <div className={styles.priceSub}>Everything, every day.</div>
+              <div className={styles.priceSub}>Enough for every bank you use.</div>
             </div>
             <div className={styles.priceAmount}>
               <span className={styles.priceCurr}>$</span>
@@ -971,13 +972,13 @@ function PricingSection() {
               <span className={styles.pricePeriod}>/month</span>
             </div>
             <ul className={styles.priceFeatures}>
-              <li><IconCheck size={14} /> <b>Unlimited</b> statement uploads</li>
+              <li><IconCheck size={14} /> <b>5 bank statements</b> per month</li>
               <li><IconCheck size={14} /> Action Plan — 6-month planning</li>
               <li><IconCheck size={14} /> Unlimited Goals + monthly reminders</li>
               <li><IconCheck size={14} /> Manual transactions</li>
               <li><IconCheck size={14} /> Household: invite your partner</li>
-              <li><IconCheck size={14} /> AI Adviser on your transactions</li>
               <li><IconCheck size={14} /> Multi-currency + Hide amounts</li>
+              <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>—</span> AI Adviser (Pro Annual only)</li>
             </ul>
             <Link href="/login" className={`${styles.priceCta} ${styles.priceCtaFeatured}`}>
               Go Pro — $5 / month →
@@ -992,7 +993,7 @@ function PricingSection() {
             <div className={`${styles.priceBadge} ${styles.priceBadgeOffer}`}>LAUNCH OFFER · FIRST 1,000</div>
             <div className={styles.priceCardHead}>
               <div className={styles.priceName}>Pro Annual</div>
-              <div className={styles.priceSub}>Lock the launch price forever.</div>
+              <div className={styles.priceSub}>The full stack. Locked at launch price.</div>
             </div>
             <div className={styles.priceAmount}>
               <span className={styles.priceCurr}>$</span>
@@ -1003,7 +1004,9 @@ function PricingSection() {
               <s>$60/year</s> <span className={styles.priceSave}>Save 50%</span>
             </div>
             <ul className={styles.priceFeatures}>
-              <li><IconCheck size={14} /> <b>Everything in Pro Monthly</b></li>
+              <li><IconCheck size={14} /> <b>Unlimited</b> bank statement uploads</li>
+              <li><IconCheck size={14} /> <b>AI Adviser</b> — chat with your money</li>
+              <li><IconCheck size={14} /> Everything in Pro Monthly</li>
               <li><IconCheck size={14} /> Only $2.50 / month effectively</li>
               <li><IconCheck size={14} /> Priority support</li>
               <li><IconCheck size={14} /> Grandfathered pricing — forever</li>
