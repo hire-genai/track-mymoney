@@ -294,7 +294,14 @@ export default function Landing() {
       {/* ═══ HOW ═══ */}
       <HowSection />
 
-      {/* ═══ TESTIMONIALS ═══ */}
+      {/* ═══ TAKE CONTROL (manifesto) ═══ */}
+      <TakeControlSection money={money} />
+
+      {/* ═══ WHAT'S NEW ═══ */}
+      <LatestFeaturesSection />
+
+      {/* ═══ PRICING ═══ */}
+      <PricingSection />
 
       {/* ═══ FOOTER ═══ */}
       <footer className={styles.footer}>
@@ -749,6 +756,272 @@ function FinalCta() {
           <span><IconCheck size={13} /> Delete anytime</span>
           <span><IconCheck size={13} /> Setup in 60 seconds</span>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────── */
+/*  TAKE CONTROL — manifesto: coffee cup, see-to-improve, bravery */
+/* ──────────────────────────────────────────────────────────── */
+
+function TakeControlSection({ money }: { money: { symbol: string } }) {
+  return (
+    <section id="control" className={styles.controlWrap}>
+      <div className={styles.controlInner}>
+        <div className={styles.controlEyebrow}>
+          <span className={styles.controlEyebrowPulse} />
+          The truth about your money
+        </div>
+
+        <h2 className={styles.controlTitle}>
+          For the price of <span className={styles.controlCoffee}>☕ one cup of coffee</span>,
+          <br />
+          <span className={styles.controlHeadlineGrad}>take control of your money — and your life.</span>
+        </h2>
+
+        <div className={styles.controlGrid}>
+          <div className={styles.controlCard}>
+            <div className={styles.controlNum}>01</div>
+            <h3>You can&apos;t improve what you can&apos;t see.</h3>
+            <p>
+              Your bank hands you a wall of transactions. No totals, no categories, no trend.
+              If you can&apos;t <i>see</i> where your money flows, you can&apos;t decide where it goes.
+              Start seeing. Start deciding.
+            </p>
+          </div>
+
+          <div className={styles.controlCard}>
+            <div className={styles.controlNum}>02</div>
+            <h3>The truth can be uncomfortable.</h3>
+            <p>
+              Facing the number is the bravest thing you&apos;ll do this year.
+              Not the biggest, not the hardest — the <i>bravest</i>. Once you look it in the eye,
+              it stops controlling you.
+            </p>
+          </div>
+
+          <div className={styles.controlCard}>
+            <div className={styles.controlNum}>03</div>
+            <h3>Set a goal. Watch it grow. Finish it.</h3>
+            <p>
+              A real goal tracker that sits with you every month, nudging you quietly.
+              You&apos;ll watch the bar climb and the finish line move closer — and you&apos;ll know
+              exactly which habits got you there.
+            </p>
+          </div>
+        </div>
+
+        <div className={styles.controlQuote}>
+          <p>
+            Banks won&apos;t tell you where your money goes — a financially literate customer is
+            their least profitable one. Schools skip it too. Our entire life depends on this skill
+            no one teaches us. It&apos;s time to teach yourself. We&apos;re here to help.
+          </p>
+          <div className={styles.controlQuoteFoot}>— The reason we built Track-MyMoney</div>
+        </div>
+
+        <div className={styles.controlCtaRow}>
+          <Link href="/login" className={styles.ctaPrimary}>
+            <span className={styles.ctaPrimaryBg} />
+            <span className={styles.ctaPrimaryText}>
+              Start free — upload 1 statement
+              <IconArrowRight size={14} />
+            </span>
+          </Link>
+          <span className={styles.controlCtaNote}>
+            Less than <b>{money.symbol}5/mo</b> to go Pro. Cancel in one click.
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────── */
+/*  LATEST FEATURES — showcases what we shipped                */
+/* ──────────────────────────────────────────────────────────── */
+
+const LATEST_FEATURES: Array<{
+  icon: React.ComponentType<{ size?: number }>;
+  color: string;
+  tag: string;
+  title: string;
+  body: string;
+}> = [
+  {
+    icon: IconUpload,
+    color: "#10b981",
+    tag: "NEW",
+    title: "Add transactions by hand",
+    body:
+      "Cash purchase, forgotten expense, out-of-band credit — add it in seconds. Tag the right bucket, set the amount, done. Your month stays honest.",
+  },
+  {
+    icon: IconTrendingUp,
+    color: "#4f46e5",
+    tag: "NEW",
+    title: "Action Plan — a 6-month plan, not a wish",
+    body:
+      "Slide your Needs and Wants down, watch your Savings rate climb live, then lock it into real monthly targets. No spreadsheet, no yearly budget rituals.",
+  },
+  {
+    icon: IconTarget,
+    color: "#9333ea",
+    tag: "NEW",
+    title: "Goals that remind you every month",
+    body:
+      "Create a goal — vacation, laptop, emergency fund — and a soft reminder appears in your Savings bucket every month until the deadline. You see it, you fund it.",
+  },
+  {
+    icon: IconUsers,
+    color: "#f59e0b",
+    tag: "NEW",
+    title: "Invite your partner, decide together",
+    body:
+      "One household, one honest view. Both partners upload their statements and plan from the same data — no more guessing who spent what on what.",
+  },
+];
+
+function LatestFeaturesSection() {
+  return (
+    <section id="latest" className={styles.latestWrap}>
+      <div className={styles.latestInner}>
+        <div className={styles.sectionEyebrow}>Shipped this month</div>
+        <h2 className={styles.latestTitle}>
+          Fresh out of the oven — <span className={styles.heroGrad}>built for people doing the work</span>
+        </h2>
+        <p className={styles.latestLead}>
+          Not another theme. Real tools that move the needle on where your money ends up.
+        </p>
+
+        <div className={styles.latestGrid}>
+          {LATEST_FEATURES.map((f) => {
+            const Icon = f.icon;
+            return (
+              <div key={f.title} className={styles.latestCard}>
+                <div className={styles.latestCardTop}>
+                  <div className={styles.latestCardIcon} style={{ background: `${f.color}18`, color: f.color }}>
+                    <Icon size={20} />
+                  </div>
+                  <span className={styles.latestCardTag} style={{ background: `${f.color}18`, color: f.color }}>{f.tag}</span>
+                </div>
+                <h3>{f.title}</h3>
+                <p>{f.body}</p>
+                <div className={styles.latestCardAccent} style={{ background: `linear-gradient(90deg, ${f.color}, transparent)` }} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ──────────────────────────────────────────────────────────── */
+/*  PRICING — Free / Pro Monthly / Pro Annual                  */
+/* ──────────────────────────────────────────────────────────── */
+
+function PricingSection() {
+  return (
+    <section id="pricing" className={styles.pricingWrap}>
+      <div className={styles.pricingInner}>
+        <div className={styles.sectionEyebrow}>Pricing</div>
+        <h2 className={styles.pricingTitle}>
+          Simple pricing. <span className={styles.heroGrad}>Life-changing value.</span>
+        </h2>
+        <p className={styles.pricingLead}>
+          Start free. Go Pro when you&apos;re ready to put this on autopilot.
+        </p>
+
+        <div className={styles.pricingGrid}>
+          {/* Free */}
+          <div className={styles.priceCard}>
+            <div className={styles.priceCardHead}>
+              <div className={styles.priceName}>Free</div>
+              <div className={styles.priceSub}>Try it. No card needed.</div>
+            </div>
+            <div className={styles.priceAmount}>
+              <span className={styles.priceCurr}>$</span>
+              <span className={styles.priceBig}>0</span>
+              <span className={styles.pricePeriod}>/month</span>
+            </div>
+            <ul className={styles.priceFeatures}>
+              <li><IconCheck size={14} /> <b>1 statement upload</b> per month</li>
+              <li><IconCheck size={14} /> Smart Budget view</li>
+              <li><IconCheck size={14} /> AI-powered categorization</li>
+              <li><IconCheck size={14} /> Mobile + desktop access</li>
+              <li><IconCheck size={14} /> Delete your data anytime</li>
+            </ul>
+            <Link href="/login" className={styles.priceCta}>
+              Start free →
+            </Link>
+          </div>
+
+          {/* Pro Monthly — recommended */}
+          <div className={`${styles.priceCard} ${styles.priceCardFeatured}`}>
+            <div className={styles.priceBadge}>MOST POPULAR</div>
+            <div className={styles.priceCardHead}>
+              <div className={styles.priceName}>Pro Monthly</div>
+              <div className={styles.priceSub}>Everything, every day.</div>
+            </div>
+            <div className={styles.priceAmount}>
+              <span className={styles.priceCurr}>$</span>
+              <span className={styles.priceBig}>5</span>
+              <span className={styles.pricePeriod}>/month</span>
+            </div>
+            <ul className={styles.priceFeatures}>
+              <li><IconCheck size={14} /> <b>Unlimited</b> statement uploads</li>
+              <li><IconCheck size={14} /> Action Plan — 6-month planning</li>
+              <li><IconCheck size={14} /> Unlimited Goals + monthly reminders</li>
+              <li><IconCheck size={14} /> Manual transactions</li>
+              <li><IconCheck size={14} /> Household: invite your partner</li>
+              <li><IconCheck size={14} /> AI Adviser on your transactions</li>
+              <li><IconCheck size={14} /> Multi-currency + Hide amounts</li>
+            </ul>
+            <Link href="/login" className={`${styles.priceCta} ${styles.priceCtaFeatured}`}>
+              Go Pro — $5 / month →
+            </Link>
+            <div className={styles.priceFinePrint}>
+              Less than a coffee a week. Cancel anytime.
+            </div>
+          </div>
+
+          {/* Pro Annual — launch offer */}
+          <div className={`${styles.priceCard} ${styles.priceCardAnnual}`}>
+            <div className={`${styles.priceBadge} ${styles.priceBadgeOffer}`}>LAUNCH OFFER · FIRST 1,000</div>
+            <div className={styles.priceCardHead}>
+              <div className={styles.priceName}>Pro Annual</div>
+              <div className={styles.priceSub}>Lock the launch price forever.</div>
+            </div>
+            <div className={styles.priceAmount}>
+              <span className={styles.priceCurr}>$</span>
+              <span className={styles.priceBig}>30</span>
+              <span className={styles.pricePeriod}>/year</span>
+            </div>
+            <div className={styles.priceStrike}>
+              <s>$60/year</s> <span className={styles.priceSave}>Save 50%</span>
+            </div>
+            <ul className={styles.priceFeatures}>
+              <li><IconCheck size={14} /> <b>Everything in Pro Monthly</b></li>
+              <li><IconCheck size={14} /> Only $2.50 / month effectively</li>
+              <li><IconCheck size={14} /> Priority support</li>
+              <li><IconCheck size={14} /> Grandfathered pricing — forever</li>
+              <li><IconCheck size={14} /> Early access to new features</li>
+            </ul>
+            <Link href="/login" className={styles.priceCta}>
+              Grab launch price →
+            </Link>
+            <div className={styles.priceFinePrint}>
+              Limited to first 1,000 users. After that, standard annual pricing applies.
+            </div>
+          </div>
+        </div>
+
+        <p className={styles.pricingFooter}>
+          All plans include bank-grade encryption, zero ads, and no selling of your data —
+          that&apos;s the whole point.
+        </p>
       </div>
     </section>
   );
