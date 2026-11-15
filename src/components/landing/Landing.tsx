@@ -402,14 +402,14 @@ function ShowcaseSection({ money }: { money: (n: number) => string }) {
           {/* Smart Budget */}
           <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
             <div className={styles.scBadge}>Smart Budget</div>
-            <div className={styles.scTitle}>50 / 30 / 20 — made real</div>
-            <div className={styles.scSub}>Every transaction classified into Needs / Wants / Savings with a live chip vs. target.</div>
+            <div className={styles.scTitle}>20 / 60 / 20 — made real</div>
+            <div className={styles.scSub}>Every transaction classified into Savings / Needs / Wants with a live chip vs. target.</div>
 
             <div className={styles.scCats}>
               {[
-                { name: "Needs", amount: money(2145), pct: 54, color: "#4f46e5", target: "50%", status: "good" },
-                { name: "Wants", amount: money(880), pct: 22, color: "#ec4899", target: "30%", status: "good" },
-                { name: "Savings", amount: money(975), pct: 24, color: "#10b981", target: "20%", status: "good" },
+                { name: "Savings", amount: money(820), pct: 21, color: "#10b981", target: "20%", status: "good" },
+                { name: "Needs", amount: money(2420), pct: 62, color: "#4f46e5", target: "60%", status: "good" },
+                { name: "Wants", amount: money(660), pct: 17, color: "#ec4899", target: "20%", status: "good" },
               ].map((c) => (
                 <div key={c.name} className={styles.scCatRow}>
                   <div className={styles.scCatLeft}>
