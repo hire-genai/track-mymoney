@@ -85,6 +85,13 @@ export default function DashboardApp({ user }: { user: AuthUser | null }) {
 
   return (
     <div className={styles.app}>
+      <div className={styles.dashBackdrop} aria-hidden="true">
+        <div className={styles.dashOrbA} />
+        <div className={styles.dashOrbB} />
+        <div className={styles.dashOrbC} />
+        <div className={styles.dashGrid} />
+      </div>
+
       <div className={styles.stickyShell}>
         <TopBar user={user} />
         <nav className={styles.tabBar} role="tablist" aria-label="Sections">

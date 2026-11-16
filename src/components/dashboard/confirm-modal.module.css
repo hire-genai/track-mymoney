@@ -1,116 +1,183 @@
+/* Modern confirmation dialog — matches NotifyModal / admin patterns. */
+
 .overlay {
   position: fixed;
   inset: 0;
   background: rgba(13, 17, 23, 0.55);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   z-index: 200;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  animation: cm-fade 140ms ease-out;
+  padding: 20px;
+  animation: cm-fade 180ms ease-out;
 }
 
 .dialog {
   background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 22px 22px 18px;
-  width: 420px;
+  border: 1px solid var(--border-soft);
+  border-radius: 20px;
+  width: 460px;
   max-width: 100%;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.45);
-  animation: cm-pop 160ms cubic-bezier(.2, .9, .3, 1.2);
+  box-shadow:
+    0 2px 6px rgba(13,17,23,0.05),
+    0 30px 80px -20px rgba(13,17,23,0.4);
+  overflow: hidden;
+  animation: cm-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ─── Top accent bar colored by tone ─── */
+.dialog::before {
+  content: "";
+  display: block;
+  height: 4px;
+  width: 100%;
+}
+.toneDanger::before {
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+}
+.tonePrimary::before {
+  background: linear-gradient(90deg, var(--brand-mid), var(--brand-dark));
 }
 
 .header {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 24px 8px;
 }
 
 .icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
-  font-size: 1.1rem;
   flex-shrink: 0;
+  position: relative;
 }
+.icon svg { position: relative; z-index: 1; }
+
 .iconDanger {
-  background: color-mix(in srgb, #ef4444 15%, transparent);
+  background: linear-gradient(135deg, rgba(239,68,68,0.15), rgba(220,38,38,0.08));
   color: #dc2626;
-  border: 1px solid color-mix(in srgb, #ef4444 40%, transparent);
+  border: 1px solid rgba(239,68,68,0.28);
+  box-shadow: 0 6px 18px -6px rgba(220,38,38,0.35);
 }
 .iconPrimary {
-  background: var(--brand-soft);
+  background: linear-gradient(135deg, var(--brand-soft), rgba(16,185,129,0.08));
   color: var(--brand-dark);
-  border: 1px solid color-mix(in srgb, var(--brand) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand) 32%, transparent);
+  box-shadow: 0 6px 18px -6px rgba(5,150,105,0.35);
 }
+
+.icon::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 18px;
+  opacity: 0.6;
+  z-index: 0;
+  animation: cm-pulse 2.4s ease-in-out infinite;
+}
+.iconDanger::after {
+  box-shadow: 0 0 0 0 rgba(239,68,68,0.4);
+}
+.iconPrimary::after {
+  box-shadow: 0 0 0 0 rgba(16,185,129,0.35);
+}
+
+.titleWrap { flex: 1; min-width: 0; padding-top: 2px; }
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--fg-soft);
+  margin-bottom: 4px;
+}
+.toneDanger .eyebrow { color: #dc2626; }
+.tonePrimary .eyebrow { color: var(--brand-dark); }
 
 .title {
   margin: 0;
-  font-size: 1.02rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 800;
   color: var(--fg);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   line-height: 1.3;
 }
 
 .body {
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   color: var(--fg-muted);
-  line-height: 1.5;
-  margin: 2px 0 18px 48px;
+  line-height: 1.55;
+  margin: 0;
+  padding: 10px 24px 20px 82px;
 }
+.body strong { color: var(--fg); font-weight: 700; }
 
 .actions {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
-  margin-top: 14px;
+  padding: 16px 24px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-soft);
 }
 
 .btnCancel,
 .btnConfirm {
-  padding: 9px 18px;
-  border-radius: 10px;
-  font-size: 0.86rem;
+  padding: 10px 18px;
+  border-radius: 11px;
+  font-size: 0.88rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
-  border: 1px solid var(--border);
-  transition: background 120ms, transform 60ms;
+  border: 1px solid transparent;
+  transition: transform 100ms, box-shadow 140ms, background 140ms, border-color 140ms;
 }
 .btnCancel {
-  background: var(--bg-subtle);
+  background: var(--bg-elev);
   color: var(--fg);
+  border-color: var(--border);
 }
-.btnCancel:hover { background: var(--border-soft); }
-.btnConfirm { color: #fff; }
-.btnConfirm:active { transform: translateY(1px); }
+.btnCancel:hover {
+  background: #fff;
+  border-color: var(--fg-soft);
+}
+
+.btnConfirm {
+  color: #fff;
+  min-width: 120px;
+}
+.btnConfirm:hover:not(:disabled) { transform: translateY(-1px); }
+.btnConfirm:active { transform: translateY(0); }
 
 .btnConfirmPrimary {
-  background: var(--brand);
-  border-color: var(--brand);
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  box-shadow: 0 6px 18px -6px rgba(5,150,105,0.5);
 }
-.btnConfirmPrimary:hover { background: var(--brand-dark); }
+.btnConfirmPrimary:hover {
+  box-shadow: 0 10px 24px -6px rgba(5,150,105,0.6);
+}
 
 .btnConfirmDanger {
-  background: #dc2626;
-  border-color: #dc2626;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  box-shadow: 0 6px 18px -6px rgba(220,38,38,0.5);
 }
-.btnConfirmDanger:hover { background: #b91c1c; }
+.btnConfirmDanger:hover {
+  box-shadow: 0 10px 24px -6px rgba(220,38,38,0.6);
+}
 
 @media (max-width: 480px) {
-  .dialog { padding: 18px 16px 14px; border-radius: 16px; }
-  .body { margin-left: 0; }
-  .actions { flex-direction: column-reverse; }
-  .btnCancel, .btnConfirm { width: 100%; padding: 11px; }
+  .dialog { border-radius: 18px; }
+  .header { padding: 18px 18px 6px; gap: 12px; }
+  .body { padding: 8px 18px 16px 72px; font-size: 0.86rem; }
+  .actions { flex-direction: column-reverse; padding: 14px 18px; }
+  .btnCancel, .btnConfirm { width: 100%; padding: 12px; }
 }
 
 @keyframes cm-fade {
@@ -118,6 +185,10 @@
   to   { opacity: 1; }
 }
 @keyframes cm-pop {
-  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes cm-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.06); opacity: 0.3; }
 }

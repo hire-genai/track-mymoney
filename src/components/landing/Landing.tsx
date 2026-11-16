@@ -18,7 +18,6 @@ import {
   IconChart,
 } from "./icons";
 import InstallButton from "@/components/pwa/InstallButton";
-import ShareButton from "@/components/share/ShareButton";
 
 /* ─── Reveal-on-scroll (ENHANCEMENT only — content is visible by default) ─── */
 function useReveal() {
@@ -131,15 +130,18 @@ export default function Landing() {
             <a href="#showcase">Dashboards</a>
             <a href="#how">How</a>
             <a href="#latest">Features</a>
-            <a href="#pricing" className={styles.navLinkPricing}>Pricing</a>
+            <a href="#pricing">Pricing</a>
           </nav>
 
           <div className={styles.navActions}>
-            <ShareButton />
-            <InstallButton />
-            <Link href="#pricing" className={styles.navCta}>
-              <span>Get started</span>
-              <IconArrowRight size={13} />
+            <InstallButton label="App" />
+            <Link href="/login" className={styles.navLogin} aria-label="Login">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <polyline points="10 17 15 12 10 7" />
+                <line x1="15" y1="12" x2="3" y2="12" />
+              </svg>
+              <span>Login</span>
             </Link>
           </div>
         </div>
@@ -323,6 +325,7 @@ export default function Landing() {
               <h5>Account</h5>
               <Link href="/login">Sign in</Link>
               <Link href="/login">Create account</Link>
+              <Link href="/admin">Admin</Link>
             </div>
             <div>
               <h5>Learn</h5>
@@ -336,6 +339,11 @@ export default function Landing() {
           <span>Your data stays yours</span>
         </div>
       </footer>
+
+      <Link href="/login" className={styles.floatingCta} aria-label="Start free">
+        <IconSparkles size={15} />
+        <span>Start free</span>
+      </Link>
     </div>
   );
 }
@@ -537,34 +545,211 @@ function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symb
 
 function HowSection({ symbol }: { symbol: string }) {
   return (
-    <section id="how" className={styles.howCompact}>
-      <div className={styles.howCompactInner}>
+    <section id="how" className={styles.howModern}>
+      <div className={styles.howModernBg} aria-hidden="true">
+        <div className={styles.howOrbA} />
+        <div className={styles.howOrbB} />
+      </div>
+      <div className={styles.howModernInner}>
         <div className={styles.sectionEyebrow} style={{ textAlign: "center" }}>How it works</div>
-        <h2 className={styles.howCompactTitle}>Three steps. One honest view.</h2>
+        <h2 className={styles.howModernTitle}>
+          From statement to clarity — <span className={styles.howModernGrad}>in 60 seconds.</span>
+        </h2>
+        <p className={styles.howModernSub}>
+          No bank linking. No manual entry. Three steps, zero spreadsheets.
+        </p>
 
-        <div className={styles.howCompactSteps}>
-          {[
-            { n: "01", icon: IconUpload, title: "Upload", body: "Drop a PDF or CSV. 50+ banks, duplicates handled.", color: "#10b981" },
-            { n: "02", icon: IconSparkles, title: "AI categorizes", body: "Every row labeled in seconds. Fix any category with one click.", color: "#4f46e5" },
-            { n: "03", icon: IconTarget, title: "Act", body: "Plan, compare months, push surplus to goals. Done.", color: "#9333ea" },
-          ].map((step) => {
-            const Icon = step.icon;
-            return (
-              <div key={step.n} className={styles.howCompactStep}>
-                <div className={styles.howCompactNum} style={{ ["--c" as string]: step.color }}>{step.n}</div>
-                <div className={styles.howCompactIcon} style={{ background: `${step.color}15`, color: step.color }}>
-                  <Icon size={16} />
-                </div>
-                <h3>{step.title}</h3>
-                <p>{step.body}</p>
-              </div>
-            );
-          })}
+        <div className={styles.howModernTimeline}>
+          <HowStep
+            n="01"
+            tag="Upload"
+            tagColor="#10b981"
+            title="Drop your statement"
+            body="PDF or CSV from 50+ banks. We parse it on your device — your data never leaves."
+            bullets={["Drag-and-drop PDF or CSV", "50+ banks supported", "Duplicates auto-detected"]}
+            visual={<UploadVisual />}
+            reverse={false}
+          />
+          <HowStep
+            n="02"
+            tag="AI categorize"
+            tagColor="#4f46e5"
+            title="Every rupee labelled, automatically"
+            body="Our AI reads merchant names and tags each line into Needs, Wants, Savings. One-click fixes anything it missed."
+            bullets={["Groceries, rent, dining, EMI — all tagged", "Learns your overrides", "Works across currencies"]}
+            visual={<CategorizeVisual />}
+            reverse={true}
+          />
+          <HowStep
+            n="03"
+            tag="Plan & act"
+            tagColor="#9333ea"
+            title="See the plan, hit the goal"
+            body="Compare months, split 20/60/20, and funnel surplus straight into savings goals you&apos;ve set."
+            bullets={["Month-over-month trends", "Household / couples mode", "Goal progress + nudges"]}
+            visual={<PlanVisual symbol={symbol} />}
+            reverse={false}
+          />
         </div>
 
         <SeePricingCta symbol={symbol} />
       </div>
     </section>
+  );
+}
+
+function HowStep({
+  n,
+  tag,
+  tagColor,
+  title,
+  body,
+  bullets,
+  visual,
+  reverse,
+}: {
+  n: string;
+  tag: string;
+  tagColor: string;
+  title: string;
+  body: string;
+  bullets: string[];
+  visual: React.ReactNode;
+  reverse: boolean;
+}) {
+  const { ref, visible } = useReveal();
+  return (
+    <div
+      ref={ref}
+      className={`${styles.howStepRow} ${reverse ? styles.howStepRowReverse : ""} ${visible ? styles.howStepVisible : ""}`}
+      style={{ ["--step-c" as string]: tagColor }}
+    >
+      <div className={styles.howStepText}>
+        <div className={styles.howStepTag} style={{ background: `${tagColor}15`, color: tagColor }}>
+          <span className={styles.howStepNum}>{n}</span>
+          {tag}
+        </div>
+        <h3 className={styles.howStepTitle}>{title}</h3>
+        <p className={styles.howStepBody}>{body}</p>
+        <ul className={styles.howStepBullets}>
+          {bullets.map((b) => (
+            <li key={b}>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M2.5 7l3 3 6-6" stroke={tagColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {b}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className={styles.howStepVisual}>{visual}</div>
+    </div>
+  );
+}
+
+function UploadVisual() {
+  return (
+    <div className={styles.visualFrame}>
+      <div className={styles.visualHead}>
+        <span className={styles.visualDot} style={{ background: "#ef4444" }} />
+        <span className={styles.visualDot} style={{ background: "#f59e0b" }} />
+        <span className={styles.visualDot} style={{ background: "#10b981" }} />
+        <span className={styles.visualTitle}>Upload statement</span>
+      </div>
+      <div className={styles.uploadDrop}>
+        <div className={styles.uploadIcon}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
+          </svg>
+        </div>
+        <div className={styles.uploadTitle}>Drop PDF or CSV here</div>
+        <div className={styles.uploadSub}>or click to browse — HDFC, ICICI, Chase, DBS…</div>
+        <div className={styles.uploadFiles}>
+          <div className={styles.uploadFile}>
+            <span>📄</span>
+            <div>
+              <div className={styles.uploadFileName}>HDFC_Oct_2026.pdf</div>
+              <div className={styles.uploadFileMeta}>218 KB · 47 transactions</div>
+            </div>
+            <span className={styles.uploadFileOk}>✓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CategorizeVisual() {
+  const rows = [
+    { merchant: "BIG BAZAAR", cat: "Groceries & market", color: "#10b981", amt: "-₹1,840" },
+    { merchant: "UBER TRIP", cat: "Transport / petrol", color: "#4f46e5", amt: "-₹310" },
+    { merchant: "NETFLIX", cat: "Subscriptions & apps", color: "#f59e0b", amt: "-₹649" },
+    { merchant: "SALARY CREDIT", cat: "Net monthly income", color: "#059669", amt: "+₹85,000" },
+    { merchant: "SIP — PARAG PARIKH", cat: "Investments", color: "#9333ea", amt: "-₹10,000" },
+  ];
+  return (
+    <div className={styles.visualFrame}>
+      <div className={styles.visualHead}>
+        <span className={styles.visualDot} style={{ background: "#ef4444" }} />
+        <span className={styles.visualDot} style={{ background: "#f59e0b" }} />
+        <span className={styles.visualDot} style={{ background: "#10b981" }} />
+        <span className={styles.visualTitle}>AI categorizing · 47 rows</span>
+      </div>
+      <div className={styles.catList}>
+        {rows.map((r) => (
+          <div key={r.merchant} className={styles.catRow}>
+            <div className={styles.catMerchant}>{r.merchant}</div>
+            <div className={styles.catTag} style={{ background: `${r.color}15`, color: r.color }}>
+              {r.cat}
+            </div>
+            <div className={`${styles.catAmt} ${r.amt.startsWith("+") ? styles.catAmtPos : ""}`}>{r.amt}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PlanVisual({ symbol }: { symbol: string }) {
+  return (
+    <div className={styles.visualFrame}>
+      <div className={styles.visualHead}>
+        <span className={styles.visualDot} style={{ background: "#ef4444" }} />
+        <span className={styles.visualDot} style={{ background: "#f59e0b" }} />
+        <span className={styles.visualDot} style={{ background: "#10b981" }} />
+        <span className={styles.visualTitle}>Smart Budget · 20/60/20</span>
+      </div>
+      <div className={styles.planGrid}>
+        {[
+          { label: "Savings", pct: "20%", amt: `${symbol}17k`, color: "#10b981", filled: 85 },
+          { label: "Needs", pct: "60%", amt: `${symbol}51k`, color: "#4f46e5", filled: 68 },
+          { label: "Wants", pct: "20%", amt: `${symbol}17k`, color: "#f59e0b", filled: 92 },
+        ].map((b) => (
+          <div key={b.label} className={styles.planBucket}>
+            <div className={styles.planBucketHead}>
+              <strong>{b.label}</strong>
+              <span>{b.pct}</span>
+            </div>
+            <div className={styles.planBucketAmt}>{b.amt}</div>
+            <div className={styles.planBucketBar}>
+              <span style={{ width: `${b.filled}%`, background: b.color }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className={styles.planGoal}>
+        <div className={styles.planGoalLabel}>
+          <span>🎯</span> Emergency fund
+        </div>
+        <div className={styles.planGoalBar}>
+          <span style={{ width: "72%" }} />
+        </div>
+        <div className={styles.planGoalMeta}>
+          <span>{symbol}36,000 of {symbol}50,000</span>
+          <strong>72%</strong>
+        </div>
+      </div>
+    </div>
   );
 }
 

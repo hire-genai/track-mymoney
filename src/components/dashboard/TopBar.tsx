@@ -6,11 +6,10 @@ import Link from "next/link";
 import type { AuthUser } from "@/lib/types";
 import Icon from "@/components/Icon";
 import LoginModal from "@/components/auth/LoginModal";
-import InstallButton from "@/components/pwa/InstallButton";
-import ShareButton from "@/components/share/ShareButton";
+import { usePwa } from "@/components/pwa/PwaBoot";
 import GlobalCurrencyPicker from "./GlobalCurrencyPicker";
 import HideAmountsToggle from "./HideAmountsToggle";
-import PlanChip from "./PlanChip";
+import NotificationsBell from "./NotificationsBell";
 import styles from "./dashboard.module.css";
 
 function initials(name: string): string {
@@ -18,10 +17,17 @@ function initials(name: string): string {
   return parts.map((p) => p.charAt(0).toUpperCase()).join("") || "U";
 }
 
+const SHARE_URL = "https://track-mymoney.com";
+const SHARE_TITLE = "Track-MyMoney";
+const SHARE_TEXT =
+  "I use Track-MyMoney to see exactly where my money goes every month — try it:";
+
 export default function TopBar({ user }: { user: AuthUser | null }) {
   const router = useRouter();
+  const { canInstall, isIOS, promptInstall } = usePwa();
   const [loginOpen, setLoginOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -45,6 +51,41 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
     router.refresh();
   }
 
+  async function doShare() {
+    setMenuOpen(false);
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({ title: SHARE_TITLE, text: SHARE_TEXT, url: SHARE_URL });
+        return;
+      }
+    } catch {
+      /* fallthrough to copy */
+    }
+    try {
+      await navigator.clipboard.writeText(`${SHARE_TEXT} ${SHARE_URL}`);
+      setToast("Share link copied");
+      setTimeout(() => setToast(null), 2200);
+    } catch {
+      setToast("Could not copy");
+      setTimeout(() => setToast(null), 2200);
+    }
+  }
+
+  async function doInstall() {
+    setMenuOpen(false);
+    if (canInstall) {
+      await promptInstall();
+      return;
+    }
+    if (isIOS) {
+      setToast("On iPhone: Share → Add to Home Screen");
+      setTimeout(() => setToast(null), 3200);
+      return;
+    }
+    setToast("App already installed or not supported here");
+    setTimeout(() => setToast(null), 2200);
+  }
+
   return (
     <header className={styles.topbar}>
       <div className={styles.brand}>
@@ -55,14 +96,9 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
       </div>
 
       <div className={styles.topbarRight}>
-        <div className={styles.toolbarGroup} aria-label="App controls">
-          <GlobalCurrencyPicker />
-          <HideAmountsToggle />
-          <ShareButton />
-          <InstallButton />
-        </div>
-
-        {user && <PlanChip />}
+        <GlobalCurrencyPicker />
+        <HideAmountsToggle />
+        {user && <NotificationsBell />}
 
         {user ? (
           <div className={styles.userMenuWrap} ref={menuRef}>
@@ -89,6 +125,19 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
                   <Icon name="target" size={14} />
                   <span>Profile & subscription</span>
                 </Link>
+                <button type="button" className={styles.userMenuItem} onClick={doShare} role="menuitem">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v14" />
+                  </svg>
+                  <span>Share Track-MyMoney</span>
+                </button>
+                <button type="button" className={styles.userMenuItem} onClick={doInstall} role="menuitem">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
+                  </svg>
+                  <span>Download app</span>
+                </button>
+                <div className={styles.userMenuDivider} />
                 <button type="button" className={styles.userMenuItem} onClick={logout} role="menuitem">
                   <Icon name="logout" size={14} />
                   <span>Sign out</span>
@@ -108,6 +157,7 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
         )}
       </div>
       {!user && <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />}
+      {toast && <div className={styles.topbarToast}>{toast}</div>}
     </header>
   );
 }

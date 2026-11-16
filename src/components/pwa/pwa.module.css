@@ -94,8 +94,6 @@
 .hintClose:hover { color: #0f172a; }
 
 @media (max-width: 480px) {
-  .subtle span,
-  .primary span { display: none; }
   .subtle,
   .primary { padding: 7px 9px; }
   .hint { right: -8px; width: 260px; }

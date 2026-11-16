@@ -96,11 +96,61 @@ export default async function LoginPage({
         </div>
       </div>
 
-      {/* Right — form */}
+      {/* Right — form (and mobile-only header/slogans) */}
       <div className={styles.right}>
+        <Link href="/" className={styles.mobileBack}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          <span>Home</span>
+        </Link>
+
+        <div className={styles.mobileHero}>
+          <div className={styles.mobileLogo}>
+            <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
+              <path d="M2 15L6 8L10 11L14 5L18 10" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+          <div className={styles.mobileBrand}>Track<em>-MyMoney</em></div>
+          <div className={styles.mobileThanks}>Thanks for choosing us.</div>
+          <h2 className={styles.mobileHeadline}>
+            Build the <span>money habit</span> that changes everything.
+          </h2>
+          <div className={styles.mobileSlogans}>
+            <div className={styles.mobileSloganRow}>
+              <span className={styles.mobileSloganEmoji}>💡</span>
+              <div>
+                <strong>Awareness beats willpower.</strong>
+                <p>You can&apos;t manage what you can&apos;t see — we show every rupee clearly.</p>
+              </div>
+            </div>
+            <div className={styles.mobileSloganRow}>
+              <span className={styles.mobileSloganEmoji}>🌱</span>
+              <div>
+                <strong>Pay yourself first, always.</strong>
+                <p>Set aside for future-you before anything else — small, automatic, compounding.</p>
+              </div>
+            </div>
+            <div className={styles.mobileSloganRow}>
+              <span className={styles.mobileSloganEmoji}>🧭</span>
+              <div>
+                <strong>A budget is a plan for freedom.</strong>
+                <p>Needs, wants, savings — the 60/20/20 split keeps your money honest.</p>
+              </div>
+            </div>
+            <div className={styles.mobileSloganRow}>
+              <span className={styles.mobileSloganEmoji}>🛡️</span>
+              <div>
+                <strong>Insure the life you&apos;ve built.</strong>
+                <p>Emergency fund, term cover, health — the three walls that stop one bad month from undoing a decade.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className={styles.card}>
           <div className={styles.cardHead}>
-            <h1 className={styles.title}>Sign in to your account</h1>
+            <h1 className={styles.title}>Login to your account</h1>
             <p className={styles.subtitle}>
               Enter your email and we&apos;ll send a 6-digit verification code — no password required.
             </p>
@@ -112,6 +162,10 @@ export default async function LoginPage({
             </svg>
             Secured by one-time verification code
           </p>
+        </div>
+
+        <div className={styles.mobileClose}>
+          Track-MyMoney · Your data stays yours.
         </div>
       </div>
     </div>

@@ -128,5 +128,25 @@ export async function ensureSchema(): Promise<void> {
   await q`ALTER TABLE users ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT`;
   await q`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_stripe_customer ON users(stripe_customer_id) WHERE stripe_customer_id IS NOT NULL`;
 
+  // Admin-pushed notifications. One row per user per push. `kind` lets us
+  // style suggestion/promotion/system differently. `dismissed_at` is set when
+  // the user X's the banner; `read_at` when they click the CTA.
+  await q`
+    CREATE TABLE IF NOT EXISTS notifications (
+      id BIGSERIAL PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL DEFAULT 'suggestion',
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      cta_label TEXT,
+      cta_url TEXT,
+      created_by INT REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      read_at TIMESTAMPTZ,
+      dismissed_at TIMESTAMPTZ
+    )
+  `;
+  await q`CREATE INDEX IF NOT EXISTS idx_notifications_user_active ON notifications(user_id) WHERE dismissed_at IS NULL`;
+
   ensured = true;
 }

@@ -137,8 +137,6 @@
 }
 
 @media (max-width: 480px) {
-  .subtle span,
-  .ghost span { display: none; }
   .subtle,
   .ghost { padding: 7px 9px; }
   .popover { right: -8px; width: 260px; }

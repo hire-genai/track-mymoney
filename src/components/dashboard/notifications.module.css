@@ -1,0 +1,134 @@
+.bellWrap {
+  position: relative;
+  display: inline-block;
+}
+
+.bellBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: transparent;
+  border: none;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: color 160ms var(--ease-out), background 160ms var(--ease-out);
+  padding: 0;
+}
+.bellBtn:hover {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.bellBtn svg { width: 16px; height: 16px; }
+
+.bellDot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--bad), #ef4444);
+  color: #fff;
+  font-size: 0.58rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-shadow: 0 2px 4px rgba(239,68,68,0.5);
+  border: 1.5px solid var(--bg-elev);
+}
+
+.bellPop {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  background: var(--bg-elev);
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  z-index: 60;
+  overflow: hidden;
+}
+.bellHead {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg-subtle);
+}
+.bellHeadTitle { font-weight: 700; font-size: 0.92rem; }
+.bellHeadSub { font-size: 0.72rem; color: var(--fg-muted); margin-top: 2px; }
+
+.bellList {
+  max-height: 440px;
+  overflow-y: auto;
+}
+.bellEmpty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--fg-soft);
+  font-size: 0.85rem;
+}
+.bellItem {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.bellItem:last-child { border-bottom: none; }
+.bellItemUnread { background: color-mix(in srgb, var(--brand-soft) 60%, transparent); }
+.bellItemHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.kindPill {
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--border-soft);
+  color: var(--fg-muted);
+}
+.kind_suggestion { background: var(--brand-soft); color: var(--brand-dark); }
+.kind_promotion { background: var(--accent-soft); color: var(--accent-dark); }
+.kind_system { background: var(--warn-soft); color: var(--warn); }
+
+.bellItemTime { font-size: 0.7rem; color: var(--fg-soft); }
+.bellItemTitle { font-weight: 700; font-size: 0.88rem; margin-bottom: 2px; }
+.bellItemText { font-size: 0.8rem; color: var(--fg-muted); line-height: 1.45; }
+.bellItemActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.bellCta {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #fff;
+  border: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms;
+}
+.bellCta:hover { background: var(--brand-dark); }
+.bellDismiss {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg-muted);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.bellDismiss:hover { background: var(--bg-subtle); color: var(--fg); }
