@@ -100,5 +100,6 @@ export async function POST(request: Request) {
   }
 
   await createSession(user);
-  return NextResponse.json({ ok: true, user });
+  const { isAdmin } = await import("@/lib/admin");
+  return NextResponse.json({ ok: true, user, isAdmin: isAdmin(user) });
 }

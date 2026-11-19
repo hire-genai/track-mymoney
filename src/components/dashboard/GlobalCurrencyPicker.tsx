@@ -19,9 +19,15 @@ const SYMBOLS: Record<Currency, string> = {
 
 export default function GlobalCurrencyPicker() {
   const { currentMonth } = useFinance();
-  const { getCurrencyForMonth, setCurrencyForMonth, applyToAllMonths } = useCurrency();
+  const { getCurrencyForMonth, applyToAllMonths } = useCurrency();
   const cur = getCurrencyForMonth(currentMonth);
   const [open, setOpen] = useState(false);
+  // CurrencyContext reads from localStorage on the client, so the SSR snapshot
+  // uses the default (INR) while the first client render uses whatever the user
+  // last picked — that mismatch trips React hydration. Suppress the dynamic
+  // symbol until after mount so SSR and first client paint match.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,7 +45,6 @@ export default function GlobalCurrencyPicker() {
   }, [open]);
 
   function select(code: Currency) {
-    setCurrencyForMonth(currentMonth, code);
     applyToAllMonths(code);
     setOpen(false);
   }
@@ -52,9 +57,12 @@ export default function GlobalCurrencyPicker() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        title={`Currency: ${cur} — click to change`}
+        title={mounted ? `Currency: ${cur} — click to change` : "Currency picker"}
+        suppressHydrationWarning
       >
-        <span className={styles.curPickSym}>{SYMBOLS[cur]}</span>
+        <span className={styles.curPickSym} suppressHydrationWarning>
+          {mounted ? SYMBOLS[cur] : ""}
+        </span>
       </button>
       {open && (
         <div className={styles.curPickPop} role="menu">

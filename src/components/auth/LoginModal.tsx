@@ -183,13 +183,13 @@ export default function LoginModal({ open, onClose }: Props) {
         // name only sent for new users; server ignores it for existing users
         body: JSON.stringify({ email, code, name: name.trim() || undefined }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; isAdmin?: boolean };
       if (!res.ok) {
         setError(data.error || "Verification failed.");
         return;
       }
       onClose();
-      router.replace("/dashboard");
+      router.replace(data.isAdmin ? "/admin" : "/dashboard");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");

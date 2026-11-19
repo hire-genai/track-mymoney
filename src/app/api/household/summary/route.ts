@@ -31,9 +31,20 @@ export async function GET(request: Request) {
   const monthsFilter = monthsParam ? new Set(monthsParam.split(",").map((s) => s.trim())) : null;
 
   const partnerData = await loadUserData(me.partner_user_id);
-  // Partner's own data lives under "A" in their TxnStore (person is a legacy
-  // column — each user owns their rows regardless of the letter).
-  const allTxns = { ...partnerData.txns.A, ...partnerData.txns.B };
+  // Partner owns rows in both A and B (legacy person column). Both sub-stores
+  // pre-populate every month key with [], so object spread would let B's empty
+  // arrays overwrite A's filled arrays. Concatenate per month instead.
+  const allTxns: Record<string, typeof partnerData.txns.A[string]> = {};
+  const monthKeys = new Set([
+    ...Object.keys(partnerData.txns.A),
+    ...Object.keys(partnerData.txns.B),
+  ]);
+  for (const m of monthKeys) {
+    allTxns[m] = [
+      ...(partnerData.txns.A[m] ?? []),
+      ...(partnerData.txns.B[m] ?? []),
+    ];
+  }
 
   const months = Array.from(
     new Set(Object.keys(allTxns).filter((m) => (allTxns[m] ?? []).length > 0))

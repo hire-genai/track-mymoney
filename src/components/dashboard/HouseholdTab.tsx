@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useHideAmounts } from "@/context/HideAmountsContext";
 import { useFinance } from "@/context/FinanceContext";
@@ -10,7 +10,10 @@ import styles from "./insights.module.css";
 
 interface InviteInfo {
   partner: { id: number; name: string; email: string } | null;
-  pendingInvite: { id: number; email: string; createdAt: string; expiresAt: string } | null;
+  pendingInvite: { id: number; email: string; createdAt: string; expiresAt: string; acceptUrl?: string | null } | null;
+  role?: "initiator" | "partner" | "solo";
+  canInvite?: boolean;
+  incomingPending?: { from: { name: string; email: string }; token: string; expiresAt: string } | null;
   history: Array<{ id: number; email: string; status: string; createdAt: string; expiresAt: string }>;
 }
 
@@ -135,7 +138,33 @@ export default function HouseholdTab() {
         </p>
       </div>
 
-      {!partnered && (
+      {!partnered && invite?.canInvite === false && (
+        <section className={styles.planBlock}>
+          <header className={styles.planBlockHead}>
+            <div>
+              <h3 className={styles.planBlockTitle}>You&apos;re the partner side of a household</h3>
+              <p className={styles.planBlockSub}>
+                {invite.incomingPending ? (
+                  <>
+                    <b>{invite.incomingPending.from.name}</b> ({invite.incomingPending.from.email}) invited you.
+                    Open the invite email and click the accept link to join their household.
+                    Only the inviter can start a household, so you can&apos;t send a separate invite.
+                  </>
+                ) : (
+                  <>Only the household initiator (the user who sent the invite) can add a partner. You cannot start a new household from this account.</>
+                )}
+              </p>
+            </div>
+          </header>
+          {invite.incomingPending && (
+            <div style={{ marginTop: 10, padding: 12, border: "1px dashed var(--border-soft)", borderRadius: 10, fontSize: 13 }}>
+              Pending invite expires {new Date(invite.incomingPending.expiresAt).toLocaleDateString()}.
+            </div>
+          )}
+        </section>
+      )}
+
+      {!partnered && invite?.canInvite !== false && (
         <section className={styles.planBlock}>
           <header className={styles.planBlockHead}>
             <div>
@@ -164,14 +193,29 @@ export default function HouseholdTab() {
           {error && <div style={{ color: "#b91c1c", fontSize: 13, marginTop: 10 }}>⚠ {error}</div>}
 
           {invite?.pendingInvite && (
-            <div style={{ marginTop: 12, padding: 12, border: "1px dashed var(--border-soft)", borderRadius: 10, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 13 }}>
-                Invite pending for <b>{invite.pendingInvite.email}</b> · expires {new Date(invite.pendingInvite.expiresAt).toLocaleDateString()}
-              </span>
-              <button type="button" onClick={() => revokeInvite(invite.pendingInvite!.id)} disabled={busy}
-                style={{ marginLeft: "auto", padding: "4px 12px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, background: "var(--bg-elev)", cursor: "pointer" }}>
-                Revoke
-              </button>
+            <div style={{ marginTop: 12, padding: 12, border: "1px dashed var(--border-soft)", borderRadius: 10, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <span style={{ fontSize: 13 }}>
+                  Invite pending for <b>{invite.pendingInvite.email}</b> · expires {new Date(invite.pendingInvite.expiresAt).toLocaleDateString()}
+                </span>
+                <button type="button" onClick={() => revokeInvite(invite.pendingInvite!.id)} disabled={busy}
+                  style={{ marginLeft: "auto", padding: "4px 12px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, background: "var(--bg-elev)", cursor: "pointer" }}>
+                  Revoke
+                </button>
+              </div>
+              {invite.pendingInvite.acceptUrl && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+                  <span style={{ color: "var(--fg-muted)" }}>Email not delivered? Share this accept link with your partner:</span>
+                  <input readOnly value={invite.pendingInvite.acceptUrl}
+                    onFocus={(e) => e.currentTarget.select()}
+                    style={{ flex: "1 1 260px", minWidth: 0, padding: "6px 10px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, background: "var(--bg-subtle)" }} />
+                  <button type="button"
+                    onClick={() => { void navigator.clipboard?.writeText(invite.pendingInvite!.acceptUrl!); setNotice("Link copied"); }}
+                    style={{ padding: "6px 12px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, background: "var(--bg-elev)", cursor: "pointer" }}>
+                    Copy
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -205,58 +249,372 @@ function HouseholdCompare({ partnerName, partner, myMulti, fmt }: {
   myMulti: ReturnType<typeof buildMultiMonthInsights>;
   fmt: (v: number) => string;
 }) {
-  // Union of months on either side so empty columns show as zero rather than disappear.
-  const months = Array.from(new Set([
-    ...myMulti.months,
-    ...partner.months,
-  ])).sort((a, b) => new Date(`1 ${a}`).getTime() - new Date(`1 ${b}`).getTime()).slice(-6);
+  const months = useMemo(
+    () => Array.from(new Set([...myMulti.months, ...partner.months]))
+      .sort((a, b) => new Date(`1 ${a}`).getTime() - new Date(`1 ${b}`).getTime()),
+    [myMulti.months, partner.months],
+  );
 
-  const rowsMe = new Map(myMulti.perMonth.map((p) => [p.month, p]));
-  const rowsPt = new Map(partner.perMonth.map((p) => [p.month, p]));
+  const rowsMe = useMemo(() => new Map(myMulti.perMonth.map((p) => [p.month, p])), [myMulti.perMonth]);
+  const rowsPt = useMemo(() => new Map(partner.perMonth.map((p) => [p.month, p])), [partner.perMonth]);
 
-  const peak = Math.max(1, ...months.flatMap((m) => {
-    const me = rowsMe.get(m); const pt = rowsPt.get(m);
-    return [
-      me?.income ?? 0, me?.buckets.savings.actual ?? 0, me?.buckets.needs.actual ?? 0, me?.buckets.wants.actual ?? 0,
-      pt?.income ?? 0, pt?.buckets.savings.actual ?? 0, pt?.buckets.needs.actual ?? 0, pt?.buckets.wants.actual ?? 0,
-    ];
+  const [focus, setFocus] = useState<string>(months[months.length - 1] ?? "");
+  useEffect(() => {
+    if (!months.includes(focus) && months.length > 0) setFocus(months[months.length - 1]);
+  }, [months, focus]);
+
+  const idx = months.indexOf(focus);
+  const canPrev = idx > 0;
+  const canNext = idx >= 0 && idx < months.length - 1;
+  const go = (step: number) => {
+    const next = months[idx + step];
+    if (next) setFocus(next);
+  };
+
+  if (months.length === 0) {
+    return (
+      <section className={styles.trendCard}>
+        <div className={styles.trendHead}>
+          <div>
+            <h3 className={styles.trendTitle}>You vs {partnerName}</h3>
+            <p className={styles.trendSub}>No months to compare yet — upload a statement on either side to see this view.</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const me = rowsMe.get(focus);
+  const pt = rowsPt.get(focus);
+
+  const trendPeak = Math.max(1, ...months.flatMap((m) => {
+    const a = rowsMe.get(m); const b = rowsPt.get(m);
+    return [a?.income ?? 0, b?.income ?? 0];
   }));
 
   return (
-    <section className={styles.trendCard}>
-      <div className={styles.trendHead}>
-        <div>
-          <h3 className={styles.trendTitle}>You vs {partnerName} — last {months.length} months</h3>
-          <p className={styles.trendSub}>Four bars per month per side — Income, Savings, Needs, Wants. Hover a bar for the amount.</p>
+    <section className={styles.hhCompare}>
+      <div className={styles.hhNav}>
+        <div className={styles.hhNavHead}>
+          <h3 className={styles.hhNavTitle}>You vs {partnerName}</h3>
+          <span className={styles.hhNavSub}>Deep-dive comparison · {months.length} month{months.length === 1 ? "" : "s"} available</span>
         </div>
-        <div className={styles.trendLegend}>
-          <span><span className={`${styles.trendSwatch} ${styles.swatchIncome}`} />Income</span>
-          <span><span className={`${styles.trendSwatch} ${styles.swatchSavings}`} />Savings</span>
-          <span><span className={`${styles.trendSwatch} ${styles.swatchNeeds}`} />Needs</span>
-          <span><span className={`${styles.trendSwatch} ${styles.swatchWants}`} />Wants</span>
+        <div className={styles.hhNavCtrls}>
+          <button type="button" className={styles.hhNavBtn} onClick={() => go(-1)} disabled={!canPrev} aria-label="Previous month">‹</button>
+          <MonthPicker months={months} value={focus} onChange={setFocus} />
+          <button type="button" className={styles.hhNavBtn} onClick={() => go(1)} disabled={!canNext} aria-label="Next month">›</button>
         </div>
       </div>
 
-      <div className={styles.householdCompareGrid}>
-        {months.map((m) => {
-          const me = rowsMe.get(m);
-          const pt = rowsPt.get(m);
-          return (
-            <div key={m} className={styles.householdMonthCard}>
-              <div className={styles.householdMonthTitle}>{m}</div>
-              <div className={styles.householdSides}>
-                <SideBars label="You" income={me?.income ?? 0} savings={me?.buckets.savings.actual ?? 0}
-                  needs={me?.buckets.needs.actual ?? 0} wants={me?.buckets.wants.actual ?? 0} peak={peak} fmt={fmt} />
-                <SideBars label={partnerName} income={pt?.income ?? 0} savings={pt?.buckets.savings.actual ?? 0}
-                  needs={pt?.buckets.needs.actual ?? 0} wants={pt?.buckets.wants.actual ?? 0} peak={peak} fmt={fmt} />
-              </div>
-              <TopSubsRow me={me} pt={pt} partnerName={partnerName} fmt={fmt} />
-            </div>
-          );
-        })}
+      <div className={styles.hhMetrics}>
+        <MetricTile tone="income"  label="Income"  mine={me?.income ?? 0}                  theirs={pt?.income ?? 0}                  partnerName={partnerName} fmt={fmt} />
+        <MetricTile tone="savings" label="Savings" mine={me?.buckets.savings.actual ?? 0}  theirs={pt?.buckets.savings.actual ?? 0}  partnerName={partnerName} fmt={fmt} higherIsBetter />
+        <MetricTile tone="needs"   label="Needs"   mine={me?.buckets.needs.actual ?? 0}    theirs={pt?.buckets.needs.actual ?? 0}    partnerName={partnerName} fmt={fmt} />
+        <MetricTile tone="wants"   label="Wants"   mine={me?.buckets.wants.actual ?? 0}    theirs={pt?.buckets.wants.actual ?? 0}    partnerName={partnerName} fmt={fmt} lowerIsBetter />
       </div>
+
+      <div className={styles.hhRatesRow}>
+        <RateChip who="You" rate={safeRate(me?.buckets.savings.actual ?? 0, me?.income ?? 0)} tone="savings" />
+        <RateChip who={partnerName} rate={safeRate(pt?.buckets.savings.actual ?? 0, pt?.income ?? 0)} tone="savings" />
+        <HouseholdChip
+          mine={me}
+          theirs={pt}
+          fmt={fmt}
+        />
+      </div>
+
+      <div className={styles.hhStripWrap}>
+        <div className={styles.hhStripHead}>
+          <span className={styles.hhStripTitle}>Income trend — tap a month</span>
+          <span className={styles.hhStripLegend}>
+            <span><i className={`${styles.hhStripSwatch} ${styles.hhStripMine}`} />You</span>
+            <span><i className={`${styles.hhStripSwatch} ${styles.hhStripTheirs}`} />{partnerName}</span>
+          </span>
+        </div>
+        <div className={styles.hhStrip}>
+          {months.map((m) => {
+            const a = rowsMe.get(m)?.income ?? 0;
+            const b = rowsPt.get(m)?.income ?? 0;
+            const ha = Math.max(2, (a / trendPeak) * 100);
+            const hb = Math.max(2, (b / trendPeak) * 100);
+            const active = m === focus;
+            return (
+              <button
+                type="button"
+                key={m}
+                className={`${styles.hhStripCol} ${active ? styles.hhStripColActive : ""}`}
+                onClick={() => setFocus(m)}
+                title={`${m} · You ${fmt(a)} · ${partnerName} ${fmt(b)}`}
+              >
+                <div className={styles.hhStripBars}>
+                  <div className={`${styles.hhStripBar} ${styles.hhStripMine}`} style={{ height: `${ha}%` }} />
+                  <div className={`${styles.hhStripBar} ${styles.hhStripTheirs}`} style={{ height: `${hb}%` }} />
+                </div>
+                <div className={styles.hhStripLabel}>{shortMonth(m)}</div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <BucketTrends
+        months={months}
+        focus={focus}
+        rowsMe={rowsMe}
+        rowsPt={rowsPt}
+        partnerName={partnerName}
+        fmt={fmt}
+        onSelect={setFocus}
+      />
     </section>
   );
+}
+
+type MonthRow = {
+  month: string;
+  income: number;
+  buckets: {
+    savings: { actual: number };
+    needs: { actual: number };
+    wants: { actual: number };
+  };
+};
+
+function BucketTrends({ months, focus, rowsMe, rowsPt, partnerName, fmt, onSelect }: {
+  months: string[];
+  focus: string;
+  rowsMe: Map<string, MonthRow>;
+  rowsPt: Map<string, MonthRow>;
+  partnerName: string;
+  fmt: (v: number) => string;
+  onSelect: (m: string) => void;
+}) {
+  const buckets: Array<{ key: "savings" | "needs" | "wants"; label: string; tone: string; hint: string }> = [
+    { key: "savings", label: "Savings", tone: "savings", hint: "Higher is better" },
+    { key: "needs",   label: "Needs",   tone: "needs",   hint: "Essentials spend" },
+    { key: "wants",   label: "Wants",   tone: "wants",   hint: "Lower is better" },
+  ];
+
+  return (
+    <div className={styles.hhBuckets}>
+      {buckets.map((b) => {
+        const peak = Math.max(1, ...months.map((m) => Math.max(
+          rowsMe.get(m)?.buckets[b.key].actual ?? 0,
+          rowsPt.get(m)?.buckets[b.key].actual ?? 0,
+        )));
+
+        const focusIdx = months.indexOf(focus);
+        const prev = focusIdx > 0 ? months[focusIdx - 1] : null;
+        const meNow = rowsMe.get(focus)?.buckets[b.key].actual ?? 0;
+        const ptNow = rowsPt.get(focus)?.buckets[b.key].actual ?? 0;
+        const mePrev = prev ? (rowsMe.get(prev)?.buckets[b.key].actual ?? 0) : 0;
+        const ptPrev = prev ? (rowsPt.get(prev)?.buckets[b.key].actual ?? 0) : 0;
+        const meDelta = prev ? meNow - mePrev : 0;
+        const ptDelta = prev ? ptNow - ptPrev : 0;
+
+        const gap = meNow - ptNow;
+
+        return (
+          <div key={b.key} className={`${styles.hhBucket} ${styles[`hhBucket_${b.tone}`]}`}>
+            <div className={styles.hhBucketHead}>
+              <div>
+                <h4 className={styles.hhBucketTitle}>{b.label}</h4>
+                <span className={styles.hhBucketHint}>{b.hint}</span>
+              </div>
+              <div className={styles.hhBucketGap}>
+                <span className={styles.hhBucketGapLbl}>Focus gap</span>
+                <span className={styles.hhBucketGapVal}>
+                  {gap === 0 ? "— same" : `${gap > 0 ? "You +" : `${partnerName} +`}${fmt(Math.abs(gap))}`}
+                </span>
+              </div>
+            </div>
+
+            <div className={styles.hhBucketChart} style={{ ["--hh-cols" as string]: months.length } as React.CSSProperties}>
+              {months.map((m) => {
+                const a = rowsMe.get(m)?.buckets[b.key].actual ?? 0;
+                const bb = rowsPt.get(m)?.buckets[b.key].actual ?? 0;
+                const ha = Math.max(2, (a / peak) * 100);
+                const hb = Math.max(2, (bb / peak) * 100);
+                const active = m === focus;
+                return (
+                  <button
+                    type="button"
+                    key={m}
+                    className={`${styles.hhBucketCol} ${active ? styles.hhBucketColActive : ""}`}
+                    onClick={() => onSelect(m)}
+                    title={`${m} · You ${fmt(a)} · ${partnerName} ${fmt(bb)}`}
+                  >
+                    <div className={styles.hhBucketBars}>
+                      <div className={`${styles.hhBucketBar} ${styles.hhBucketBarMine}`}   style={{ height: `${ha}%` }} />
+                      <div className={`${styles.hhBucketBar} ${styles.hhBucketBarTheirs}`} style={{ height: `${hb}%` }} />
+                    </div>
+                    <div className={styles.hhBucketLabel}>{shortMonth(m)}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className={styles.hhBucketFoot}>
+              <SideFoot who="You"        value={meNow} delta={meDelta} hasPrev={!!prev} tone="mine"   fmt={fmt} goodWhen={b.key === "savings" ? "up" : b.key === "wants" ? "down" : "flat"} />
+              <SideFoot who={partnerName} value={ptNow} delta={ptDelta} hasPrev={!!prev} tone="theirs" fmt={fmt} goodWhen={b.key === "savings" ? "up" : b.key === "wants" ? "down" : "flat"} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function SideFoot({ who, value, delta, hasPrev, tone, fmt, goodWhen }: {
+  who: string; value: number; delta: number; hasPrev: boolean;
+  tone: "mine" | "theirs";
+  fmt: (v: number) => string;
+  goodWhen: "up" | "down" | "flat";
+}) {
+  const sign = delta === 0 ? "equal" : delta > 0 ? "up" : "down";
+  const good = hasPrev && goodWhen !== "flat" && ((goodWhen === "up" && sign === "up") || (goodWhen === "down" && sign === "down"));
+  const bad  = hasPrev && goodWhen !== "flat" && ((goodWhen === "up" && sign === "down") || (goodWhen === "down" && sign === "up"));
+  const deltaClass = !hasPrev
+    ? styles.hhDeltaFlat
+    : good ? styles.hhDeltaGood
+    : bad  ? styles.hhDeltaBad
+    : styles.hhDeltaNeutral;
+  const arrow = sign === "equal" ? "·" : sign === "up" ? "▲" : "▼";
+
+  return (
+    <div className={styles.hhBucketFootRow}>
+      <span className={`${styles.hhBucketFootDot} ${tone === "mine" ? styles.hhStripMine : styles.hhStripTheirs}`} />
+      <span className={styles.hhBucketFootWho}>{who}</span>
+      <span className={styles.hhBucketFootVal}>{fmt(value)}</span>
+      <span className={`${styles.hhBucketFootDelta} ${deltaClass}`}>
+        {hasPrev ? `${arrow} ${fmt(Math.abs(delta))}` : "— new"}
+      </span>
+    </div>
+  );
+}
+
+function MonthPicker({ months, value, onChange }: {
+  months: string[]; value: string; onChange: (m: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    function onDoc(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [open]);
+  const reversed = [...months].reverse();
+  return (
+    <div className={styles.hhPicker} ref={ref}>
+      <button type="button" className={styles.hhPickerBtn} onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}>
+        <span>{value || "Select month"}</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      </button>
+      {open && (
+        <ul className={styles.hhPickerMenu} role="listbox">
+          {reversed.map((m) => (
+            <li key={m}>
+              <button
+                type="button"
+                className={`${styles.hhPickerItem} ${m === value ? styles.hhPickerItemActive : ""}`}
+                onClick={() => { onChange(m); setOpen(false); }}
+                role="option"
+                aria-selected={m === value}
+              >
+                {m}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function MetricTile({ tone, label, mine, theirs, partnerName, fmt, higherIsBetter, lowerIsBetter }: {
+  tone: "income" | "savings" | "needs" | "wants";
+  label: string; mine: number; theirs: number; partnerName: string;
+  fmt: (v: number) => string;
+  higherIsBetter?: boolean; lowerIsBetter?: boolean;
+}) {
+  const diff = mine - theirs;
+  const max = Math.max(1, mine, theirs);
+  const myPct = (mine / max) * 100;
+  const thPct = (theirs / max) * 100;
+  const sign = diff === 0 ? "equal" : diff > 0 ? "up" : "down";
+  const youBetter = (higherIsBetter && diff > 0) || (lowerIsBetter && diff < 0);
+  const youWorse  = (higherIsBetter && diff < 0) || (lowerIsBetter && diff > 0);
+  const deltaClass = sign === "equal"
+    ? styles.hhDeltaFlat
+    : youBetter ? styles.hhDeltaGood
+    : youWorse  ? styles.hhDeltaBad
+    : styles.hhDeltaNeutral;
+
+  return (
+    <div className={`${styles.hhTile} ${styles[`hhTile_${tone}`]}`}>
+      <div className={styles.hhTileHead}>
+        <span className={styles.hhTileLabel}>{label}</span>
+        <span className={`${styles.hhTileDelta} ${deltaClass}`}>
+          {sign === "equal" ? "— same" : `${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))}`}
+        </span>
+      </div>
+      <div className={styles.hhTileRow}>
+        <span className={styles.hhTileWho}>You</span>
+        <span className={styles.hhTileVal}>{fmt(mine)}</span>
+      </div>
+      <div className={styles.hhTileBarTrack}><div className={`${styles.hhTileBar} ${styles.hhTileBarMine}`} style={{ width: `${myPct}%` }} /></div>
+      <div className={styles.hhTileRow}>
+        <span className={styles.hhTileWho}>{partnerName}</span>
+        <span className={styles.hhTileVal}>{fmt(theirs)}</span>
+      </div>
+      <div className={styles.hhTileBarTrack}><div className={`${styles.hhTileBar} ${styles.hhTileBarTheirs}`} style={{ width: `${thPct}%` }} /></div>
+    </div>
+  );
+}
+
+function RateChip({ who, rate, tone }: { who: string; rate: number; tone: "savings" }) {
+  const pct = Math.round(rate * 100);
+  const good = pct >= 20;
+  const warn = pct >= 10 && pct < 20;
+  const cls = good ? styles.hhRateGood : warn ? styles.hhRateWarn : styles.hhRateBad;
+  return (
+    <div className={`${styles.hhRate} ${cls}`}>
+      <span className={styles.hhRateWho}>{who}</span>
+      <span className={styles.hhRateVal}>{pct}%</span>
+      <span className={styles.hhRateLbl}>savings rate</span>
+    </div>
+  );
+}
+
+function HouseholdChip({ mine, theirs, fmt }: {
+  mine?: { income: number; buckets: { savings: { actual: number } } };
+  theirs?: { income: number; buckets: { savings: { actual: number } } };
+  fmt: (v: number) => string;
+}) {
+  const income = (mine?.income ?? 0) + (theirs?.income ?? 0);
+  const savings = (mine?.buckets.savings.actual ?? 0) + (theirs?.buckets.savings.actual ?? 0);
+  const rate = Math.round(safeRate(savings, income) * 100);
+  return (
+    <div className={`${styles.hhRate} ${styles.hhRateCombined}`}>
+      <span className={styles.hhRateWho}>Household</span>
+      <span className={styles.hhRateVal}>{fmt(income)}</span>
+      <span className={styles.hhRateLbl}>joint income · {rate}% saved</span>
+    </div>
+  );
+}
+
+function safeRate(savings: number, income: number): number {
+  if (!income || income <= 0) return 0;
+  return Math.max(0, Math.min(1, savings / income));
+}
+
+function shortMonth(m: string): string {
+  // "October 2025" -> "Oct"; "October" -> "Oct"
+  const first = m.split(" ")[0] ?? m;
+  return first.slice(0, 3);
 }
 
 function SideBars({ label, income, savings, needs, wants, peak, fmt }: {
@@ -293,54 +651,3 @@ function SideBars({ label, income, savings, needs, wants, peak, fmt }: {
   );
 }
 
-function TopSubsRow({ me, pt, partnerName, fmt }: {
-  me?: { buckets: { savings: { topSubs?: Array<{ sub: string; amount: number }>; topCuts?: Array<{ sub: string; amount: number }> }; needs: { topSubs?: Array<{ sub: string; amount: number }>; topCuts?: Array<{ sub: string; amount: number }> }; wants: { topSubs?: Array<{ sub: string; amount: number }>; topCuts?: Array<{ sub: string; amount: number }> } } };
-  pt?: { buckets: { savings: { topSubs: Array<{ sub: string; amount: number }> }; needs: { topSubs: Array<{ sub: string; amount: number }> }; wants: { topSubs: Array<{ sub: string; amount: number }> } } };
-  partnerName: string;
-  fmt: (v: number) => string;
-}) {
-  const buckets: Array<{ key: "savings" | "needs" | "wants"; label: string }> = [
-    { key: "savings", label: "Top Savings" },
-    { key: "needs", label: "Top Needs" },
-    { key: "wants", label: "Top Wants" },
-  ];
-  return (
-    <div className={styles.householdTopSubs}>
-      {buckets.map((b) => {
-        // Prefer topCuts (full) on my side, fall back to topSubs (partner shape).
-        const myList = (me?.buckets[b.key] as { topCuts?: Array<{ sub: string; amount: number }>; topSubs?: Array<{ sub: string; amount: number }> })?.topCuts
-          ?? (me?.buckets[b.key] as { topSubs?: Array<{ sub: string; amount: number }> })?.topSubs
-          ?? [];
-        const ptList = pt?.buckets[b.key]?.topSubs ?? [];
-        if (myList.length === 0 && ptList.length === 0) return null;
-        return (
-          <div key={b.key} className={styles.householdTopSubsBlock}>
-            <div className={styles.householdTopSubsLabel}>{b.label}</div>
-            <div className={styles.householdTopSubsCols}>
-              <div>
-                <div className={styles.householdTopSubsWho}>You</div>
-                {myList.slice(0, 3).map((s) => (
-                  <div key={s.sub} className={styles.householdTopSubsRow}>
-                    <span title={s.sub}>{s.sub}</span>
-                    <span>{fmt(s.amount)}</span>
-                  </div>
-                ))}
-                {myList.length === 0 && <div className={styles.householdTopSubsEmpty}>—</div>}
-              </div>
-              <div>
-                <div className={styles.householdTopSubsWho}>{partnerName}</div>
-                {ptList.slice(0, 3).map((s) => (
-                  <div key={s.sub} className={styles.householdTopSubsRow}>
-                    <span title={s.sub}>{s.sub}</span>
-                    <span>{fmt(s.amount)}</span>
-                  </div>
-                ))}
-                {ptList.length === 0 && <div className={styles.householdTopSubsEmpty}>—</div>}
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}

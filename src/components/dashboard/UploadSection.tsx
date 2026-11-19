@@ -29,7 +29,22 @@ export default function UploadSection() {
   const [parseError, setParseError] = useState<string | null>(null);
   const [unparsedRows, setUnparsedRows] = useState<Array<{ isoDate: string; rawText: string; reason: string }>>([]);
   const [unparsedOpen, setUnparsedOpen] = useState(false);
+  const [quota, setQuota] = useState<{ used: number; limit: number | null; remaining: number | null; plan: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const loadQuota = useCallback(async () => {
+    if (!authenticated) return;
+    try {
+      const res = await fetch("/api/billing/plan", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { plan: string; uploads: { used: number; limit: number | null; remaining: number | null } };
+      setQuota({ plan: data.plan, used: data.uploads.used, limit: data.uploads.limit, remaining: data.uploads.remaining });
+    } catch { /* ignore */ }
+  }, [authenticated]);
+
+  useEffect(() => { void loadQuota(); }, [loadQuota, importsCount]);
+
+  const quotaExhausted = quota?.remaining != null && quota.remaining <= 0;
 
   const runParseAndCommit = useCallback(
     async (picked: File) => {
@@ -161,6 +176,10 @@ export default function UploadSection() {
   const openPicker = useCallback(
     (id: PersonId) => {
       if (authenticated) {
+        if (quotaExhausted) {
+          showQuotaWarning();
+          return;
+        }
         setActivePerson(id);
         setImportParam(id);
         setFlash(true);
@@ -170,7 +189,8 @@ export default function UploadSection() {
         simulateUpload(id);
       }
     },
-    [authenticated, setActivePerson, setImportParam, simulateUpload],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [authenticated, setActivePerson, setImportParam, simulateUpload, quotaExhausted, quota?.plan, quota?.used, quota?.limit],
   );
 
   useEffect(() => {
@@ -182,6 +202,15 @@ export default function UploadSection() {
     const picked = e.target.files?.[0] ?? null;
     if (!picked) return;
     if (authenticated) {
+      if (quotaExhausted) {
+        setFile(null);
+        setParseError(
+          `You've reached your ${quota?.plan === "free" ? "Free plan" : "plan"} upload limit (${quota?.used}/${quota?.limit}). Upgrade to upload more statements.`,
+        );
+        setParseStatus(null);
+        if (inputRef.current) inputRef.current.value = "";
+        return;
+      }
       setFile(picked);
       setImportParam(activePerson);
       setParseError(null);
@@ -192,7 +221,19 @@ export default function UploadSection() {
     if (inputRef.current) inputRef.current.value = "";
   }
 
+  function showQuotaWarning() {
+    setFile(null);
+    setParseError(
+      `You've reached your ${quota?.plan === "free" ? "Free plan" : "plan"} upload limit (${quota?.used}/${quota?.limit}). Upgrade to upload more statements.`,
+    );
+    setParseStatus(null);
+  }
+
   function handleClick(e: React.MouseEvent) {
+    if (authenticated && quotaExhausted) {
+      showQuotaWarning();
+      return;
+    }
     if (authenticated && file) {
       const target = e.target as HTMLElement;
       if (target.closest(`.${styles.importCta}`)) return;
@@ -216,6 +257,10 @@ export default function UploadSection() {
           setOver(false);
           const dropped = e.dataTransfer.files?.[0];
           if (authenticated) {
+            if (quotaExhausted) {
+              showQuotaWarning();
+              return;
+            }
             if (dropped) {
               setFile(dropped);
               setImportParam(activePerson);
@@ -240,8 +285,12 @@ export default function UploadSection() {
             {authenticated
               ? file
                 ? `${(file.size / 1024).toFixed(0)} KB · click to replace`
-                : "PDF, CSV or TXT · select a file to get started"
-              : "PDF or CSV · auto-categorized (demo preview)"}
+                : (process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
+                    ? "PDF, CSV or TXT · select a file to get started"
+                    : "CSV · select a file to get started")
+              : (process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
+                  ? "PDF or CSV · auto-categorized (demo preview)"
+                  : "CSV · auto-categorized (demo preview)")}
           </p>
         </div>
         {authenticated && (
@@ -315,7 +364,9 @@ export default function UploadSection() {
           ref={inputRef}
           type="file"
           hidden
-          accept={authenticated ? ".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" : ".pdf,.csv,.xlsx,.xls"}
+          accept={process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
+            ? (authenticated ? ".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" : ".pdf,.csv,.xlsx,.xls")
+            : ".csv,text/csv"}
           onChange={onFile}
         />
         <style>{`@keyframes tmm-spin { to { transform: rotate(360deg); } }`}</style>

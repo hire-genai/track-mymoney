@@ -12,8 +12,8 @@ interface Rule {
 }
 
 const CREDIT_RULES: Rule[] = [
-  { category: "Net monthly income", keywords: ["int.pd", "interest paid", "salary", "sal cr"] },
-  { category: "Net monthly income", keywords: ["imps", "neft cr", "rtgs"] },
+  { category: "Net income", keywords: ["int.pd", "interest paid", "salary", "sal cr"] },
+  { category: "Net income", keywords: ["imps", "neft cr", "rtgs"] },
 ];
 
 const DEBIT_RULES: Rule[] = [
@@ -82,5 +82,5 @@ export function categorize(particulars: string, type: TxType): string {
       if (text.includes(kw)) return rule.category;
     }
   }
-  return type === "credit" ? "Net monthly income" : "Miscellaneous";
+  return type === "credit" ? "Net income" : "Miscellaneous";
 }

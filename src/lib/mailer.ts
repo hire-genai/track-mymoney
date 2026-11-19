@@ -24,24 +24,47 @@ function getTransport(): Transporter {
 export async function sendOtpEmail(toEmail: string, code: string): Promise<void> {
   const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
   const html = buildEmailHtml(code);
-  await getTransport().sendMail({
+  const info = await getTransport().sendMail({
     from,
     to: toEmail,
+    replyTo: process.env.SMTP_USER,
     subject: `Your Track-MyMoney verification code: ${code}`,
     text: `Your verification code is ${code}. It expires in 10 minutes.`,
     html,
   });
+  console.log(
+    `[mailer] otp to=${toEmail} messageId=${info.messageId} ` +
+    `accepted=${JSON.stringify(info.accepted)} rejected=${JSON.stringify(info.rejected)} ` +
+    `response=${info.response}`,
+  );
+  if (info.rejected && info.rejected.length > 0) {
+    throw new Error(`SMTP rejected recipient(s): ${info.rejected.join(", ")} — ${info.response}`);
+  }
 }
 
 export async function sendPartnerInviteEmail(opts: { toEmail: string; fromName: string; acceptUrl: string }): Promise<void> {
   const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
-  await getTransport().sendMail({
+  const info = await getTransport().sendMail({
     from,
     to: opts.toEmail,
+    // A Reply-To that users will actually see — important when the envelope
+    // "from" is a no-reply address; prevents "fromName" from looking spoofed.
+    replyTo: process.env.SMTP_USER,
     subject: `${opts.fromName} invited you to their Track-MyMoney household`,
     text: `${opts.fromName} invited you to compare monthly budgets on Track-MyMoney. Open this link to accept: ${opts.acceptUrl}  (This link expires in 7 days.)`,
     html: buildInviteHtml(opts.fromName, opts.acceptUrl),
   });
+  // Surface what the SMTP server actually said. If `rejected` is non-empty the
+  // provider refused the recipient; if `accepted` is non-empty the message
+  // entered the queue (but may still land in spam downstream).
+  console.log(
+    `[mailer] invite to=${opts.toEmail} messageId=${info.messageId} ` +
+    `accepted=${JSON.stringify(info.accepted)} rejected=${JSON.stringify(info.rejected)} ` +
+    `response=${info.response}`,
+  );
+  if (info.rejected && info.rejected.length > 0) {
+    throw new Error(`SMTP rejected recipient(s): ${info.rejected.join(", ")} — ${info.response}`);
+  }
 }
 
 function buildInviteHtml(fromName: string, acceptUrl: string): string {

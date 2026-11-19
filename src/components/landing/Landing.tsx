@@ -394,145 +394,163 @@ function WhySection({ symbol }: { symbol: string }) {
 }
 
 function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symbol: string }) {
+  // Values mirror the real in-app screens so new visitors see a faithful preview.
   return (
     <section id="showcase" className={styles.showcase}>
       <div className={styles.showcaseInner}>
         <div className={styles.showcaseHead}>
           <div className={styles.sectionEyebrow}>What you&apos;ll see</div>
-          <h2 className={styles.sectionTitle}>Dashboards that look as<br />honest as they feel.</h2>
+          <h2 className={styles.sectionTitle}>Four tabs. One honest<br />picture of your money.</h2>
           <p className={styles.showcaseLead}>
-            Four surfaces, one coherent story — from today&apos;s spend all the way
-            to the six-month plan that gets you where you want to go.
+            From today&apos;s spend to your six-month plan, from solo goals to a shared
+            household view — every number comes from your own statements.
           </p>
         </div>
 
         <div className={styles.showcaseGrid}>
-          {/* Smart Budget */}
+          {/* ───────── Smart Budget ───────── */}
           <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
-            <div className={styles.scBadge}>Smart Budget</div>
-            <div className={styles.scTitle}>20 / 60 / 20 — made real</div>
-            <div className={styles.scSub}>Every transaction classified into Savings / Needs / Wants with a live chip vs. target.</div>
+            <div className={styles.scHeadRow}>
+              <div className={styles.scBadge}>Smart Budget</div>
+              <div className={styles.scMonthChip}>Oct 2026</div>
+            </div>
+            <div className={styles.scTitle}>Save first. Cover essentials. Enjoy the rest.</div>
+            <div className={styles.scSub}>Every transaction lands in Income, Savings, Needs or Wants — with a live chip vs target.</div>
 
-            <div className={styles.scCats}>
+            <div className={styles.scBudgetCols}>
               {[
-                { name: "Savings", amount: money(820), pct: 21, color: "#10b981", target: "20%", status: "good" },
-                { name: "Needs", amount: money(2420), pct: 62, color: "#4f46e5", target: "60%", status: "good" },
-                { name: "Wants", amount: money(660), pct: 17, color: "#ec4899", target: "20%", status: "good" },
+                { name: "Income",  pct: null,  amount: money(15311), target: null,         status: "received", color: "#475569", chip: "RECEIVED" },
+                { name: "Savings", pct: "20%", amount: money(1000),  target: money(3062),  status: "under",    color: "#059669", chip: `UNDER ${money(2062)}` },
+                { name: "Needs",   pct: "60%", amount: money(10164), target: money(9186),  status: "over",     color: "#0284c7", chip: `OVER ${money(978)}` },
+                { name: "Wants",   pct: "20%", amount: money(4.4),   target: money(3062),  status: "under",    color: "#d97706", chip: `UNDER ${money(3058)}` },
               ].map((c) => (
-                <div key={c.name} className={styles.scCatRow}>
-                  <div className={styles.scCatLeft}>
-                    <div className={styles.scCatDot} style={{ background: c.color }} />
-                    <div>
-                      <div className={styles.scCatName}>{c.name}</div>
-                      <div className={styles.scCatTarget}>Target: {c.target}</div>
+                <div key={c.name} className={styles.scBudgetCol} style={{ ["--sc-accent" as string]: c.color }}>
+                  <div className={styles.scBudgetTop}>
+                    <span className={styles.scBudgetName}>{c.name}</span>
+                    {c.pct && <span className={styles.scBudgetPct}>{c.pct}</span>}
+                  </div>
+                  <div className={styles.scBudgetAmt}>{c.amount}</div>
+                  <div className={styles.scBudgetMeta}>
+                    {c.target ? <>Target <b>{c.target}</b></> : <>2 rows</>}
+                  </div>
+                  <span className={`${styles.scBudgetChip} ${styles[`scChip_${c.status}`]}`}>{c.chip}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ───────── Action Plan ───────── */}
+          <div className={styles.showcaseCard}>
+            <div className={styles.scHeadRow}>
+              <div className={styles.scBadge} style={{ background: "#ecfccb", color: "#365314" }}>Action Plan</div>
+              <div className={styles.scMonthChip}>Nov 2026 → Apr 2027</div>
+            </div>
+            <div className={styles.scTitle}>Plan the next 6 months</div>
+            <div className={styles.scSub}>Slide Needs &amp; Wants — Savings live-updates. Lock it to Monthly View.</div>
+
+            <div className={styles.scPlanBaseline}>
+              <div className={styles.scPlanLbl}>6-month baseline · May → Oct 2026</div>
+              <div className={styles.scPlanBaselineGrid}>
+                <div><span>Avg Income</span><strong>{money(15311)}<em>/mo</em></strong></div>
+                <div><span>Avg Savings</span><strong>{money(1000)}<em>/mo</em></strong><small>7% rate · target 20%</small></div>
+                <div><span>Avg Needs</span><strong>{money(10164)}<em>/mo</em></strong></div>
+                <div><span>Avg Wants</span><strong>{money(4.4)}<em>/mo</em></strong></div>
+              </div>
+            </div>
+
+            <div className={styles.scPlanSliders}>
+              {[
+                { name: "Groceries", was: money(1428), now: money(571), pct: 60, color: "#059669" },
+                { name: "Loan payments", was: money(329.75), now: money(131.9), pct: 60, color: "#059669" },
+                { name: "Eating out", was: money(0.73), now: money(0.29), pct: 60, color: "#059669" },
+              ].map((s) => (
+                <div key={s.name} className={styles.scPlanSlider}>
+                  <div className={styles.scPlanSliderHead}>
+                    <span>{s.name}</span>
+                    <span className={styles.scPlanWas}>{s.was}</span>
+                    <strong style={{ color: s.color }}>{s.now}</strong>
+                  </div>
+                  <div className={styles.scPlanTrack}>
+                    <div className={styles.scPlanFill} style={{ width: `${s.pct}%`, background: s.color }} />
+                    <div className={styles.scPlanThumb} style={{ left: `${s.pct}%`, background: s.color }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ───────── Goals ───────── */}
+          <div className={styles.showcaseCard}>
+            <div className={styles.scHeadRow}>
+              <div className={styles.scBadge} style={{ background: "#dbeafe", color: "#1e40af" }}>Goals</div>
+              <div className={styles.scMonthChip}>Target Apr 2027</div>
+            </div>
+            <div className={styles.scTitle}>Your savings goals</div>
+            <div className={styles.scSub}>Each goal auto-tracks against your Savings bucket, nudges every month.</div>
+
+            <div className={styles.scGoalCard}>
+              <div className={styles.scGoalBadge}>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 2v8l3-2 3 2V2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                IN PROGRESS
+              </div>
+              <div className={styles.scGoalName}>Spending-plan savings (1055/mo · 6 mo)</div>
+              <div className={styles.scGoalAmt}>{money(0)} <span>of {money(6330)}</span></div>
+              <div className={styles.scGoalBar}>
+                <div style={{ width: "0%", background: "#059669" }} />
+              </div>
+              <div className={styles.scGoalMeta}>
+                <span>0% funded</span>
+                <span>{money(6330)} to go</span>
+              </div>
+            </div>
+
+            <div className={styles.scGoalTips}>
+              <div className={styles.scGoalTip}><strong>FD</strong><span>Lock a lump sum</span></div>
+              <div className={styles.scGoalTip}><strong>RD</strong><span>Auto-debit monthly</span></div>
+              <div className={styles.scGoalTip}><strong>Auto-sweep</strong><span>Idle cash works</span></div>
+            </div>
+          </div>
+
+          {/* ───────── Household ───────── */}
+          <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
+            <div className={styles.scHeadRow}>
+              <div className={styles.scBadge} style={{ background: "#fef3c7", color: "#b45309" }}>Household</div>
+              <div className={styles.scMonthChip}>You vs Sandeep · Oct 2026</div>
+            </div>
+            <div className={styles.scTitle}>Compare month-by-month without sharing transactions</div>
+            <div className={styles.scSub}>Only monthly bucket totals are shared — merchants and lines stay private on both sides.</div>
+
+            <div className={styles.scHhGrid}>
+              {[
+                { name: "Income",  mine: 15311,  theirs: 15311, delta: "− same",         tone: "income"  },
+                { name: "Savings", mine: 0,      theirs: 1000,  delta: `Partner +${money(1000)}`, tone: "savings" },
+                { name: "Needs",   mine: 11098,  theirs: 10164, delta: `You +${money(934)}`,     tone: "needs"   },
+                { name: "Wants",   mine: 71.05,  theirs: 4.00,  delta: `You +${money(67)}`,      tone: "wants"   },
+              ].map((t) => {
+                const max = Math.max(1, t.mine, t.theirs);
+                return (
+                  <div key={t.name} className={`${styles.scHhTile} ${styles[`scHh_${t.tone}`]}`}>
+                    <div className={styles.scHhHead}>
+                      <span className={styles.scHhName}>{t.name}</span>
+                      <span className={styles.scHhDelta}>{t.delta}</span>
                     </div>
+                    <div className={styles.scHhRow}>
+                      <span>You</span><strong>{money(t.mine)}</strong>
+                    </div>
+                    <div className={styles.scHhTrack}><div className={styles.scHhBarMine} style={{ width: `${(t.mine / max) * 100}%` }} /></div>
+                    <div className={styles.scHhRow}>
+                      <span>Sandeep</span><strong>{money(t.theirs)}</strong>
+                    </div>
+                    <div className={styles.scHhTrack}><div className={styles.scHhBarTheirs} style={{ width: `${(t.theirs / max) * 100}%` }} /></div>
                   </div>
-                  <div className={styles.scCatBar}>
-                    <div style={{ width: `${c.pct}%`, background: `linear-gradient(90deg, ${c.color}, ${c.color}dd)` }} />
-                  </div>
-                  <div className={styles.scCatRight}>
-                    <strong>{c.amount}</strong>
-                    <span className={`${styles.scCatPct} ${styles[`scStatus_${c.status}`]}`}>{c.pct}%</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Action Plan */}
-          <div className={styles.showcaseCard}>
-            <div className={styles.scBadge} style={{ background: "#ecfccb", color: "#365314" }}>Action Plan</div>
-            <div className={styles.scTitle}>6-month plan with live sliders</div>
-            <div className={styles.scSub}>Trim Needs/Wants, watch Savings climb, lock it to Monthly View.</div>
-
-            <div className={styles.scCats} style={{ marginTop: 12 }}>
-              {[
-                { name: "Trim Dining", pct: 40, color: "#ec4899" },
-                { name: "Trim Subs", pct: 55, color: "#f59e0b" },
-                { name: "Savings rate", pct: 26, color: "#10b981", strong: true },
-              ].map((c) => (
-                <div key={c.name} className={styles.scCatRow}>
-                  <div className={styles.scCatLeft}>
-                    <div className={styles.scCatDot} style={{ background: c.color }} />
-                    <div className={styles.scCatName} style={{ fontSize: 13 }}>{c.name}</div>
-                  </div>
-                  <div className={styles.scCatBar}>
-                    <div style={{ width: `${c.pct}%`, background: `linear-gradient(90deg, ${c.color}, ${c.color}dd)` }} />
-                  </div>
-                  <div className={styles.scCatRight}>
-                    <strong>{c.pct}%</strong>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className={styles.scCoupleFoot} style={{ marginTop: 14 }}>
-              <div>
-                <span>New savings / mo</span>
-                <strong>{money(1039)}</strong>
-              </div>
-              <div>
-                <span>Window</span>
-                <strong>6 mo</strong>
-              </div>
-            </div>
-          </div>
-
-          {/* Goals */}
-          <div className={styles.showcaseCard}>
-            <div className={styles.scBadge} style={{ background: "#dbeafe", color: "#1e40af" }}>Goals</div>
-            <div className={styles.scTitle}>Nudges every month, until it&apos;s done</div>
-            <div className={styles.scSub}>Each goal drops a soft reminder into your Savings bucket.</div>
-
-            <div className={styles.scGoals}>
-              {[
-                { name: "Emergency fund", pct: 84, amount: money(8400), target: money(10000), color: "#10b981" },
-                { name: "Japan trip", pct: 54, amount: money(3250), target: money(6000), color: "#4f46e5" },
-                { name: "New laptop", pct: 32, amount: money(640), target: money(2000), color: "#f59e0b" },
-              ].map((g) => (
-                <div key={g.name} className={styles.scGoalRow}>
-                  <div className={styles.scGoalHead}>
-                    <span>{g.name}</span>
-                    <strong>{g.pct}%</strong>
-                  </div>
-                  <div className={styles.scGoalBar}>
-                    <div style={{ width: `${g.pct}%`, background: g.color }} />
-                  </div>
-                  <div className={styles.scGoalFoot}>
-                    <span>{g.amount}</span>
-                    <span>of {g.target}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Household */}
-          <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
-            <div className={styles.scBadge} style={{ background: "#fef3c7", color: "#b45309" }}>Household</div>
-            <div className={styles.scTitle}>You + your partner, side-by-side</div>
-            <div className={styles.scSub}>Each person keeps their own login, their own bank data; the Household tab compares you.</div>
-
-            <div className={styles.scCouple}>
-              <div className={styles.scCoupleRow}>
-                <div className={styles.scCoupleAvatar} style={{ background: "linear-gradient(135deg,#10b981,#059669)" }}>M</div>
-                <div className={styles.scCoupleBar}>
-                  <div style={{ width: "62%", background: "linear-gradient(90deg,#10b981,#059669)" }} />
-                </div>
-                <strong>{money(3428)}</strong>
-              </div>
-              <div className={styles.scCoupleRow}>
-                <div className={styles.scCoupleAvatar} style={{ background: "linear-gradient(135deg,#9333ea,#7c3aed)" }}>A</div>
-                <div className={styles.scCoupleBar}>
-                  <div style={{ width: "48%", background: "linear-gradient(90deg,#9333ea,#7c3aed)" }} />
-                </div>
-                <strong>{money(2681)}</strong>
-              </div>
+                );
+              })}
             </div>
 
             <div className={styles.scCoupleFoot}>
-              <div><span>Combined</span><strong>{money(6109)}</strong></div>
-              <div><span>Shared bills</span><strong>{money(1840)}</strong></div>
-              <div><span>Household savings rate</span><strong>22%</strong></div>
+              <div><span>Joint income</span><strong>{money(30622)}</strong></div>
+              <div><span>Household savings rate</span><strong>3%</strong></div>
+              <div><span>Months available</span><strong>2</strong></div>
             </div>
           </div>
         </div>
@@ -565,8 +583,12 @@ function HowSection({ symbol }: { symbol: string }) {
             tag="Upload"
             tagColor="#10b981"
             title="Drop your statement"
-            body="PDF or CSV from 50+ banks. We parse it on your device — your data never leaves."
-            bullets={["Drag-and-drop PDF or CSV", "50+ banks supported", "Duplicates auto-detected"]}
+            body={process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
+              ? "PDF or CSV from 50+ banks. We parse it on your device — your data never leaves."
+              : "CSV statement from 50+ banks. We parse it on your device — your data never leaves."}
+            bullets={process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
+              ? ["Drag-and-drop PDF or CSV", "50+ banks supported", "Duplicates auto-detected"]
+              : ["Drag-and-drop CSV", "50+ banks supported", "Duplicates auto-detected"]}
             visual={<UploadVisual />}
             reverse={false}
           />
@@ -662,7 +684,7 @@ function UploadVisual() {
             <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
           </svg>
         </div>
-        <div className={styles.uploadTitle}>Drop PDF or CSV here</div>
+        <div className={styles.uploadTitle}>{process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true" ? "Drop PDF or CSV here" : "Drop a CSV here"}</div>
         <div className={styles.uploadSub}>or click to browse — HDFC, ICICI, Chase, DBS…</div>
         <div className={styles.uploadFiles}>
           <div className={styles.uploadFile}>

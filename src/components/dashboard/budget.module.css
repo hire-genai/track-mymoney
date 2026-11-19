@@ -62,33 +62,35 @@
 .rcStat b { color: var(--fg); font-weight: 700; }
 .rcStatParked b { color: var(--warn); }
 
-.incomeCard {
-  background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg);
-  padding: 16px 20px; margin-bottom: 14px; box-shadow: var(--shadow-sm);
-  display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px;
+.monthNavArrow {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--bg-elev); border: 1px solid var(--border);
+  color: var(--fg); font-size: 1.4rem; line-height: 1; font-weight: 700;
+  cursor: pointer; transition: background 0.15s, border-color 0.15s;
 }
-.incomeLabel { flex: 1 1 200px; }
-.incomeLabel .lbl { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--fg-soft); font-weight: 700; margin-bottom: 3px; }
-.incomeLabel .hint { font-size: 0.76rem; color: var(--fg-muted); }
-.incomeValue { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.02em; color: var(--brand-dark); }
-.incomeBreakdown { display: flex; flex-direction: column; gap: 4px; min-width: 220px; }
-.incRow { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--fg-muted); gap: 20px; }
-.incRow.total { font-weight: 700; color: var(--fg); border-top: 1px solid var(--border); padding-top: 4px; margin-top: 2px; }
-.incAmt { color: var(--brand); font-variant-numeric: tabular-nums; }
+.monthNavArrow:hover:not(:disabled) { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-dark); }
+.monthNavArrow:disabled { opacity: 0.35; cursor: not-allowed; }
 
-.buckets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.buckets { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 14px; }
+@media (min-width: 1200px) {
+  /* All four cards (Income / Savings / Needs / Wants) in a single row on desktop. */
+  .buckets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .bucket {
   background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius-lg);
   padding: 14px 16px; box-shadow: var(--shadow-sm);
   display: flex; flex-direction: column; gap: 10px;
 }
+.bucket[data-bucket="income"] { border-top: 3px solid var(--brand-dark); }
 .bucket[data-bucket="savings"] { border-top: 3px solid var(--savings-c); }
 .bucket[data-bucket="needs"] { border-top: 3px solid var(--needs-c); }
 .bucket[data-bucket="wants"] { border-top: 3px solid var(--wants-c); }
 .bucketHead { display: flex; align-items: center; justify-content: space-between; }
 .bucketTitle { display: flex; align-items: center; gap: 10px; }
 .bucketEmoji { font-size: 1.3rem; }
-.bucketTitle h2 { font-size: 1.05rem; margin: 0; font-weight: 700; display: flex; align-items: baseline; gap: 6px; color: var(--fg); }
+.bucketTitle h2 { font-size: 1.05rem; margin: 0; font-weight: 700; display: flex; align-items: baseline; gap: 6px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bucketTagline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bucketTitle .pct { font-size: 0.72rem; color: var(--fg-soft); font-weight: 500; }
 .bucketTagline { font-size: 0.72rem; color: var(--fg-muted); font-style: italic; margin-top: -4px; }
 .bucketActual { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--fg); }
@@ -109,13 +111,21 @@
 .subcatEmpty .scCount { opacity: 0.6; }
 .subcatEmpty.open { opacity: 1; }
 .subcatEmpty:hover { opacity: 0.85; }
-.subcatHead { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; font-size: 0.8rem; }
+.subcatHead { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; font-size: 0.8rem; min-width: 0; flex-wrap: nowrap; }
 .subcatHead:hover { background: var(--bg); }
-.chev { font-size: 0.6rem; color: var(--fg-soft); transition: transform 0.2s; width: 10px; display: inline-block; }
+.chev { font-size: 0.6rem; color: var(--fg-soft); transition: transform 0.2s; width: 10px; display: inline-block; flex-shrink: 0; }
 .subcat.open .chev { transform: rotate(90deg); }
-.scLabel { flex: 1; font-weight: 600; color: var(--fg); }
-.scCount { font-size: 0.68rem; color: var(--fg-muted); background: var(--bg-elev); padding: 1px 7px; border-radius: 10px; font-variant-numeric: tabular-nums; border: 1px solid var(--border-soft); }
-.scTotal { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+.scLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scCount { font-size: 0.68rem; color: var(--fg-muted); background: var(--bg-elev); padding: 1px 7px; border-radius: 10px; font-variant-numeric: tabular-nums; border: 1px solid var(--border-soft); flex-shrink: 0; }
+.scTotal { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .scPlanChip {
   font-size: 0.62rem;
   font-weight: 700;
@@ -125,6 +135,10 @@
   white-space: nowrap;
   text-transform: lowercase;
   letter-spacing: 0.02em;
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .scPlanChipOk    { background: color-mix(in srgb, #10b981 15%, transparent); color: #047857; }
 .scPlanChipOver  { background: color-mix(in srgb, #e11d48 15%, transparent); color: #be123c; }
@@ -132,6 +146,7 @@
 
 .scAddBtn {
   width: 20px; height: 20px;
+  flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 0.95rem; line-height: 1;
   font-weight: 700;
@@ -145,6 +160,7 @@
 
 .scDelBtn {
   width: 20px; height: 20px;
+  flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
   margin-left: 4px;
   font-size: 1rem; line-height: 1;
@@ -166,16 +182,26 @@
   background: var(--bg-elev);
 }
 .manualAddHead { font-size: 0.72rem; color: var(--fg-soft); }
-.manualAddGrid { display: grid; grid-template-columns: minmax(130px, 150px) minmax(90px, 120px) 1fr; gap: 6px; }
-@media (max-width: 560px) { .manualAddGrid { grid-template-columns: 1fr 1fr; } .manualAddInputWide { grid-column: 1 / -1; } }
+/* Row 1 → Date + Amount side-by-side. Row 2 → Particulars full-width so it's
+   always readable regardless of how narrow the expanded category panel is. */
+.manualAddGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+.manualAddInputWide { grid-column: 1 / -1; }
 .manualAddInput, .manualAddInputWide {
-  padding: 5px 8px;
-  font-size: 0.78rem;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: 0.82rem;
   border: 1px solid var(--border-soft);
   border-radius: 6px;
   background: var(--bg);
   color: var(--fg);
+  box-sizing: border-box;
 }
+.manualAddInputWide::placeholder { color: var(--fg-soft); opacity: 0.85; }
 .manualAddActions { display: flex; justify-content: flex-end; gap: 6px; }
 .manualAddCancel, .manualAddSave {
   padding: 4px 12px;
@@ -541,9 +567,9 @@ select.searchFilterInput {
   .bulkBar button { padding: 8px 14px; font-size: 0.82rem; }
 }
 .addSubcat {
-  width: 100%; padding: 7px; margin-top: 4px; background: var(--brand-soft);
+  width: 100%; padding: 7px; margin-top: auto; background: var(--brand-soft);
   border: 1px dashed var(--brand); color: var(--brand-dark); font-size: 0.75rem; font-weight: 600;
-  border-radius: var(--radius-sm); cursor: pointer;
+  border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap;
 }
 .addSubcat:hover { background: #d1fae5; }
 

@@ -15,7 +15,7 @@ function appOrigin(request: Request): string {
   return `${u.protocol}//${u.host}`;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 });
   await ensureSchema();
@@ -28,18 +28,48 @@ export async function GET() {
   `) as unknown as Array<{ partner_user_id: number | null; partner_name: string | null; partner_email: string | null }>;
 
   const invites = (await q`
-    SELECT id, to_email, created_at, expires_at, accepted_at, revoked_at
+    SELECT id, to_email, token, created_at, expires_at, accepted_at, revoked_at
     FROM partner_invites
     WHERE from_user_id = ${user.id}
     ORDER BY created_at DESC
     LIMIT 10
-  `) as unknown as Array<{ id: number; to_email: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null }>;
+  `) as unknown as Array<{ id: number; to_email: string; token: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null }>;
 
   const pending = invites.find((i) => !i.accepted_at && !i.revoked_at && new Date(i.expires_at).getTime() > Date.now());
+  const pendingAcceptUrl = pending ? `${appOrigin(request)}/join?token=${pending.token}` : null;
+
+  // Any invite addressed TO this user — they are the partner side, not the
+  // household initiator, so they must not be able to invite anyone else.
+  const incoming = (await q`
+    SELECT i.id, i.from_user_id, i.expires_at, i.accepted_at, i.revoked_at, i.token,
+           u.name AS from_name, u.email AS from_email
+    FROM partner_invites i
+    JOIN users u ON u.id = i.from_user_id
+    WHERE LOWER(i.to_email) = LOWER(${user.email})
+    ORDER BY i.created_at DESC
+    LIMIT 5
+  `) as unknown as Array<{
+    id: number; from_user_id: number; expires_at: string; accepted_at: string | null;
+    revoked_at: string | null; token: string; from_name: string; from_email: string;
+  }>;
+  const incomingAccepted = incoming.find((i) => i.accepted_at);
+  const incomingPending = incoming.find((i) => !i.accepted_at && !i.revoked_at && new Date(i.expires_at).getTime() > Date.now());
+
+  const role: "initiator" | "partner" | "solo" = incomingAccepted
+    ? "partner"
+    : (me?.partner_user_id || invites.some((i) => i.accepted_at))
+      ? "initiator"
+      : "solo";
+  const canInvite = role !== "partner" && !incomingPending;
 
   return NextResponse.json({
     partner: me?.partner_user_id ? { id: me.partner_user_id, name: me.partner_name, email: me.partner_email } : null,
-    pendingInvite: pending ? { id: pending.id, email: pending.to_email, createdAt: pending.created_at, expiresAt: pending.expires_at } : null,
+    pendingInvite: pending ? { id: pending.id, email: pending.to_email, createdAt: pending.created_at, expiresAt: pending.expires_at, acceptUrl: pendingAcceptUrl } : null,
+    role,
+    canInvite,
+    incomingPending: incomingPending
+      ? { from: { name: incomingPending.from_name, email: incomingPending.from_email }, token: incomingPending.token, expiresAt: incomingPending.expires_at }
+      : null,
     history: invites.map((i) => ({
       id: i.id, email: i.to_email, createdAt: i.created_at, expiresAt: i.expires_at,
       status: i.accepted_at ? "accepted" : i.revoked_at ? "revoked" : new Date(i.expires_at).getTime() < Date.now() ? "expired" : "pending",
@@ -69,6 +99,22 @@ export async function POST(request: Request) {
   }
   if (normalizeEmail(me?.email ?? "") === email) {
     return NextResponse.json({ error: "You can't invite yourself", code: "SELF_INVITE" }, { status: 400 });
+  }
+
+  // Guard: a user who was invited by someone else (partner-side) cannot
+  // initiate a new household. Only the inviter (main user) can invite.
+  const incoming = (await q`
+    SELECT 1 FROM partner_invites
+    WHERE LOWER(to_email) = LOWER(${me?.email ?? ""})
+      AND (accepted_at IS NOT NULL
+           OR (revoked_at IS NULL AND expires_at > NOW()))
+    LIMIT 1
+  `) as unknown as Array<{ "?column?": number }>;
+  if (incoming.length > 0) {
+    return NextResponse.json({
+      error: "Only the household initiator can invite a partner.",
+      code: "NOT_INITIATOR",
+    }, { status: 403 });
   }
 
   // Guard: only one outstanding invite at a time.

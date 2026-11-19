@@ -1,14 +1,15 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { isAdmin } from "@/lib/admin";
 import Link from "next/link";
 import LoginForm from "./LoginForm";
 import styles from "./login.module.css";
 
 export const instant = false;
 
-function safeNext(raw: string | undefined): string {
-  if (!raw) return "/dashboard";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
+function safeNext(raw: string | undefined, fallback: string): string {
+  if (!raw) return fallback;
+  if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
   return raw;
 }
 
@@ -19,7 +20,7 @@ export default async function LoginPage({
 }) {
   const sp = await searchParams;
   const user = await getSessionUser();
-  if (user) redirect(safeNext(sp.next));
+  if (user) redirect(safeNext(sp.next, isAdmin(user) ? "/admin" : "/dashboard"));
 
   return (
     <div className={styles.page}>
@@ -51,7 +52,9 @@ export default async function LoginPage({
 
             <ul className={styles.leftFeatures}>
               {[
-                "Parses PDF & CSV statements instantly",
+                process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
+                  ? "Parses PDF & CSV statements instantly"
+                  : "Parses CSV statements instantly",
                 "AI categorizes every transaction",
                 "Month-over-month trends & KPIs",
                 "Couples mode with side-by-side view",
@@ -98,21 +101,18 @@ export default async function LoginPage({
 
       {/* Right — form (and mobile-only header/slogans) */}
       <div className={styles.right}>
-        <Link href="/" className={styles.mobileBack}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          <span>Home</span>
-        </Link>
-
         <div className={styles.mobileHero}>
-          <div className={styles.mobileLogo}>
-            <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
-              <path d="M2 15L6 8L10 11L14 5L18 10" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
+          <div className={styles.mobileTopRow}>
+            <Link href="/" className={styles.mobileBrandLink} aria-label="Go to home">
+              <div className={styles.mobileLogo}>
+                <svg width="22" height="22" viewBox="0 0 20 20" fill="none">
+                  <path d="M2 15L6 8L10 11L14 5L18 10" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <div className={styles.mobileBrand}>Track<em>-MyMoney</em></div>
+            </Link>
+            <div className={styles.mobileThanks}>Thanks for choosing us.</div>
           </div>
-          <div className={styles.mobileBrand}>Track<em>-MyMoney</em></div>
-          <div className={styles.mobileThanks}>Thanks for choosing us.</div>
           <h2 className={styles.mobileHeadline}>
             Build the <span>money habit</span> that changes everything.
           </h2>

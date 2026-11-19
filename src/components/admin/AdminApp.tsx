@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import type { AuthUser } from "@/lib/types";
 import type { AdminCustomer, AdminOverview } from "@/lib/admin-data";
 import NotifyModal from "./NotifyModal";
@@ -75,14 +74,30 @@ export default function AdminApp({ user, overview }: Props) {
           <h1 className={styles.title}>Track-MyMoney · Product Overview</h1>
           <div className={styles.sub}>
             Signed in as <strong>{user.email}</strong>{" "}
-            <span className={styles.adminTag}>Admin</span> ·{" "}
-            <Link href="/dashboard" className={styles.link}>
-              ← Back to app
-            </Link>
+            <span className={styles.adminTag}>Admin</span>
           </div>
         </div>
-        <div className={styles.timePill}>
-          Live snapshot · {new Date().toLocaleString()}
+        <div className={styles.headerRight}>
+          <div className={styles.timePill}>
+            Live snapshot · {new Date().toLocaleString()}
+          </div>
+          <button
+            type="button"
+            className={styles.logoutBtn}
+            onClick={async () => {
+              await fetch("/api/auth/logout", { method: "POST" });
+              router.replace("/login");
+              router.refresh();
+            }}
+            title="Sign out"
+            aria-label="Sign out"
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M6 2H3.5A1.5 1.5 0 0 0 2 3.5v9A1.5 1.5 0 0 0 3.5 14H6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
+              <path d="M10 5l3 3-3 3M13 8H6.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            Logout
+          </button>
         </div>
       </header>
 

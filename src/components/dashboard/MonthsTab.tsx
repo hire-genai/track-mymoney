@@ -8,6 +8,7 @@ import {
   BUCKET_SUBS,
   BUCKET_RATIOS,
   BUCKET_LABELS,
+  INCOME_SUBS,
   toBudgetBucket,
   type BucketKey,
 } from "@/lib/finance-data";
@@ -106,8 +107,10 @@ export default function MonthsTab() {
     return out;
   }, [txns, activePerson]);
 
-  const { income, incomeRows, buckets, totalOutflow } = useMemo(() => {
+  const { income, incomeRows, incomeSubs, buckets, totalOutflow } = useMemo(() => {
     const incomeRows: Transaction[] = [];
+    const incomeSubs = new Map<string, Transaction[]>();
+    for (const s of INCOME_SUBS) incomeSubs.set(s, []);
     let income = 0;
     const bucketMap: Record<BucketKey, BucketTotals> = {
       savings: { actual: 0, target: 0, chip: "ok", subs: new Map() },
@@ -118,10 +121,27 @@ export default function MonthsTab() {
       for (const s of BUCKET_SUBS[b]) bucketMap[b].subs.set(s, []);
     }
 
+    const INCOME_SET = new Set<string>(INCOME_SUBS);
+
     for (const t of monthTxns) {
       if (t.type === "credit") {
+        // If the user has moved a credit out of an income category into a
+        // spending bucket (treating it as a refund/reversal), route it there
+        // and subtract from that bucket's actual so Needs/Wants nets out.
+        const mapped = toBudgetBucket(t.category);
+        if (mapped && !INCOME_SET.has(t.category)) {
+          bucketMap[mapped.bucket].actual -= t.amount;
+          const list = bucketMap[mapped.bucket].subs.get(mapped.sub) ?? [];
+          list.push(t);
+          bucketMap[mapped.bucket].subs.set(mapped.sub, list);
+          continue;
+        }
         income += t.amount;
         incomeRows.push(t);
+        const sub = INCOME_SET.has(t.category) ? t.category : INCOME_SUBS[INCOME_SUBS.length - 1];
+        const list = incomeSubs.get(sub) ?? [];
+        list.push(t);
+        incomeSubs.set(sub, list);
         continue;
       }
       const mapped = toBudgetBucket(t.category);
@@ -142,7 +162,7 @@ export default function MonthsTab() {
     }
 
     const totalOutflow = bucketMap.savings.actual + bucketMap.needs.actual + bucketMap.wants.actual;
-    return { income, incomeRows, buckets: bucketMap, totalOutflow };
+    return { income, incomeRows, incomeSubs, buckets: bucketMap, totalOutflow };
   }, [monthTxns]);
 
   return (
@@ -160,14 +180,41 @@ export default function MonthsTab() {
           </div>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-          <MonthSelector months={visibleMonths} current={currentMonth} onChange={setCurrentMonth} />
+          {(() => {
+            const idx = visibleMonths.indexOf(currentMonth);
+            const olderIdx = idx + 1;  // visibleMonths is newest-first
+            const newerIdx = idx - 1;
+            const canOlder = olderIdx >= 0 && olderIdx < visibleMonths.length;
+            const canNewer = newerIdx >= 0 && newerIdx < visibleMonths.length;
+            return (
+              <>
+                <button
+                  type="button"
+                  className={styles.monthNavArrow}
+                  disabled={!canOlder}
+                  onClick={() => canOlder && setCurrentMonth(visibleMonths[olderIdx])}
+                  title="Previous month"
+                  aria-label="Previous month"
+                >‹</button>
+                <MonthSelector months={visibleMonths} current={currentMonth} onChange={setCurrentMonth} />
+                <button
+                  type="button"
+                  className={styles.monthNavArrow}
+                  disabled={!canNewer}
+                  onClick={() => canNewer && setCurrentMonth(visibleMonths[newerIdx])}
+                  title="Next month"
+                  aria-label="Next month"
+                >›</button>
+              </>
+            );
+          })()}
           <button
             type="button"
             className={styles.uploadTrigger}
             onClick={() => setUploadOpen(true)}
             title="Upload bank statement"
           >
-            <span aria-hidden>＋</span> Upload Bank Statement
+            <span aria-hidden>＋</span> Upload
           </button>
         </div>
       </div>
@@ -184,28 +231,6 @@ export default function MonthsTab() {
         </div>
       )}
 
-<div className={styles.incomeCard}>
-        <div className={styles.incomeLabel}>
-          <div className={styles.lbl}>Monthly Income</div>
-          <div className={styles.hint}>Auto-summed from all credits this month</div>
-        </div>
-        <div className={styles.incomeValue}>{fmtMoney(income)}</div>
-        <div className={styles.incomeBreakdown}>
-          {incomeRows.length === 0 && (
-            <div className={styles.incRow}><span>No income detected</span><span className={styles.incAmt}>{fmtMoney(0)}</span></div>
-          )}
-          {incomeRows.map((t) => (
-            <div key={t.id} className={styles.incRow}>
-              <span>{t.date} · {t.particulars.slice(0, 22)}</span>
-              <span className={styles.incAmt}>+{fmtMoney(t.amount)}</span>
-            </div>
-          ))}
-          <div className={`${styles.incRow} ${styles.total}`}>
-            <span>Total income</span>
-            <span className={styles.incAmt}>{fmtMoney(income)}</span>
-          </div>
-        </div>
-      </div>
 
       <UnclassifiedSection month={currentMonth} />
 
@@ -238,6 +263,16 @@ export default function MonthsTab() {
       )}
 
       <div className={styles.buckets}>
+        <IncomeCard
+          month={currentMonth}
+          income={income}
+          rows={incomeRows}
+          subs={incomeSubs}
+          authenticated={authenticated}
+          fmt={fmtMoney}
+          selected={selected}
+          onToggleSelect={toggleSelect}
+        />
         {(["savings", "needs", "wants"] as BucketKey[]).map((b) => (
           <BucketCard
             key={b}
@@ -290,6 +325,86 @@ export default function MonthsTab() {
   );
 }
 
+function IncomeCard({ month, income, rows, subs, authenticated, fmt, selected, onToggleSelect }: {
+  month: string;
+  income: number;
+  rows: Transaction[];
+  subs: Map<string, Transaction[]>;
+  authenticated: boolean;
+  fmt: (v: number) => string;
+  selected: Set<string>;
+  onToggleSelect: (id: string, on: boolean) => void;
+}) {
+  const [customSubs, setCustomSubs] = useState<string[]>([]);
+  const [addOpen, setAddOpen] = useState(false);
+  const storageKey = "budget.customSubs.income";
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) setCustomSubs(JSON.parse(raw));
+    } catch { /* noop */ }
+  }, []);
+  function saveNewSub(name: string) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    if (customSubs.includes(trimmed) || (INCOME_SUBS as readonly string[]).includes(trimmed)) return;
+    const next = [...customSubs, trimmed];
+    setCustomSubs(next);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* noop */ }
+  }
+
+  const subNames = [...INCOME_SUBS, ...customSubs];
+  const rowCount = rows.length;
+  return (
+    <div className={styles.bucket} data-bucket="income">
+      <div className={styles.bucketHead}>
+        <div className={styles.bucketTitle}>
+          <span className={styles.bucketEmoji}>💰</span>
+          <h2>Income <span className={styles.pct}>in</span></h2>
+        </div>
+      </div>
+      <div className={styles.bucketTagline}>Credits — move any that aren&apos;t income to another bucket.</div>
+      <div className={styles.bucketActual}>{fmt(income)}</div>
+      <div className={styles.bucketSubline}>
+        <span className={styles.bucketTargetInline}>{rowCount} row{rowCount === 1 ? "" : "s"}</span>
+        <span className={`${styles.bucketChip} ${styles.chipOk}`}>RECEIVED</span>
+      </div>
+      <div className={styles.subitems}>
+        {subNames.map((sub) => {
+          const subTxns = subs.get(sub) ?? [];
+          return (
+            <SubCategoryBlock
+              key={sub}
+              label={sub}
+              bucket={"savings" as BucketKey /* reuse layout; income has no plan target */}
+              month={month}
+              txns={subTxns}
+              authenticated={authenticated}
+              fmt={fmt}
+              selected={selected}
+              onToggleSelect={onToggleSelect}
+              hideTarget
+            />
+          );
+        })}
+      </div>
+      <button type="button" className={styles.addSubcat} onClick={() => setAddOpen(true)}>
+        + Add sub-category
+      </button>
+      {addOpen && (
+        <AddSubcatDialog
+          title="income"
+          tagline="Salary, interest, refunds, or any inbound credit."
+          placeholder={INCOME_SUBS[0]}
+          existing={[...INCOME_SUBS, ...customSubs]}
+          onCancel={() => setAddOpen(false)}
+          onSave={(name) => { saveNewSub(name); setAddOpen(false); }}
+        />
+      )}
+    </div>
+  );
+}
+
 function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggleSelect }: {
   bucket: BucketKey; month: string; data: BucketTotals; authenticated: boolean; fmt: (v: number) => string;
   selected: Set<string>; onToggleSelect: (id: string, on: boolean) => void;
@@ -297,6 +412,7 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
   const fmtMoney = fmt;
   const [customSubs, setCustomSubs] = useState<string[]>([]);
   const [addOpen, setAddOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{ name: string; txnCount: number } | null>(null);
   const storageKey = `budget.customSubs.${bucket}`;
   useEffect(() => {
     try {
@@ -312,11 +428,10 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
     setCustomSubs(next);
     try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* noop */ }
   }
-  function removeCustomSub(name: string, txnCount: number) {
-    const msg = txnCount > 0
-      ? `Delete sub-category “${name}”?\n\n${txnCount} transaction${txnCount === 1 ? "" : "s"} tagged with it will be hidden from this bucket until you recategorize them.`
-      : `Delete sub-category “${name}”?`;
-    if (!window.confirm(msg)) return;
+  function requestRemoveCustomSub(name: string, txnCount: number) {
+    setConfirmDelete({ name, txnCount });
+  }
+  function performRemoveCustomSub(name: string) {
     const next = customSubs.filter((s) => s !== name);
     setCustomSubs(next);
     try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* noop */ }
@@ -361,30 +476,51 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
               fmt={fmt}
               selected={selected}
               onToggleSelect={onToggleSelect}
-              onRemoveCustom={isCustom ? () => removeCustomSub(sub, subTxns.length) : undefined}
+              onRemoveCustom={isCustom ? () => requestRemoveCustomSub(sub, subTxns.length) : undefined}
             />
           );
         })}
       </div>
       <button type="button" className={styles.addSubcat} onClick={() => setAddOpen(true)}>
-        + Add {BUCKET_LABELS[bucket].label.toLowerCase()} sub-category
+        + Add sub-category
       </button>
       {addOpen && (
         <AddSubcatDialog
-          bucket={bucket}
+          title={BUCKET_LABELS[bucket].label.toLowerCase()}
+          tagline={BUCKET_LABELS[bucket].tagline}
+          placeholder={BUCKET_SUBS[bucket][0]}
           existing={[...BUCKET_SUBS[bucket], ...customSubs]}
           onCancel={() => setAddOpen(false)}
           onSave={(name) => { saveNewSub(name); setAddOpen(false); }}
         />
       )}
+      <ConfirmModal
+        open={confirmDelete !== null}
+        tone="danger"
+        title={confirmDelete ? `Delete sub-category “${confirmDelete.name}”?` : ""}
+        body={confirmDelete && confirmDelete.txnCount > 0 ? (
+          <>
+            <b>{confirmDelete.txnCount}</b> transaction{confirmDelete.txnCount === 1 ? "" : "s"} tagged with it will be hidden from this bucket until you recategorize them.
+          </>
+        ) : undefined}
+        confirmLabel="Delete"
+        cancelLabel="Keep"
+        onConfirm={() => {
+          if (confirmDelete) performRemoveCustomSub(confirmDelete.name);
+          setConfirmDelete(null);
+        }}
+        onClose={() => setConfirmDelete(null)}
+      />
     </div>
   );
 }
 
 function AddSubcatDialog({
-  bucket, existing, onCancel, onSave,
+  title, tagline, placeholder, existing, onCancel, onSave,
 }: {
-  bucket: BucketKey;
+  title: string;
+  tagline: string;
+  placeholder: string;
   existing: string[];
   onCancel: () => void;
   onSave: (name: string) => void;
@@ -396,8 +532,8 @@ function AddSubcatDialog({
   return (
     <div className={styles.moveOverlay} onClick={onCancel}>
       <div className={styles.moveDialog} onClick={(e) => e.stopPropagation()}>
-        <h4>Add {BUCKET_LABELS[bucket].label.toLowerCase()} sub-category</h4>
-        <p className={styles.sub}>{BUCKET_LABELS[bucket].tagline}</p>
+        <h4>Add {title} sub-category</h4>
+        <p className={styles.sub}>{tagline}</p>
         <div className={styles.moveRow}>
           <label>Name</label>
           <input
@@ -405,7 +541,7 @@ function AddSubcatDialog({
             autoFocus
             value={name}
             maxLength={60}
-            placeholder={`e.g. ${BUCKET_SUBS[bucket][0]}`}
+            placeholder={`e.g. ${placeholder}`}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && valid) onSave(normalized); }}
             className={styles.textInput}
@@ -462,17 +598,18 @@ function MonthPlanBanner({ month, fmt }: { month: string; fmt: (v: number) => st
   );
 }
 
-function SubCategoryBlock({ label, bucket, month, txns, authenticated, fmt, selected, onToggleSelect, onRemoveCustom }: {
+function SubCategoryBlock({ label, bucket, month, txns, authenticated, fmt, selected, onToggleSelect, onRemoveCustom, hideTarget }: {
   label: string; bucket: BucketKey; month: string; txns: Transaction[]; authenticated: boolean; fmt: (v: number) => string;
   selected: Set<string>; onToggleSelect: (id: string, on: boolean) => void;
   onRemoveCustom?: () => void;
+  hideTarget?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const { activePerson, addManualTransaction, deleteManualTransaction } = useFinance();
   const total = txns.reduce((s, t) => s + t.amount, 0);
   const { getTarget, isMonthLocked } = useSpendingPlan();
-  const target = (bucket === "needs" || bucket === "wants")
+  const target = !hideTarget && (bucket === "needs" || bucket === "wants")
     ? getTarget(bucket as SpendingPlanBucket, label, month)
     : null;
   const locked = (bucket === "needs" || bucket === "wants") && isMonthLocked(month);
@@ -499,7 +636,7 @@ function SubCategoryBlock({ label, bucket, month, txns, authenticated, fmt, sele
             className={`${styles.scPlanChip} ${over ? styles.scPlanChipOver : under ? styles.scPlanChipUnder : styles.scPlanChipOk}`}
             title={`Plan: ${fmt(target)} / month${locked ? " · locked" : ""}`}
           >
-            {locked && "🔒 "}{over ? "over" : under ? "under" : "on"} · {fmt(target)}
+            {locked ? `🔒 ${fmt(target)}` : `${over ? "over" : under ? "under" : "on"} · ${fmt(target)}`}
           </span>
         )}
         <button
@@ -642,7 +779,7 @@ function SearchResults({ query, allTxns, authenticated, currency, selected, onTo
 
   const baseMatches = useMemo(() =>
     allTxns
-      .filter((t) => t.type !== "credit" && (
+      .filter((t) => (
         t.particulars.toLowerCase().includes(q) ||
         extractMerchant(t.particulars).toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q)

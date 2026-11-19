@@ -41,24 +41,40 @@ function guessLocaleCurrency(): Currency {
   }
 }
 
+function readSavedDefault(): Currency | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const saved = localStorage.getItem(KEY_DEFAULT) as Currency | null;
+    if (saved && (CURRENCIES as readonly string[]).includes(saved)) return saved;
+  } catch { /* noop */ }
+  return null;
+}
+
+function readSavedPerMonth(): Record<string, Currency> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(KEY_PER_MONTH);
+    if (raw) return JSON.parse(raw) as Record<string, Currency>;
+  } catch { /* noop */ }
+  return {};
+}
+
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
+  // IMPORTANT: Both SSR and the first client render must produce the SAME
+  // output or React will throw a hydration mismatch wherever a currency symbol
+  // is printed. We therefore always start with "INR" (the SSR default) and
+  // defer reading localStorage/locale to an effect that runs AFTER hydration.
   const [defaultCurrency, setDefaultCurrencyState] = useState<Currency>("INR");
   const [perMonth, setPerMonth] = useState<Record<string, Currency>>({});
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    let def: Currency = guessLocaleCurrency();
-    try {
-      const saved = localStorage.getItem(KEY_DEFAULT) as Currency | null;
-      if (saved && (CURRENCIES as readonly string[]).includes(saved)) def = saved;
-    } catch { /* noop */ }
-    let pm: Record<string, Currency> = {};
-    try {
-      const raw = localStorage.getItem(KEY_PER_MONTH);
-      if (raw) pm = JSON.parse(raw);
-    } catch { /* noop */ }
-    setDefaultCurrencyState(def);
-    setPerMonth(pm);
+    // Post-hydration: load the user's saved choice (or guess from locale).
+    // Any resulting symbol change is a plain client-side update, not an SSR
+    // mismatch, so React is happy.
+    const saved = readSavedDefault();
+    setDefaultCurrencyState(saved ?? guessLocaleCurrency());
+    setPerMonth(readSavedPerMonth());
     setReady(true);
   }, []);
 

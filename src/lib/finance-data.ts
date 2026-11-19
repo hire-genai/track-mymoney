@@ -74,16 +74,16 @@ export const PEOPLE: Record<PersonId, Person> = {
 };
 
 export const personA_SepTransactions: Transaction[] = [
-  { id: "A-inc1", date: "03-09", particulars: "MPAY/SONUKUMARYAD/HDFC", amount: 2056.95, type: "credit", category: "Net monthly income" },
-  { id: "A-inc2", date: "04-09", particulars: "MPAY/SONUKUMARYAD/HDFC", amount: 1500.0, type: "credit", category: "Net monthly income" },
-  { id: "A-inc3", date: "05-09", particulars: "MPAY/SANDEEPSINGH/UBIN", amount: 1800.0, type: "credit", category: "Net monthly income" },
-  { id: "A-inc4", date: "11-09", particulars: "MPAY/SONUKUMARYAD/HDFC", amount: 1300.0, type: "credit", category: "Net monthly income" },
-  { id: "A-inc5", date: "12-09", particulars: "MPAY/ShivamPandey/NESF", amount: 2100.0, type: "credit", category: "Net monthly income" },
-  { id: "A-inc6", date: "14-09", particulars: "MPAY/IMPS/SANDEEPKUMAR", amount: 30000.0, type: "credit", category: "Net monthly income" },
-  { id: "A-inc7", date: "20-09", particulars: "MPAY/SAMSATAVREJS/SBIN", amount: 4500.0, type: "credit", category: "Net monthly income" },
-  { id: "A-inc8", date: "21-09", particulars: "MPAY/ANUBHAVJAISWA/NESF", amount: 5500.0, type: "credit", category: "Net monthly income" },
-  { id: "A-inc9", date: "21-09", particulars: "MPAY/SAMSATAVREJS/SBIN", amount: 9500.0, type: "credit", category: "Net monthly income" },
-  { id: "A-inc10", date: "26-09", particulars: "MPAY/SANDEEPSINGH/UBIN", amount: 1800.0, type: "credit", category: "Net monthly income" },
+  { id: "A-inc1", date: "03-09", particulars: "MPAY/SONUKUMARYAD/HDFC", amount: 2056.95, type: "credit", category: "Net income" },
+  { id: "A-inc2", date: "04-09", particulars: "MPAY/SONUKUMARYAD/HDFC", amount: 1500.0, type: "credit", category: "Net income" },
+  { id: "A-inc3", date: "05-09", particulars: "MPAY/SANDEEPSINGH/UBIN", amount: 1800.0, type: "credit", category: "Net income" },
+  { id: "A-inc4", date: "11-09", particulars: "MPAY/SONUKUMARYAD/HDFC", amount: 1300.0, type: "credit", category: "Net income" },
+  { id: "A-inc5", date: "12-09", particulars: "MPAY/ShivamPandey/NESF", amount: 2100.0, type: "credit", category: "Net income" },
+  { id: "A-inc6", date: "14-09", particulars: "MPAY/IMPS/SANDEEPKUMAR", amount: 30000.0, type: "credit", category: "Net income" },
+  { id: "A-inc7", date: "20-09", particulars: "MPAY/SAMSATAVREJS/SBIN", amount: 4500.0, type: "credit", category: "Net income" },
+  { id: "A-inc8", date: "21-09", particulars: "MPAY/ANUBHAVJAISWA/NESF", amount: 5500.0, type: "credit", category: "Net income" },
+  { id: "A-inc9", date: "21-09", particulars: "MPAY/SAMSATAVREJS/SBIN", amount: 9500.0, type: "credit", category: "Net income" },
+  { id: "A-inc10", date: "26-09", particulars: "MPAY/SANDEEPSINGH/UBIN", amount: 1800.0, type: "credit", category: "Net income" },
   { id: "A-rent1", date: "01-09", particulars: "RENT PAYMENT", amount: 15000.0, type: "debit", category: "Rent / Mortgage" },
   { id: "A-util1", date: "18-09", particulars: "UPPowerCorp", amount: 1808.0, type: "debit", category: "Utilities" },
   { id: "A-util2", date: "17-09", particulars: "MYJIO/HDFC", amount: 706.82, type: "debit", category: "Utilities" },
@@ -111,10 +111,10 @@ export const personA_SepTransactions: Transaction[] = [
 ];
 
 export const personB_SepTransactions: Transaction[] = [
-  { id: "B-inc1", date: "01-09", particulars: "SALARY/ACME CORP", amount: 8500.0, type: "credit", category: "Net monthly income" },
-  { id: "B-inc2", date: "15-09", particulars: "FREELANCE/UPWORK", amount: 3200.0, type: "credit", category: "Net monthly income" },
-  { id: "B-inc3", date: "22-09", particulars: "DIVIDEND/ICICI", amount: 1200.0, type: "credit", category: "Net monthly income" },
-  { id: "B-inc4", date: "28-09", particulars: "CASHBACK/CREDIT", amount: 450.0, type: "credit", category: "Net monthly income" },
+  { id: "B-inc1", date: "01-09", particulars: "SALARY/ACME CORP", amount: 8500.0, type: "credit", category: "Net income" },
+  { id: "B-inc2", date: "15-09", particulars: "FREELANCE/UPWORK", amount: 3200.0, type: "credit", category: "Net income" },
+  { id: "B-inc3", date: "22-09", particulars: "DIVIDEND/ICICI", amount: 1200.0, type: "credit", category: "Net income" },
+  { id: "B-inc4", date: "28-09", particulars: "CASHBACK/CREDIT", amount: 450.0, type: "credit", category: "Net income" },
   { id: "B-rent1", date: "01-09", particulars: "RENT PAYMENT", amount: 15000.0, type: "debit", category: "Rent / Mortgage" },
   { id: "B-util1", date: "20-09", particulars: "ACT FIBERNET", amount: 1200.0, type: "debit", category: "Utilities" },
   { id: "B-util2", date: "05-09", particulars: "TATA POWER", amount: 890.0, type: "debit", category: "Utilities" },
@@ -231,7 +231,7 @@ export const INVEST_SUBS = ["Post-Tax Retirement Savings", "Stocks", "Add your o
 
 export const BASE_SAVINGS_SUBS = ["Vacations", "Gifts", "Long Term Emergency Fund", "Add your own here (savings)"];
 
-export const INCOME_SUBS = ["Gross monthly income", "Net monthly income"];
+export const INCOME_SUBS = ["Gross income", "Net income"];
 
 export const GUILT_SUBS = ["Guilt-Free Spending"];
 
@@ -255,36 +255,36 @@ export const BUCKET_LABELS: Record<BucketKey, { label: string; emoji: string; pc
 
 export const SAVINGS_BUCKET_SUBS = [
   "Emergency fund",
-  "Retirement (CPF/SRS)",
+  "Retirement",
   "Kids' education",
   "Investments",
-  "Home / renovation goal",
-  "Family travel fund",
+  "Home goal",
+  "Travel fund",
   "Savings goals",
 ];
 
 export const NEEDS_BUCKET_SUBS = [
-  "Housing loan / rent",
-  "Loan payments (car, etc.)",
-  "Utilities & bills",
-  "Groceries & market",
-  "Transport / petrol",
-  "Insurance premiums",
-  "Medical & dental",
-  "School fees / tuition",
-  "Phone & internet",
-  "Maid / childcare help",
+  "Housing",
+  "Loan payments",
+  "Utilities",
+  "Groceries",
+  "Transport",
+  "Insurance",
+  "Medical",
+  "School fees",
+  "Phone",
+  "Childcare",
 ];
 
 export const WANTS_BUCKET_SUBS = [
-  "Eating out & cafes",
-  "Holidays & staycations",
-  "Shopping & clothes",
-  "Entertainment & movies",
-  "Hobbies & sports",
-  "Gifts & celebrations",
-  "Subscriptions & apps",
-  "Gym / club memberships",
+  "Eating out",
+  "Holidays",
+  "Shopping",
+  "Entertainment",
+  "Hobbies",
+  "Gifts",
+  "Subscriptions",
+  "Memberships",
 ];
 
 export const BUCKET_SUBS: Record<BucketKey, string[]> = {
@@ -295,24 +295,42 @@ export const BUCKET_SUBS: Record<BucketKey, string[]> = {
 
 /** Map old-taxonomy category -> new bucket + sub-category. */
 const LEGACY_CATEGORY_MAP: Record<string, { bucket: BucketKey; sub: string } | null> = {
+  // Income (kept as income; `null` tells callers "not a spending bucket")
   "Gross monthly income": null,
   "Net monthly income": null,
-  "Rent / Mortgage": { bucket: "needs", sub: "Housing loan / rent" },
-  "Utilities": { bucket: "needs", sub: "Utilities & bills" },
-  "Insurance": { bucket: "needs", sub: "Insurance premiums" },
-  "Car Payment / Transportation": { bucket: "needs", sub: "Transport / petrol" },
-  "Debt Payments": { bucket: "needs", sub: "Loan payments (car, etc.)" },
-  "Groceries": { bucket: "needs", sub: "Groceries & market" },
-  "Clothes": { bucket: "wants", sub: "Shopping & clothes" },
-  "Phone": { bucket: "needs", sub: "Phone & internet" },
-  "Subscriptions": { bucket: "wants", sub: "Subscriptions & apps" },
-  "Miscellaneous": { bucket: "needs", sub: "Groceries & market" },
-  "Post-Tax Retirement Savings": { bucket: "savings", sub: "Retirement (CPF/SRS)" },
+  // Pre-20/60/20 taxonomy
+  "Rent / Mortgage": { bucket: "needs", sub: "Housing" },
+  "Car Payment / Transportation": { bucket: "needs", sub: "Transport" },
+  "Debt Payments": { bucket: "needs", sub: "Loan payments" },
+  "Clothes": { bucket: "wants", sub: "Shopping" },
+  "Miscellaneous": { bucket: "needs", sub: "Groceries" },
+  "Post-Tax Retirement Savings": { bucket: "savings", sub: "Retirement" },
   "Stocks": { bucket: "savings", sub: "Investments" },
-  "Vacations": { bucket: "savings", sub: "Family travel fund" },
-  "Gifts": { bucket: "wants", sub: "Gifts & celebrations" },
+  "Vacations": { bucket: "savings", sub: "Travel fund" },
   "Long Term Emergency Fund": { bucket: "savings", sub: "Emergency fund" },
-  "Guilt-Free Spending": { bucket: "wants", sub: "Eating out & cafes" },
+  "Guilt-Free Spending": { bucket: "wants", sub: "Eating out" },
+  // Previous long-form 20/60/20 sub names (shipped briefly) -> short labels
+  "Retirement (CPF/SRS)":       { bucket: "savings", sub: "Retirement" },
+  "Home / renovation goal":     { bucket: "savings", sub: "Home goal" },
+  "Family travel fund":         { bucket: "savings", sub: "Travel fund" },
+  "Housing loan / rent":        { bucket: "needs",   sub: "Housing" },
+  "Loan payments (car, etc.)":  { bucket: "needs",   sub: "Loan payments" },
+  "Utilities & bills":          { bucket: "needs",   sub: "Utilities" },
+  "Groceries & market":         { bucket: "needs",   sub: "Groceries" },
+  "Transport / petrol":         { bucket: "needs",   sub: "Transport" },
+  "Insurance premiums":         { bucket: "needs",   sub: "Insurance" },
+  "Medical & dental":           { bucket: "needs",   sub: "Medical" },
+  "School fees / tuition":      { bucket: "needs",   sub: "School fees" },
+  "Phone & internet":           { bucket: "needs",   sub: "Phone" },
+  "Maid / childcare help":      { bucket: "needs",   sub: "Childcare" },
+  "Eating out & cafes":         { bucket: "wants",   sub: "Eating out" },
+  "Holidays & staycations":     { bucket: "wants",   sub: "Holidays" },
+  "Shopping & clothes":         { bucket: "wants",   sub: "Shopping" },
+  "Entertainment & movies":     { bucket: "wants",   sub: "Entertainment" },
+  "Hobbies & sports":           { bucket: "wants",   sub: "Hobbies" },
+  "Gifts & celebrations":       { bucket: "wants",   sub: "Gifts" },
+  "Subscriptions & apps":       { bucket: "wants",   sub: "Subscriptions" },
+  "Gym / club memberships":     { bucket: "wants",   sub: "Memberships" },
 };
 
 const BUCKET_BY_SUB = new Map<string, BucketKey>();
@@ -326,7 +344,7 @@ export function toBudgetBucket(category: string): { bucket: BucketKey; sub: stri
   // inside Savings so the user sees them while scanning their savings bucket.
   if (category.startsWith("Goal:")) return { bucket: "savings", sub: "Savings goals" };
   if (category in LEGACY_CATEGORY_MAP) return LEGACY_CATEGORY_MAP[category];
-  return { bucket: "needs", sub: "Groceries & market" };
+  return { bucket: "needs", sub: "Groceries" };
 }
 
 export interface GroupDef {

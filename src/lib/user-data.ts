@@ -99,7 +99,7 @@ export async function loadUserData(userId: number): Promise<UserDataResult> {
             : "Unknown";
       let category = typeof row.category === "string" && row.category ? row.category : "Miscellaneous";
       if (type === "credit") {
-        category = "Net monthly income";
+        category = "Net income";
       } else if (INCOME_SET.has(category)) {
         const fixed = keywordCategorize(particulars, "debit");
         category = INCOME_SET.has(fixed) ? "Miscellaneous" : fixed;

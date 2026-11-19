@@ -111,7 +111,7 @@ export default function ImportFlow({ initialPerson, embedded, onClose }: ImportF
           </Link>
         )}
         <h1 className={styles.title}>Import statement</h1>
-        <p className={styles.subtitle}>Upload a bank statement (PDF, CSV, or TXT).</p>
+        <p className={styles.subtitle}>{process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true" ? "Upload a bank statement (PDF, CSV, or TXT)." : "Upload a bank statement in CSV format."}</p>
       </header>
 
       <section className={styles.card}>
@@ -167,7 +167,7 @@ export default function ImportFlow({ initialPerson, embedded, onClose }: ImportF
               </div>
             ) : (
               <div>
-                <div className={styles.dropTitle}>Drop a PDF, CSV, or TXT here</div>
+                <div className={styles.dropTitle}>Drop a CSV statement here</div>
                 <div className={styles.dropHint}>Max 10 MB</div>
               </div>
             )}
@@ -175,7 +175,9 @@ export default function ImportFlow({ initialPerson, embedded, onClose }: ImportF
               ref={inputRef}
               type="file"
               hidden
-              accept=".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+              accept={process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
+                ? ".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                : ".csv,text/csv"}
               onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
             />
           </div>

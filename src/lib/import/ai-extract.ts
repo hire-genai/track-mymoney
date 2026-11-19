@@ -25,7 +25,7 @@ export interface ValidateResult {
  * still error out if the text is garbage.
  */
 export async function validateBankStatement(text: string): Promise<ValidateResult> {
-  if (!claudeConfigured()) return { ok: true, reason: "validation skipped (Claude not configured)" };
+  if (!claudeConfigured()) return { ok: true, reason: "validation skipped (LLM not configured)" };
   const sample = text.slice(0, 4000);
   const system =
     "You decide whether a document is a bank or credit-card statement. Reply with ONE JSON object: " +
@@ -34,7 +34,7 @@ export async function validateBankStatement(text: string): Promise<ValidateResul
     "Invoices, receipts, bills, contracts, resumes, notes, and random PDFs are NOT statements. " +
     "Respond with JSON only, no prose.";
   const raw = await callClaude(`Document text (first ~4000 chars):\n\n${sample}`, {
-    system, maxTokens: 300, timeoutMs: VALIDATE_TIMEOUT_MS,
+    system, maxTokens: 300, timeoutMs: VALIDATE_TIMEOUT_MS, jsonResponse: true,
   });
   const parsed = extractJson<{ isStatement?: boolean; reason?: string }>(raw);
   if (!parsed) return { ok: true, reason: "validation skipped" };
@@ -93,7 +93,7 @@ export async function aiExtractTransactions(text: string): Promise<ExtractedTxn[
   for (let i = 0; i < chunks.length; i++) {
     const raw = await callClaude(
       `Segment ${i + 1}/${chunks.length}:\n\n${chunks[i]}`,
-      { system, maxTokens: 8000, timeoutMs: EXTRACT_TIMEOUT_MS },
+      { system, maxTokens: 8000, timeoutMs: EXTRACT_TIMEOUT_MS, jsonResponse: true },
     );
     const parsed = extractJson<ExtractionResp>(raw);
     if (!parsed?.transactions) continue;

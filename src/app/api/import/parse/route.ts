@@ -20,6 +20,12 @@ const SALARY_RX = /\b(salary|sal\s*cr|sal\s*credit|payroll|wages)\b/i;
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
+// Feature flag: PDF uploads disabled by default. Set ENABLE_PDF_UPLOAD=true
+// to re-enable (and mirror NEXT_PUBLIC_ENABLE_PDF_UPLOAD=true for the client).
+function pdfUploadEnabled(): boolean {
+  return process.env.ENABLE_PDF_UPLOAD === "true";
+}
+
 function reqId(): string {
   const n = Math.floor(performance.now() * 1000).toString(36);
   const r = Math.floor((performance.now() * 7919) % 1e9).toString(36);
@@ -74,6 +80,18 @@ export async function POST(request: Request) {
   const mime = file.type || "application/octet-stream";
   const lowerName = name.toLowerCase();
   const isPdf = lowerName.endsWith(".pdf") || mime === "application/pdf";
+
+  if (isPdf && !pdfUploadEnabled()) {
+    return NextResponse.json(
+      {
+        error: "Only CSV statements are supported. Please upload a CSV.",
+        code: "UNSUPPORTED_FORMAT",
+        detail: "PDF uploads are not accepted. Most banks offer a CSV download in their statements page, or you can convert a PDF to CSV before uploading.",
+        reqId: id,
+      },
+      { status: 415 },
+    );
+  }
   const isCsv = lowerName.endsWith(".csv") || mime === "text/csv";
   const isTxt = lowerName.endsWith(".txt") || mime === "text/plain";
   const isXlsx =
@@ -161,18 +179,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const validation = await validateBankStatement(text);
-  debug.push(`[route] validator ok=${validation.ok} reason="${validation.reason}"`);
-  if (!validation.ok) {
-    return NextResponse.json(
-      {
-        error: "This file doesn't look like a bank statement",
-        code: "DOC_NOT_STATEMENT",
-        detail: validation.reason,
-        reqId: id,
-      },
-      { status: 400 },
-    );
+  // Skip the LLM statement-validator for structured spreadsheet uploads (CSV
+  // and XLSX). The CSV parser's own header detection is a stricter structural
+  // check — if it finds a date column plus particulars/amount columns the file
+  // IS a statement, and we should never let a flaky LLM validator block it.
+  if (!(isCsv || isXlsx)) {
+    const validation = await validateBankStatement(text);
+    debug.push(`[route] validator ok=${validation.ok} reason="${validation.reason}"`);
+    if (!validation.ok) {
+      return NextResponse.json(
+        {
+          error: "This file doesn't look like a bank statement",
+          code: "DOC_NOT_STATEMENT",
+          detail: validation.reason,
+          reqId: id,
+        },
+        { status: 400 },
+      );
+    }
+  } else {
+    debug.push(`[route] validator skipped for ${isCsv ? "CSV" : "XLSX"} (structural check only)`);
   }
 
   const result = isCsv || isXlsx ? parseCsvText(text) : parseStatementText(text);
@@ -190,9 +216,27 @@ export async function POST(request: Request) {
     result.transactions.length < 3 ||
     (dateHits > 5 && result.transactions.length / dateHits < LOW_CONFIDENCE_RATIO);
 
-  if (lowConfidence) {
-    debug.push(`[route] regex low-confidence (txns=${result.transactions.length}, dateHits=${dateHits}) — asking LLM to extract`);
-    const aiTxns = await aiExtractTransactions(text);
+  // Always run the LLM extractor for PDF uploads — bank PDF layouts vary too
+  // much for the regex to be reliable. Also retry for CSV/XLSX when the
+  // structural parser got nothing.
+  const needsRetry =
+    lowConfidence ||
+    isPdf ||
+    ((isCsv || isXlsx) && result.transactions.length === 0);
+  if (needsRetry) {
+    debug.push(`[route] invoking LLM extractor (txns=${result.transactions.length}, dateHits=${dateHits}, isPdf=${isPdf})`);
+    let aiTxns: Awaited<ReturnType<typeof aiExtractTransactions>> = [];
+    const MAX_ATTEMPTS = (isCsv || isXlsx || isPdf) ? 3 : 1;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      try {
+        aiTxns = await aiExtractTransactions(text);
+        if (aiTxns.length > 0) break;
+        debug.push(`[route] LLM extractor attempt ${attempt} returned 0 — ${attempt < MAX_ATTEMPTS ? "retrying" : "giving up"}`);
+      } catch (err) {
+        debug.push(`[route] LLM extractor attempt ${attempt} threw: ${(err as Error).message}`);
+      }
+      if (attempt < MAX_ATTEMPTS) await new Promise((r) => setTimeout(r, 500 * attempt));
+    }
     debug.push(`[route] LLM extractor returned ${aiTxns.length} transactions`);
     if (aiTxns.length > result.transactions.length) {
       const promoted: ParsedTransaction[] = aiTxns.map((t) => {
@@ -216,7 +260,11 @@ export async function POST(request: Request) {
       {
         error: "No transactions could be extracted",
         code: "NO_TRANSACTIONS",
-        detail: "The file is readable but we could not find any transaction rows. Please upload a bank or credit-card statement (PDF/CSV/TXT).",
+        detail: (isCsv || isXlsx)
+          ? "We read the file but could not identify a Date column plus Debit/Credit (or Amount) columns. Make sure the CSV has a header row with 'Date', 'Particulars'/'Narration', and 'Withdrawals'/'Deposits' (or 'Amount')."
+          : isPdf
+          ? "We extracted text from the PDF but could not find transaction rows. Scanned/image-only PDFs need OCR — please upload a text-based bank PDF, or export the statement as CSV."
+          : "The file is readable but we could not find any transaction rows. Please upload a bank or credit-card statement (PDF/CSV/TXT).",
         reqId: id,
       },
       { status: 400 },
@@ -239,7 +287,7 @@ export async function POST(request: Request) {
     const tx = result.transactions[i];
     let cat = r.category;
     if (tx.type === "credit") {
-      cat = "Net monthly income";
+      cat = "Net income";
     } else if (INCOME_SET.has(cat)) {
       cat = keywordCategorize(tx.particulars, "debit");
       if (INCOME_SET.has(cat)) cat = "Miscellaneous";

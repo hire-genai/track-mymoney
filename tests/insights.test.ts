@@ -111,12 +111,14 @@ test("aggregateSubHistory: sums sub-category spend across months, sorted desc", 
   };
   const multi = buildMultiMonthInsights(months, (m) => data[m] ?? []);
   const subs = aggregateSubHistory(multi);
-  // Sorted desc by total: Housing (12000) > Eating out (1000) > Shopping (400)
+  // Sorted desc by total: Housing (12000) > Eating out (1000) > Shopping (400).
+  // Inputs use the legacy sub names on purpose — the taxonomy aliases them to
+  // the new short labels via LEGACY_CATEGORY_MAP before aggregation.
   assert.equal(subs.length, 3);
-  assert.equal(subs[0].sub, "Housing loan / rent");
+  assert.equal(subs[0].sub, "Housing");
   assert.equal(subs[0].total, 12000);
   assert.equal(subs[0].bucket, "needs");
-  assert.equal(subs[1].sub, "Eating out & cafes");
+  assert.equal(subs[1].sub, "Eating out");
   assert.equal(subs[1].total, 1000);
   assert.equal(subs[1].bucket, "wants");
   // Monthly average uses window length (3), not non-zero months.

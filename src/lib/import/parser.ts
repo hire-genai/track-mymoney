@@ -138,23 +138,33 @@ export function parseStatementText(raw: string): ParseResult {
 
     if (nums.length >= 2) {
       const lastIdx = nums.length - 1;
-      for (let cand = lastIdx - 1; cand >= 0; cand--) {
-        const candAmount = nums[cand].value;
-        const candBalance = nums[lastIdx].value;
-        if (prevBalance !== null) {
-          const delta = candBalance - prevBalance;
-          if (Math.abs(delta - candAmount) < RECONCILE_TOL) {
-            amount = candAmount; balance = candBalance; type = "credit";
-            particularsEndIdx = nums[cand].index; break;
+      outer: for (let cand = lastIdx - 1; cand >= 0; cand--) {
+        // Try both orderings: (amount, balance) and (balance, amount).
+        // Some banks (e.g. UCO Bank) emit credit rows where the Deposits
+        // column text is extracted AFTER the Balance column, producing
+        // "<balance><amount>" instead of "<amount><balance>".
+        const pairs: Array<[number, number]> = [[cand, lastIdx], [lastIdx, cand]];
+        for (const [amtIdx, balIdx] of pairs) {
+          const candAmount = nums[amtIdx].value;
+          const candBalance = nums[balIdx].value;
+          if (prevBalance !== null) {
+            const delta = candBalance - prevBalance;
+            if (Math.abs(delta - candAmount) < RECONCILE_TOL) {
+              amount = candAmount; balance = candBalance; type = "credit";
+              particularsEndIdx = Math.min(nums[amtIdx].index, nums[balIdx].index); break outer;
+            }
+            if (Math.abs(delta + candAmount) < RECONCILE_TOL) {
+              amount = candAmount; balance = candBalance; type = "debit";
+              particularsEndIdx = Math.min(nums[amtIdx].index, nums[balIdx].index); break outer;
+            }
+          } else if (amtIdx === cand) {
+            // First row — no prior balance to reconcile against; keep the
+            // original "<amount> <balance>" assumption and lean on the
+            // credit-hint heuristic.
+            amount = candAmount; balance = candBalance;
+            type = FIRST_ROW_CREDIT_HINT.test(line) ? "credit" : "debit";
+            particularsEndIdx = nums[cand].index; break outer;
           }
-          if (Math.abs(delta + candAmount) < RECONCILE_TOL) {
-            amount = candAmount; balance = candBalance; type = "debit";
-            particularsEndIdx = nums[cand].index; break;
-          }
-        } else {
-          amount = candAmount; balance = candBalance;
-          type = FIRST_ROW_CREDIT_HINT.test(line) ? "credit" : "debit";
-          particularsEndIdx = nums[cand].index; break;
         }
       }
     }
@@ -231,36 +241,70 @@ export function parseCsvText(raw: string): ParseResult {
     return { transactions, unparsed: [], debug, warnings };
   }
 
-  const headerRow = splitCsvRow(lines[0]);
-  const headerIdx: Record<string, number> = {};
-  headerRow.forEach((h, i) => {
-    headerIdx[h.toLowerCase().trim()] = i;
-  });
+  // Many bank CSVs prefix the real table with account-info rows (name, branch,
+  // address, statement period, etc.) and repeat the header on every page.
+  // Scan the first ~40 rows for the real header: one that contains a date-ish
+  // column AND either a particulars-ish or amount-ish column.
+  const HEADER_SCAN_LIMIT = Math.min(lines.length, 40);
+  const DATE_HEADER_HINTS = ["date", "txn date", "transaction date", "value date", "posting date"];
+  const PARTICULARS_HEADER_HINTS = ["particular", "description", "narration", "details", "remark"];
+  const AMOUNT_HEADER_HINTS = ["withdrawal", "deposit", "debit", "credit", "amount", "dr ", "cr "];
 
-  function findCol(candidates: string[]): number {
+  function colsFromHeader(row: string[]): Record<string, number> {
+    const idx: Record<string, number> = {};
+    row.forEach((h, i) => { idx[h.toLowerCase().trim()] = i; });
+    return idx;
+  }
+  function find(idx: Record<string, number>, candidates: string[]): number {
     for (const c of candidates) {
-      for (const key of Object.keys(headerIdx)) {
-        if (key.includes(c)) return headerIdx[key];
+      for (const key of Object.keys(idx)) {
+        if (key.includes(c)) return idx[key];
       }
     }
     return -1;
   }
 
-  const dateCol = findCol(["date", "txn date", "transaction date"]);
-  const particularsCol = findCol(["particular", "description", "narration", "details", "remark"]);
-  const withdrawalCol = findCol(["withdrawal", "debit", "dr "]);
-  const depositCol = findCol(["deposit", "credit", "cr "]);
-  const amountCol = findCol(["amount"]);
+  let headerLineNo = -1;
+  let headerIdx: Record<string, number> = {};
+  for (let i = 0; i < HEADER_SCAN_LIMIT; i++) {
+    const row = splitCsvRow(lines[i]);
+    const idx = colsFromHeader(row);
+    const hasDate = find(idx, DATE_HEADER_HINTS) >= 0;
+    const hasParticulars = find(idx, PARTICULARS_HEADER_HINTS) >= 0;
+    const hasAmount = find(idx, AMOUNT_HEADER_HINTS) >= 0;
+    if (hasDate && (hasParticulars || hasAmount)) {
+      headerLineNo = i;
+      headerIdx = idx;
+      break;
+    }
+  }
 
-  debug.push(`[csv] columns: date=${dateCol}, particulars=${particularsCol}, wd=${withdrawalCol}, dep=${depositCol}, amount=${amountCol}`);
-
-  if (dateCol < 0) {
-    debug.push(`[csv] no date column — falling back to text parser`);
+  if (headerLineNo < 0) {
+    debug.push(`[csv] no header row found in first ${HEADER_SCAN_LIMIT} lines — falling back to text parser`);
     return parseStatementText(raw);
   }
 
-  for (let i = 1; i < lines.length; i++) {
-    const cols = splitCsvRow(lines[i]);
+  const dateCol = find(headerIdx, DATE_HEADER_HINTS);
+  const particularsCol = find(headerIdx, PARTICULARS_HEADER_HINTS);
+  const withdrawalCol = find(headerIdx, ["withdrawal", "debit", "dr "]);
+  const depositCol = find(headerIdx, ["deposit", "credit", "cr "]);
+  const amountCol = find(headerIdx, ["amount"]);
+
+  debug.push(`[csv] header at line ${headerLineNo}; columns: date=${dateCol}, particulars=${particularsCol}, wd=${withdrawalCol}, dep=${depositCol}, amount=${amountCol}`);
+
+  // Normalised signature of the header row, used to skip repeats mid-file.
+  const headerSig = Object.keys(headerIdx).sort().join("|");
+
+  for (let i = headerLineNo + 1; i < lines.length; i++) {
+    // Skip repeated headers and page/summary marker rows that banks interleave
+    // between pages (e.g. UCO's "Page N of N" and "Statement of Account ...").
+    const rawLine = lines[i];
+    if (/^\s*,*\s*page\s+\d+\s+of\s+\d+\s*,*\s*$/i.test(rawLine)) continue;
+    if (/transaction\s+summary|opening\s+balance|closing\s+balance|statement\s+of\s+account/i.test(rawLine)) continue;
+    const peek = splitCsvRow(rawLine);
+    const peekSig = Object.keys(colsFromHeader(peek)).sort().join("|");
+    if (peekSig === headerSig) continue;
+    const cols = peek;
     const dateStr = cols[dateCol] ?? "";
     const dateMatch = DATE_RX.exec(dateStr);
     if (!dateMatch) continue;

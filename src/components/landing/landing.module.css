@@ -3523,3 +3523,354 @@
   .priceBig { font-size: 46px; }
   .priceCardFeatured { transform: none; }
 }
+
+/* ───────── Showcase v2 — faithful product preview ───────── */
+.scHeadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.scMonthChip {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f172a;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+/* Smart Budget — 4-column preview */
+.scBudgetCols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+.scBudgetCol {
+  padding: 12px 12px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.scBudgetCol::before {
+  content: "";
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--sc-accent, #10b981);
+}
+.scBudgetTop {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; font-weight: 800; color: #475569;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.scBudgetPct {
+  font-size: 10px;
+  color: var(--sc-accent, #10b981);
+  background: #f0fdf4;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.scBudgetName { color: #0f172a; }
+.scBudgetAmt {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0d1117;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.scBudgetMeta { font-size: 11.5px; color: #64748b; }
+.scBudgetMeta b { color: #0f172a; font-weight: 700; font-variant-numeric: tabular-nums; }
+.scBudgetChip {
+  margin-top: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  align-self: flex-start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.scChip_received { background: #e0f2fe; color: #075985; }
+.scChip_under    { background: #dcfce7; color: #047857; }
+.scChip_over     { background: #fee2e2; color: #b91c1c; }
+
+/* Action Plan */
+.scPlanBaseline {
+  border: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #f8fafc, #ffffff);
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 6px;
+}
+.scPlanLbl {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #64748b;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.scPlanBaselineGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.scPlanBaselineGrid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.scPlanBaselineGrid span {
+  font-size: 10.5px;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+.scPlanBaselineGrid strong {
+  font-size: 15px;
+  color: #0d1117;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.scPlanBaselineGrid strong em {
+  font-style: normal;
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 600;
+  margin-left: 2px;
+}
+.scPlanBaselineGrid small {
+  font-size: 10.5px;
+  color: #f59e0b;
+  font-weight: 700;
+}
+.scPlanSliders {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.scPlanSlider {
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+.scPlanSliderHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #0f172a;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.scPlanWas {
+  color: #94a3b8;
+  font-weight: 600;
+  text-decoration: line-through;
+  font-size: 11.5px;
+}
+.scPlanTrack {
+  position: relative;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+}
+.scPlanFill {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  border-radius: 999px;
+}
+.scPlanThumb {
+  position: absolute;
+  top: 50%;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 6px rgba(13,17,23,0.18);
+  border: 2px solid #fff;
+}
+
+/* Goals */
+.scGoalCard {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px;
+  background: linear-gradient(180deg, #f0fdf4, #ffffff);
+  margin-top: 6px;
+}
+.scGoalBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #0e7490;
+  background: #ecfeff;
+  border: 1px solid #a5f3fc;
+  padding: 3px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+.scGoalName {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+.scGoalAmt {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0d1117;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+.scGoalAmt span {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 600;
+  margin-left: 4px;
+}
+.scGoalBar {
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+.scGoalBar > div { height: 100%; border-radius: 999px; }
+.scGoalMeta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+.scGoalTips {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.scGoalTip {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.scGoalTip strong {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.scGoalTip span {
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+/* Household — 4 tiles */
+.scHhGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+.scHhTile {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  padding: 10px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+.scHhTile::before {
+  content: "";
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.scHh_income::before  { background: linear-gradient(90deg,#475569,#94a3b8); }
+.scHh_savings::before { background: linear-gradient(90deg,#059669,#10b981); }
+.scHh_needs::before   { background: linear-gradient(90deg,#0284c7,#38bdf8); }
+.scHh_wants::before   { background: linear-gradient(90deg,#d97706,#fbbf24); }
+.scHhHead {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.scHhName {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.scHhDelta {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #334155;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
+}
+.scHhRow {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 11.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+.scHhRow strong {
+  font-size: 12.5px;
+  color: #0d1117;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.scHhTrack {
+  height: 5px;
+  background: #f1f5f9;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 1px 0 4px;
+}
+.scHhBarMine   { height: 100%; background: linear-gradient(90deg,#10b981,#059669); border-radius: 999px; }
+.scHhBarTheirs { height: 100%; background: linear-gradient(90deg,#818cf8,#4f46e5); border-radius: 999px; }
+
+@media (max-width: 900px) {
+  .scBudgetCols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scHhGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .scPlanBaselineGrid { grid-template-columns: 1fr; }
+  .scGoalTips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

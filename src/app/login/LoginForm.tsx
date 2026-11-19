@@ -96,12 +96,16 @@ export default function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, code, name }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; isAdmin?: boolean };
       if (!res.ok) {
         setError(data.error || "Verification failed.");
         return;
       }
-      router.replace(next);
+      // If the user hit /login directly (no explicit `next`), route admins to
+      // /admin and everyone else to /dashboard. An explicit `next` still wins.
+      const explicitNext = searchParams.get("next");
+      const dest = explicitNext ? next : data.isAdmin ? "/admin" : "/dashboard";
+      router.replace(dest);
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
