@@ -89,9 +89,13 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
   return (
     <header className={styles.topbar}>
       <div className={styles.brand}>
-        <div className={styles.brandMark}>T</div>
+        <div className={styles.brandMark} aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <path d="M2 14 L6 6 L9 10 L13 3 L16 9" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
         <div className={styles.brandText}>
-          Track-<strong>MyMoney</strong>
+          Track<strong>-MyMoney</strong>
         </div>
       </div>
 

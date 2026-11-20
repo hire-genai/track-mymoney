@@ -22,8 +22,10 @@ export async function GET() {
   let plan = await getUserPlan(user.id);
 
   // Self-heal — only when Stripe is configured and the local row looks like
-  // it might be stale (user says they paid but we still see Free).
-  if (plan.plan === "free" && stripeConfigured()) {
+  // it might be stale (user says they paid but we still see Free). Skip when
+  // the plan is inherited from a household initiator — self-heal targets the
+  // user's own Stripe customer, not the initiator's.
+  if (plan.plan === "free" && plan.inheritedFromUserId == null && stripeConfigured()) {
     try {
       await ensureSchema();
       const q = sql();
@@ -70,5 +72,9 @@ export async function GET() {
     hasSubscription: Boolean(plan.stripeSubscriptionId),
     uploads: { used: quota.used, limit: quota.limit, remaining: quota.limit == null ? null : Math.max(0, quota.limit - quota.used) },
     features,
+    inheritedFrom: plan.inheritedFromUserId
+      ? { userId: plan.inheritedFromUserId, name: plan.inheritedFromName }
+      : null,
+    hasOwnSubscription: Boolean(plan.ownStripeSubscriptionId),
   });
 }

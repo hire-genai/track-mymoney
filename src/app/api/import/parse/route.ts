@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 // line existed (dev-only concern; idempotent via the __tmmIteratorShim flag).
 installIteratorShim();
 import { getSessionUser } from "@/lib/auth";
+import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
 import { parseStatementText, parseCsvText, type ParsedTransaction } from "@/lib/import/parser";
 import { aiCategorize } from "@/lib/import/ai-categorize";
 import { validateBankStatement, aiExtractTransactions } from "@/lib/import/ai-extract";
@@ -44,6 +45,14 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+
+  // Rate limit: LLM-backed parsing is the costliest path. Per-user AND per-IP
+  // ceilings catch both logged-in abuse and shared-IP botnets.
+  const ip = clientIp(request);
+  const userLimit = await checkRateLimit(`parse:user:${user.id}`, 10, 60);
+  if (!userLimit.ok) return rateLimitedResponse(userLimit);
+  const ipLimit = await checkRateLimit(`parse:ip:${ip}`, 20, 60);
+  if (!ipLimit.ok) return rateLimitedResponse(ipLimit);
 
   let form: FormData;
   try {

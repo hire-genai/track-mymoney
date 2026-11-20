@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { getHouseholdInitiator } from "@/lib/plans";
 import SubscribeClient from "./SubscribeClient";
 import type { PlanKey } from "@/lib/stripe";
 
@@ -24,6 +25,11 @@ export default async function SubscribePage({
   if (!user) {
     const next = encodeURIComponent(`/subscribe?plan=${plan}`);
     redirect(`/login?next=${next}`);
+  }
+
+  // Partner-side users cannot subscribe — plan is inherited from initiator.
+  if (await getHouseholdInitiator(user.id)) {
+    redirect("/profile");
   }
 
   return (

@@ -21,6 +21,7 @@ interface Subscription {
     household: boolean;
     aiAdviser: boolean;
   };
+  inheritedFrom: { userId: number; name: string } | null;
 }
 
 const PLAN_NAME: Record<PlanKey, string> = {
@@ -96,6 +97,7 @@ export default function ProfileClient({
   const [busy, setBusy] = useState<"portal" | "pro_monthly" | "pro_annual" | "logout" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const isInherited = subscription.inheritedFrom != null;
   const isPaid = subscription.plan !== "free";
   const activeStatus = subscription.status != null && ["active", "trialing"].includes(subscription.status);
   const statusVariant = !isPaid
@@ -211,47 +213,59 @@ export default function ProfileClient({
 
           {error && <div className={styles.error}>{error}</div>}
 
-          <div className={styles.heroActions}>
-            {isPaid ? (
-              <>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={() => void openPortal()}
-                  disabled={busy === "portal"}
-                >
-                  {busy === "portal" ? "Opening…" : "Manage billing & invoices"}
-                </button>
-                <button
-                  type="button"
-                  className={styles.btnOutline}
-                  onClick={() => void openPortal()}
-                  disabled={busy === "portal"}
-                >
-                  Cancel subscription
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={() => void upgrade("pro_annual")}
-                  disabled={busy === "pro_annual"}
-                >
-                  {busy === "pro_annual" ? "Opening…" : "Upgrade to Pro Annual · $30/yr"}
-                </button>
-                <button
-                  type="button"
-                  className={styles.btnOutline}
-                  onClick={() => void upgrade("pro_monthly")}
-                  disabled={busy === "pro_monthly"}
-                >
-                  {busy === "pro_monthly" ? "Opening…" : "Try Pro Monthly · $5/mo"}
-                </button>
-              </>
-            )}
-          </div>
+          {isInherited ? (
+            <div style={{ marginTop: 14, padding: 14, borderRadius: 10, background: "var(--bg-subtle)", border: "1px solid var(--border-soft)", fontSize: 14, lineHeight: 1.5 }}>
+              <div style={{ fontWeight: 600, marginBottom: 4 }}>
+                ♥ Included in {subscription.inheritedFrom!.name}&apos;s household
+              </div>
+              <div style={{ color: "var(--fg-muted)" }}>
+                You get the same <b>{PLAN_NAME[subscription.plan]}</b> benefits — <b>no payment required from you</b> while you&apos;re linked.
+                Billing, payment method, and cancellation are managed by {subscription.inheritedFrom!.name}.
+              </div>
+            </div>
+          ) : (
+            <div className={styles.heroActions}>
+              {isPaid ? (
+                <>
+                  <button
+                    type="button"
+                    className={styles.btnPrimary}
+                    onClick={() => void openPortal()}
+                    disabled={busy === "portal"}
+                  >
+                    {busy === "portal" ? "Opening…" : "Manage billing & invoices"}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.btnOutline}
+                    onClick={() => void openPortal()}
+                    disabled={busy === "portal"}
+                  >
+                    Cancel subscription
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={styles.btnPrimary}
+                    onClick={() => void upgrade("pro_annual")}
+                    disabled={busy === "pro_annual"}
+                  >
+                    {busy === "pro_annual" ? "Opening…" : "Upgrade to Pro Annual · $30/yr"}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.btnOutline}
+                    onClick={() => void upgrade("pro_monthly")}
+                    disabled={busy === "pro_monthly"}
+                  >
+                    {busy === "pro_monthly" ? "Opening…" : "Try Pro Monthly · $5/mo"}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Usage + card on file */}
@@ -282,6 +296,7 @@ export default function ProfileClient({
             )}
           </section>
 
+          {!isInherited && (
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Payment method</h2>
             <div className={styles.payRow}>
@@ -312,6 +327,7 @@ export default function ProfileClient({
               </Link>
             )}
           </section>
+          )}
         </div>
 
         {/* Feature grid */}
@@ -328,7 +344,7 @@ export default function ProfileClient({
               );
             })}
           </div>
-          {!isPaid && (
+          {!isPaid && !isInherited && (
             <div className={styles.upsellRow}>
               <div>
                 <div className={styles.upsellTitle}>Unlock everything</div>

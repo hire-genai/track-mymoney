@@ -14,7 +14,7 @@ interface InviteInfo {
   role?: "initiator" | "partner" | "solo";
   canInvite?: boolean;
   incomingPending?: { from: { name: string; email: string }; token: string; expiresAt: string } | null;
-  history: Array<{ id: number; email: string; status: string; createdAt: string; expiresAt: string }>;
+  history: Array<{ id: number; email: string; status: string; createdAt: string; expiresAt: string; acceptedAt: string | null; revokedAt: string | null }>;
 }
 
 interface PartnerSummary {
@@ -104,6 +104,24 @@ export default function HouseholdTab() {
     } finally { setBusy(false); }
   }
 
+  const [revokePartnerOpen, setRevokePartnerOpen] = useState(false);
+  const [partnerDetailsOpen, setPartnerDetailsOpen] = useState(false);
+  async function doRevokePartner() {
+    setRevokePartnerOpen(false);
+    setBusy(true); setError(null); setNotice(null);
+    try {
+      const res = await fetch(`/api/household/partner`, { method: "DELETE" });
+      const data = await res.json() as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not revoke partner access");
+      setNotice("Partner access revoked. You can send a new invite anytime.");
+      setPartnerSummary(null);
+      await loadInvite();
+      await loadPartner();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally { setBusy(false); }
+  }
+
   if (!authenticated) {
     return (
       <div className={styles.wrap}>
@@ -136,6 +154,50 @@ export default function HouseholdTab() {
             ? <>Compared with <b>{invite!.partner!.name}</b>. Only monthly bucket totals are shared — transactions stay private on both sides.</>
             : <>Invite your partner to compare monthly budgets side-by-side. Each of you keeps your own account.</>}
         </p>
+        {partnered && invite?.role === "initiator" && (() => {
+          const accepted = invite.history.find((h) => h.status === "accepted");
+          const fmtDate = (iso: string | null | undefined) =>
+            iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }) : "—";
+          return (
+            <div style={{ marginTop: 10, border: "1px solid var(--border-soft)", borderRadius: 10, overflow: "hidden" }}>
+              <button
+                type="button"
+                onClick={() => setPartnerDetailsOpen((o) => !o)}
+                aria-expanded={partnerDetailsOpen}
+                style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "var(--bg-subtle)", border: "none", cursor: "pointer", fontSize: 13, textAlign: "left" }}
+              >
+                <span style={{ fontSize: 11, color: "var(--fg-muted)", flex: "0 0 auto", transform: partnerDetailsOpen ? "rotate(90deg)" : "none", transition: "transform 120ms" }}>▸</span>
+                <span style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px", flex: "1 1 auto", minWidth: 0 }}>
+                  <span style={{ display: "inline-flex", alignItems: "baseline", gap: 6, minWidth: 0 }}>
+                    <b style={{ whiteSpace: "nowrap" }}>{invite.partner!.name}</b>
+                    <span style={{ color: "var(--fg-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>· {invite.partner!.email}</span>
+                  </span>
+                  <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "0 10px", fontSize: 12, color: "var(--fg-muted)" }}>
+                    <span style={{ whiteSpace: "nowrap" }}>Sent {fmtDate(accepted?.createdAt)}</span>
+                    <span style={{ whiteSpace: "nowrap" }}>· Accepted {fmtDate(accepted?.acceptedAt)}</span>
+                  </span>
+                </span>
+              </button>
+              {partnerDetailsOpen && (
+                <div style={{ padding: "10px 12px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", borderTop: "1px solid var(--border-soft)" }}>
+                  <button
+                    type="button"
+                    onClick={() => setRevokePartnerOpen(true)}
+                    disabled={busy}
+                    style={{ padding: "6px 14px", border: "1px solid #b91c1c", color: "#b91c1c", background: "transparent", borderRadius: 8, fontSize: 13, cursor: "pointer" }}
+                  >
+                    Revoke partner access
+                  </button>
+                  <span style={{ fontSize: 12, color: "var(--fg-muted)" }}>
+                    Only you (the initiator) can unlink this household.
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+        {partnered && notice && <div style={{ color: "#047857", fontSize: 13, marginTop: 10 }}>✓ {notice}</div>}
+        {partnered && error && <div style={{ color: "#b91c1c", fontSize: 13, marginTop: 10 }}>⚠ {error}</div>}
       </div>
 
       {!partnered && invite?.canInvite === false && (
@@ -238,6 +300,21 @@ export default function HouseholdTab() {
         confirmLabel="Revoke"
         onConfirm={() => void doRevokeInvite()}
         onClose={() => setRevokeTargetId(null)}
+      />
+
+      <ConfirmModal
+        open={revokePartnerOpen}
+        tone="danger"
+        title={`Revoke ${invite?.partner?.name ?? "partner"}'s access?`}
+        body={
+          <>
+            <b>{invite?.partner?.name ?? "Your partner"}</b> will immediately lose shared household access.
+            Their own transactions and account are untouched. You can send a new invite — to anyone, including the same email — right after.
+          </>
+        }
+        confirmLabel="Revoke access"
+        onConfirm={() => void doRevokePartner()}
+        onClose={() => setRevokePartnerOpen(false)}
       />
     </div>
   );

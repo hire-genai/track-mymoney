@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getSessionUser } from "@/lib/auth";
 import { ensureSchema, sql } from "@/lib/db";
+import { getHouseholdInitiator } from "@/lib/plans";
 import { appBaseUrl, priceIdFor, stripe, stripeConfigured, type PlanKey } from "@/lib/stripe";
 
 /**
@@ -26,6 +27,15 @@ export async function POST(request: Request) {
   const plan = body.plan;
   if (plan !== "pro_monthly" && plan !== "pro_annual") {
     return NextResponse.json({ error: "Invalid plan", code: "BAD_PLAN" }, { status: 400 });
+  }
+
+  const initiator = await getHouseholdInitiator(user.id);
+  if (initiator) {
+    return NextResponse.json({
+      error: "Your plan is included in your household",
+      code: "INHERITED_PLAN",
+      detail: `${initiator.name} manages the household subscription — you don't pay while linked.`,
+    }, { status: 403 });
   }
 
   const priceId = priceIdFor(plan);

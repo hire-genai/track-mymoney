@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getSessionUser } from "@/lib/auth";
 import { ensureSchema, sql } from "@/lib/db";
+import { getHouseholdInitiator } from "@/lib/plans";
 import { appBaseUrl, stripe, stripeConfigured, type PlanKey } from "@/lib/stripe";
 
 /**
@@ -21,6 +22,15 @@ export async function POST(request: Request) {
       { error: "Billing not configured", code: "NO_STRIPE_KEY", detail: "STRIPE_SECRET_KEY is not set on the server." },
       { status: 503 },
     );
+  }
+
+  const initiator = await getHouseholdInitiator(user.id);
+  if (initiator) {
+    return NextResponse.json({
+      error: "Your plan is included in your household",
+      code: "INHERITED_PLAN",
+      detail: `${initiator.name} manages the household subscription — you don't need to add a card while linked.`,
+    }, { status: 403 });
   }
 
   let body: { nextPlan?: PlanKey } = {};

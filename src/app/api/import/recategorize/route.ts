@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ensureSchema, sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
 import { aiCategorize, type AiTxn } from "@/lib/import/ai-categorize";
 import { getPrimaryCategory } from "@/lib/finance-data";
 import { allowedCategories } from "@/lib/import/utils";
@@ -37,6 +38,14 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+
+  // Rate limit: recategorize fires a full LLM pass over the user's statements.
+  // Tighter than parse because the payload is bigger.
+  const ip = clientIp(request);
+  const userLimit = await checkRateLimit(`recat:user:${user.id}`, 5, 60);
+  if (!userLimit.ok) return rateLimitedResponse(userLimit);
+  const ipLimit = await checkRateLimit(`recat:ip:${ip}`, 10, 60);
+  if (!ipLimit.ok) return rateLimitedResponse(ipLimit);
 
   let payload: unknown = {};
   try {

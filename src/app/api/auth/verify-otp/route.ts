@@ -7,6 +7,7 @@ import {
   nameFromEmail,
   normalizeEmail,
 } from "@/lib/auth";
+import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
 interface UserRow {
   id: number;
@@ -41,6 +42,13 @@ export async function POST(request: Request) {
   if (!isValidEmail(email) || !/^\d{6}$/.test(code)) {
     return NextResponse.json({ error: "Enter a valid email and 6-digit code" }, { status: 400 });
   }
+
+  // Brute-force guard: 10 attempts/min per IP AND per email.
+  const ip = clientIp(request);
+  const ipLimit = await checkRateLimit(`verify:ip:${ip}`, 10, 60);
+  if (!ipLimit.ok) return rateLimitedResponse(ipLimit);
+  const emailLimit = await checkRateLimit(`verify:email:${email}`, 10, 60);
+  if (!emailLimit.ok) return rateLimitedResponse(emailLimit);
 
   try {
     await ensureSchema();

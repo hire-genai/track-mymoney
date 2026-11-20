@@ -634,9 +634,11 @@ function SubCategoryBlock({ label, bucket, month, txns, authenticated, fmt, sele
         {target !== null && (
           <span
             className={`${styles.scPlanChip} ${over ? styles.scPlanChipOver : under ? styles.scPlanChipUnder : styles.scPlanChipOk}`}
-            title={`Plan: ${fmt(target)} / month${locked ? " · locked" : ""}`}
+            title={`Plan: ${fmt(target)} / month · ${over ? "over" : under ? "under" : "on target"}${locked ? " · locked" : ""}`}
+            aria-label={`Plan ${over ? "over" : under ? "under" : "on"} target ${fmt(target)}`}
           >
-            {locked ? `🔒 ${fmt(target)}` : `${over ? "over" : under ? "under" : "on"} · ${fmt(target)}`}
+            {locked ? "🔒" : over ? "▲" : under ? "▼" : "●"}
+            <span className={styles.scPlanChipNum}>{fmt(target)}</span>
           </span>
         )}
         <button

@@ -331,6 +331,7 @@ export default function Landing() {
               <h5>Learn</h5>
               <a href="#why">Why it matters</a>
               <a href="#how">Getting started</a>
+              <Link href="/banks">Download bank statement</Link>
             </div>
           </div>
         </div>
@@ -383,7 +384,7 @@ function WhySection({ symbol }: { symbol: string }) {
           We show you the <span className={styles.heroGrad}>whole story</span>.
         </h2>
         <p className={styles.whyCompactBody}>
-          Rupees slip through small purchases, forgotten subscriptions, and &ldquo;just this once&rdquo;
+          Money slips through small purchases, forgotten subscriptions, and &ldquo;just this once&rdquo;
           dinners. You feel it — you can&apos;t name it. We turn a raw bank statement into a clear,
           categorized picture in under a minute so you stop guessing and start deciding.
         </p>
@@ -578,6 +579,22 @@ function HowSection({ symbol }: { symbol: string }) {
         </p>
 
         <div className={styles.howModernTimeline}>
+          <Link href="/banks" className={styles.howPreStep}>
+            <div className={styles.howPreStepIcon} aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3v12m0 0l-4-4m4 4l4-4" />
+                <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+              </svg>
+            </div>
+            <div className={styles.howPreStepText}>
+              <div className={styles.howPreStepTag}>First — grab your statement</div>
+              <div className={styles.howPreStepTitle}>Download bank statement</div>
+              <div className={styles.howPreStepBody}>
+                Step-by-step guides for HDFC, DBS, Chase, Barclays and more. We route you to your country automatically.
+              </div>
+            </div>
+            <span className={styles.howPreStepArrow} aria-hidden="true">→</span>
+          </Link>
           <HowStep
             n="01"
             tag="Upload"
@@ -596,7 +613,7 @@ function HowSection({ symbol }: { symbol: string }) {
             n="02"
             tag="AI categorize"
             tagColor="#4f46e5"
-            title="Every rupee labelled, automatically"
+            title="Every transaction labelled, automatically"
             body="Our AI reads merchant names and tags each line into Needs, Wants, Savings. One-click fixes anything it missed."
             bullets={["Groceries, rent, dining, EMI — all tagged", "Learns your overrides", "Works across currencies"]}
             visual={<CategorizeVisual />}
@@ -702,12 +719,13 @@ function UploadVisual() {
 }
 
 function CategorizeVisual() {
+  const money = useLocaleCurrency();
   const rows = [
-    { merchant: "BIG BAZAAR", cat: "Groceries & market", color: "#10b981", amt: "-₹1,840" },
-    { merchant: "UBER TRIP", cat: "Transport / petrol", color: "#4f46e5", amt: "-₹310" },
-    { merchant: "NETFLIX", cat: "Subscriptions & apps", color: "#f59e0b", amt: "-₹649" },
-    { merchant: "SALARY CREDIT", cat: "Net monthly income", color: "#059669", amt: "+₹85,000" },
-    { merchant: "SIP — PARAG PARIKH", cat: "Investments", color: "#9333ea", amt: "-₹10,000" },
+    { merchant: "WHOLE FOODS", cat: "Groceries & market", color: "#10b981", amt: `-${money.format(184)}` },
+    { merchant: "UBER TRIP", cat: "Transport / fuel",     color: "#4f46e5", amt: `-${money.format(31)}` },
+    { merchant: "NETFLIX",   cat: "Subscriptions & apps", color: "#f59e0b", amt: `-${money.format(15)}` },
+    { merchant: "PAYROLL",   cat: "Net monthly income",   color: "#059669", amt: `+${money.format(8500)}` },
+    { merchant: "INDEX FUND", cat: "Investments",         color: "#9333ea", amt: `-${money.format(1000)}` },
   ];
   return (
     <div className={styles.visualFrame}>

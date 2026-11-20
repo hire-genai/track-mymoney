@@ -121,7 +121,7 @@ export default async function LoginPage({
               <span className={styles.mobileSloganEmoji}>💡</span>
               <div>
                 <strong>Awareness beats willpower.</strong>
-                <p>You can&apos;t manage what you can&apos;t see — we show every rupee clearly.</p>
+                <p>You can&apos;t manage what you can&apos;t see — we show every dollar, rupee, or euro clearly.</p>
               </div>
             </div>
             <div className={styles.mobileSloganRow}>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { ensureSchema, sql } from "@/lib/db";
+import { getHouseholdInitiator } from "@/lib/plans";
 import { appBaseUrl, stripe, stripeConfigured } from "@/lib/stripe";
 
 /**
@@ -14,6 +15,15 @@ export async function POST() {
   }
   if (!stripeConfigured()) {
     return NextResponse.json({ error: "Billing not configured", code: "NO_STRIPE_KEY" }, { status: 503 });
+  }
+
+  const initiator = await getHouseholdInitiator(user.id);
+  if (initiator) {
+    return NextResponse.json({
+      error: "Your plan is included in your household",
+      code: "INHERITED_PLAN",
+      detail: `${initiator.name} manages the household subscription — only they can open the billing portal.`,
+    }, { status: 403 });
   }
 
   await ensureSchema();

@@ -111,7 +111,13 @@ export default function ImportFlow({ initialPerson, embedded, onClose }: ImportF
           </Link>
         )}
         <h1 className={styles.title}>Import statement</h1>
-        <p className={styles.subtitle}>{process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true" ? "Upload a bank statement (PDF, CSV, or TXT)." : "Upload a bank statement in CSV format."}</p>
+        <p className={styles.subtitle}>
+          {process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true" ? "Upload a bank statement (PDF, CSV, or TXT)." : "Upload a bank statement in CSV format."}
+          {" · "}
+          <Link href="/banks" style={{ color: "var(--brand, #047857)", textDecoration: "underline" }}>
+            Not sure how to download? See bank guide ↗
+          </Link>
+        </p>
       </header>
 
       <section className={styles.card}>

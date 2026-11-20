@@ -40,6 +40,9 @@ export default async function ProfilePage({
           remaining: quota.limit == null ? null : Math.max(0, quota.limit - quota.used),
         },
         features,
+        inheritedFrom: plan.inheritedFromUserId
+          ? { userId: plan.inheritedFromUserId, name: plan.inheritedFromName ?? "your household initiator" }
+          : null,
       }}
       flashBillingSetup={sp.billing === "setup_success"}
       flashBillingSuccess={sp.billing === "success"}

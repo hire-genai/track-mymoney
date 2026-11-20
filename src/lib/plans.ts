@@ -7,6 +7,13 @@ export interface UserPlan {
   periodEnd: Date | null;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
+  /** Set when the plan is inherited from a household initiator. */
+  inheritedFromUserId: number | null;
+  inheritedFromName: string | null;
+  /** The user's own paid-sub status (independent of inheritance) — used to
+   *  warn partner-side users who still have a personal sub billing them. */
+  ownStripeSubscriptionId: string | null;
+  ownPlan: PlanKey;
 }
 
 export interface PlanLimits {
@@ -63,38 +70,97 @@ export const PLAN_LIMITS: Record<PlanKey, PlanLimits> = {
  */
 const ACTIVE_STATUSES = new Set(["active", "trialing"]);
 
-/** Read the raw subscription row for a user. Returns Free defaults if columns are NULL. */
+interface RawPlanRow {
+  plan: string;
+  plan_status: string | null;
+  plan_period_end: string | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+}
+
+function resolvePlan(r: RawPlanRow | undefined): { plan: PlanKey; status: string | null; periodEnd: Date | null } {
+  if (!r) return { plan: "free", status: null, periodEnd: null };
+  const planIsPaid = r.plan === "pro_monthly" || r.plan === "pro_annual";
+  const stillActive = planIsPaid && r.plan_status != null && ACTIVE_STATUSES.has(r.plan_status);
+  const effective: PlanKey = stillActive
+    ? (r.plan as PlanKey)
+    : (planIsPaid ? "free" : (r.plan as PlanKey));
+  return {
+    plan: effective,
+    status: r.plan_status,
+    periodEnd: r.plan_period_end ? new Date(r.plan_period_end) : null,
+  };
+}
+
+/**
+ * If this user is on the partner-side of an active household (they accepted
+ * an invite that hasn't been revoked), return the initiator's id + name.
+ * Otherwise null.
+ */
+export async function getHouseholdInitiator(userId: number): Promise<{ id: number; name: string } | null> {
+  await ensureSchema();
+  const q = sql();
+  const rows = (await q`
+    SELECT i.from_user_id AS id, u.name
+    FROM users me
+    JOIN partner_invites i ON LOWER(i.to_email) = LOWER(me.email)
+    JOIN users u ON u.id = i.from_user_id
+    WHERE me.id = ${userId}
+      AND me.partner_user_id = i.from_user_id
+      AND i.accepted_at IS NOT NULL
+      AND i.revoked_at IS NULL
+    ORDER BY i.accepted_at DESC
+    LIMIT 1
+  `) as unknown as Array<{ id: number; name: string }>;
+  return rows[0] ?? null;
+}
+
+/**
+ * Read the effective subscription for a user. If the user is partner-side of
+ * a household, the effective plan is inherited from the initiator; the user's
+ * own plan/stripe fields are returned separately so the UI can warn about a
+ * legacy personal subscription that is still billing.
+ */
 export async function getUserPlan(userId: number): Promise<UserPlan> {
   await ensureSchema();
   const q = sql();
   const rows = (await q`
     SELECT plan, plan_status, plan_period_end, stripe_customer_id, stripe_subscription_id
     FROM users WHERE id = ${userId}
-  `) as unknown as Array<{
-    plan: string;
-    plan_status: string | null;
-    plan_period_end: string | null;
-    stripe_customer_id: string | null;
-    stripe_subscription_id: string | null;
-  }>;
-  const r = rows[0];
-  if (!r) {
-    return { plan: "free", status: null, periodEnd: null, stripeCustomerId: null, stripeSubscriptionId: null };
+  `) as unknown as Array<RawPlanRow>;
+  const own = rows[0];
+  const ownResolved = resolvePlan(own);
+
+  const initiator = await getHouseholdInitiator(userId);
+  if (!initiator) {
+    return {
+      plan: ownResolved.plan,
+      status: ownResolved.status,
+      periodEnd: ownResolved.periodEnd,
+      stripeCustomerId: own?.stripe_customer_id ?? null,
+      stripeSubscriptionId: own?.stripe_subscription_id ?? null,
+      inheritedFromUserId: null,
+      inheritedFromName: null,
+      ownStripeSubscriptionId: own?.stripe_subscription_id ?? null,
+      ownPlan: ownResolved.plan,
+    };
   }
-  // If Stripe says the sub is not active, the user effectively has Free access
-  // even if the `plan` column still says pro — we don't downgrade the column
-  // automatically (the webhook does), but we gate features defensively here.
-  const planIsPaid = r.plan === "pro_monthly" || r.plan === "pro_annual";
-  const stillActive = planIsPaid && r.plan_status != null && ACTIVE_STATUSES.has(r.plan_status);
-  const effectivePlan: PlanKey = stillActive
-    ? (r.plan as PlanKey)
-    : (planIsPaid ? "free" : (r.plan as PlanKey));
+
+  const initRows = (await q`
+    SELECT plan, plan_status, plan_period_end, stripe_customer_id, stripe_subscription_id
+    FROM users WHERE id = ${initiator.id}
+  `) as unknown as Array<RawPlanRow>;
+  const init = resolvePlan(initRows[0]);
   return {
-    plan: effectivePlan,
-    status: r.plan_status,
-    periodEnd: r.plan_period_end ? new Date(r.plan_period_end) : null,
-    stripeCustomerId: r.stripe_customer_id,
-    stripeSubscriptionId: r.stripe_subscription_id,
+    plan: init.plan,
+    status: init.status,
+    periodEnd: init.periodEnd,
+    stripeCustomerId: own?.stripe_customer_id ?? null,
+    stripeSubscriptionId: own?.stripe_subscription_id ?? null,
+    inheritedFromUserId: initiator.id,
+    inheritedFromName: initiator.name,
+    ownStripeSubscriptionId: own?.stripe_subscription_id ?? null,
+    ownPlan: ownResolved.plan,
   };
 }
 

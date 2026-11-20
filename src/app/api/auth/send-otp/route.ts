@@ -7,6 +7,7 @@ import {
   normalizeEmail,
 } from "@/lib/auth";
 import { sendOtpEmail } from "@/lib/mailer";
+import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -24,6 +25,15 @@ export async function POST(request: Request) {
   if (!isValidEmail(email)) {
     return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
   }
+
+  // Per-IP ceiling: stops someone cycling emails from one host to mass-mail
+  // OTPs or enumerate accounts. Limit intentionally generous (10/min, 50/hr)
+  // to avoid blocking NAT'd offices sharing a public IP.
+  const ip = clientIp(request);
+  const ipMinute = await checkRateLimit(`otp:ip:${ip}`, 10, 60);
+  if (!ipMinute.ok) return rateLimitedResponse(ipMinute);
+  const ipHour = await checkRateLimit(`otp:ip-hr:${ip}`, 50, 60 * 60);
+  if (!ipHour.ok) return rateLimitedResponse(ipHour);
 
   try {
     await ensureSchema();

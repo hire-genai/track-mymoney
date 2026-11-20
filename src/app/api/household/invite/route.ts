@@ -5,6 +5,7 @@ import { ensureSchema, sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { isValidEmail, normalizeEmail } from "@/lib/auth";
 import { sendPartnerInviteEmail } from "@/lib/mailer";
+import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
 const bodySchema = z.object({ email: z.string().email() });
 
@@ -72,6 +73,7 @@ export async function GET(request: Request) {
       : null,
     history: invites.map((i) => ({
       id: i.id, email: i.to_email, createdAt: i.created_at, expiresAt: i.expires_at,
+      acceptedAt: i.accepted_at, revokedAt: i.revoked_at,
       status: i.accepted_at ? "accepted" : i.revoked_at ? "revoked" : new Date(i.expires_at).getTime() < Date.now() ? "expired" : "pending",
     })),
   });
@@ -80,6 +82,13 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 });
+
+  // Rate limit: invite emails are a spam-vector. 3/hr per user, 20/hr per IP.
+  const ip = clientIp(request);
+  const userLimit = await checkRateLimit(`invite:user:${user.id}`, 3, 60 * 60);
+  if (!userLimit.ok) return rateLimitedResponse(userLimit);
+  const ipLimit = await checkRateLimit(`invite:ip:${ip}`, 20, 60 * 60);
+  if (!ipLimit.ok) return rateLimitedResponse(ipLimit);
 
   let payload: unknown;
   try { payload = await request.json(); }

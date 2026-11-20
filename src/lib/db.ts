@@ -148,5 +148,17 @@ export async function ensureSchema(): Promise<void> {
   `;
   await q`CREATE INDEX IF NOT EXISTS idx_notifications_user_active ON notifications(user_id) WHERE dismissed_at IS NULL`;
 
+  // Rate limiter: one row per (key, bucket_start). Bucket is a fixed-window
+  // (second-granularity) counter. Old rows are opportunistically pruned.
+  await q`
+    CREATE TABLE IF NOT EXISTS rate_limit_hits (
+      bucket_key TEXT NOT NULL,
+      bucket_start TIMESTAMPTZ NOT NULL,
+      hits INT NOT NULL DEFAULT 0,
+      PRIMARY KEY (bucket_key, bucket_start)
+    )
+  `;
+  await q`CREATE INDEX IF NOT EXISTS idx_rate_limit_bucket_start ON rate_limit_hits(bucket_start)`;
+
   ensured = true;
 }

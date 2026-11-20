@@ -111,13 +111,13 @@
 .subcatEmpty .scCount { opacity: 0.6; }
 .subcatEmpty.open { opacity: 1; }
 .subcatEmpty:hover { opacity: 0.85; }
-.subcatHead { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; font-size: 0.8rem; min-width: 0; flex-wrap: nowrap; }
+.subcatHead { display: flex; align-items: center; gap: 6px; padding: 7px 10px; cursor: pointer; font-size: 0.8rem; min-width: 0; flex-wrap: nowrap; }
 .subcatHead:hover { background: var(--bg); }
 .chev { font-size: 0.6rem; color: var(--fg-soft); transition: transform 0.2s; width: 10px; display: inline-block; flex-shrink: 0; }
 .subcat.open .chev { transform: rotate(90deg); }
 .scLabel {
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: 48px;
   font-weight: 600;
   color: var(--fg);
   white-space: nowrap;
@@ -127,18 +127,24 @@
 .scCount { font-size: 0.68rem; color: var(--fg-muted); background: var(--bg-elev); padding: 1px 7px; border-radius: 10px; font-variant-numeric: tabular-nums; border: 1px solid var(--border-soft); flex-shrink: 0; }
 .scTotal { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .scPlanChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 0.62rem;
   font-weight: 700;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  text-transform: lowercase;
   letter-spacing: 0.02em;
-  flex-shrink: 0;
-  max-width: 45%;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.scPlanChipNum {
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 .scPlanChipOk    { background: color-mix(in srgb, #10b981 15%, transparent); color: #047857; }
 .scPlanChipOver  { background: color-mix(in srgb, #e11d48 15%, transparent); color: #be123c; }
