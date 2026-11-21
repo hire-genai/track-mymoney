@@ -273,7 +273,7 @@ export default function UploadSection() {
         <div className={styles.dropIcon}>
           <Icon name="upload" size={20} />
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <h3 className={styles.dropTitle}>
             {authenticated && file ? (
               <>Ready: <strong>{file.name}</strong></>

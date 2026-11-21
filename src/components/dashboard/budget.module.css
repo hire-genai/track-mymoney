@@ -294,7 +294,7 @@
 
 .txnLine {
   display: grid;
-  grid-template-columns: 1fr auto auto 14px;
+  grid-template-columns: 1fr auto auto 20px;
   align-items: center;
   gap: 10px;
   padding: 6px 2px;
@@ -308,20 +308,20 @@
 .txnLineCheck {
   appearance: none;
   -webkit-appearance: none;
-  width: 11px;
-  height: 11px;
+  width: 16px;
+  height: 16px;
   margin: 0;
   justify-self: end;
-  border: 1px solid var(--border);
-  border-radius: 3px;
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
   background: var(--bg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   cursor: pointer;
   position: relative;
-  opacity: 0.55;
+  opacity: 0.85;
   transition: opacity 120ms ease, border-color 120ms ease, background 120ms ease;
 }
-.txnLine:hover .txnLineCheck { opacity: 1; }
+.txnLine:hover .txnLineCheck { opacity: 1; border-color: var(--brand); }
 .txnLineCheck:checked {
   background: var(--brand);
   border-color: var(--brand);
@@ -330,16 +330,16 @@
 .txnLineCheck:checked::after {
   content: "";
   position: absolute;
-  left: 2px;
-  top: -1px;
-  width: 4px;
-  height: 7px;
-  border-right: 1.5px solid #fff;
-  border-bottom: 1.5px solid #fff;
+  left: 4px;
+  top: 0px;
+  width: 5px;
+  height: 10px;
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
   transform: rotate(45deg);
 }
-.txnLineCheckSpacer { width: 11px; height: 11px; justify-self: end; }
-.txnLineWithCat { grid-template-columns: 1fr auto auto auto 14px; }
+.txnLineCheckSpacer { width: 16px; height: 16px; justify-self: end; }
+.txnLineWithCat { grid-template-columns: 1fr auto auto auto 20px; }
 .txnLineCat {
   font-size: 0.68rem;
   font-weight: 600;
@@ -467,7 +467,7 @@
 .searchTable { display: flex; flex-direction: column; }
 .searchRow {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, auto) minmax(0, auto) 14px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, auto) minmax(0, auto) 20px;
   align-items: center;
   gap: 10px;
   padding: 6px 2px;

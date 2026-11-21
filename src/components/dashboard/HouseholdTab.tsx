@@ -40,7 +40,7 @@ interface PartnerSummary {
  *     ever cross the user boundary.
  */
 export default function HouseholdTab() {
-  const { authenticated, currentMonth, txns } = useFinance();
+  const { authenticated, currentMonth, txns, planFeatures } = useFinance();
   const currency = useCurrency();
   const { mask } = useHideAmounts();
   const fmt = useCallback((v: number) => mask(currency.format(v, currentMonth)), [mask, currency, currentMonth]);
@@ -246,9 +246,10 @@ export default function HouseholdTab() {
             <button
               type="button" className={styles.simCta}
               onClick={sendInvite}
-              disabled={busy || !emailInput.includes("@") || !!invite?.pendingInvite}
+              disabled={busy || !emailInput.includes("@") || !!invite?.pendingInvite || !planFeatures.household}
+              title={!planFeatures.household ? "Inviting a partner is a Pro feature — upgrade to unlock." : undefined}
             >
-              {busy ? "Sending…" : "Send invite"}
+              {busy ? "Sending…" : planFeatures.household ? "Send invite" : "Send invite (Pro)"}
             </button>
           </div>
           {notice && <div style={{ color: "#047857", fontSize: 13, marginTop: 10 }}>✓ {notice}</div>}

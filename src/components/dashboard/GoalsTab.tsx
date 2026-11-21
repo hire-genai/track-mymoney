@@ -37,6 +37,7 @@ export default function GoalsTab() {
     goalPartnerSplit,
     updateGoalStatus,
     currentMonth,
+    planFeatures,
   } = useFinance();
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -100,8 +101,10 @@ export default function GoalsTab() {
           type="button"
           className={styles.btnPrimary}
           onClick={() => setModalOpen(true)}
+          disabled={!planFeatures.goals}
+          title={planFeatures.goals ? "Create a new goal" : "Creating goals is a Pro feature — upgrade to unlock."}
         >
-          <Icon name="plus" size={14} /> New goal
+          <Icon name="plus" size={14} /> {planFeatures.goals ? "New goal" : "New goal (Pro)"}
         </button>
       </div>
 

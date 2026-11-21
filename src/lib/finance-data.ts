@@ -231,7 +231,7 @@ export const INVEST_SUBS = ["Post-Tax Retirement Savings", "Stocks", "Add your o
 
 export const BASE_SAVINGS_SUBS = ["Vacations", "Gifts", "Long Term Emergency Fund", "Add your own here (savings)"];
 
-export const INCOME_SUBS = ["Net income", "Salary", "Rent", "Others"];
+export const INCOME_SUBS = ["Salary", "Rental Income", "Other income"];
 
 export const GUILT_SUBS = ["Guilt-Free Spending"];
 
@@ -273,6 +273,7 @@ export const NEEDS_BUCKET_SUBS = [
   "Medical",
   "School fees",
   "Credit Card",
+  "Other needs",
 ];
 
 export const WANTS_BUCKET_SUBS = [
@@ -284,6 +285,7 @@ export const WANTS_BUCKET_SUBS = [
   "Gifts",
   "Subscriptions",
   "Memberships",
+  "Other wants",
 ];
 
 export const BUCKET_SUBS: Record<BucketKey, string[]> = {

@@ -71,6 +71,11 @@ interface FinanceCtx {
   requestImportFor: (id: PersonId) => void;
   /** Signed-in user id, or null in demo/unauthenticated mode. */
   userId: number | null;
+  /** Effective plan (honors household inheritance). Null in demo/unauth. */
+  plan: "free" | "pro_monthly" | "pro_annual" | null;
+  /** Feature flags derived from the effective plan. In demo/unauth the full
+   *  feature set is unlocked so the public demo stays usable. */
+  planFeatures: { manualTxns: boolean; actionPlan: boolean; goals: boolean; household: boolean; aiAdviser: boolean };
 }
 
 const Context = createContext<FinanceCtx | null>(null);
@@ -95,7 +100,13 @@ interface ProviderProps {
   importsByPerson?: Record<PersonId, number>;
   /** Signed-in user id — namespace for per-user localStorage (custom sub-categories, etc.). */
   userId?: number | null;
+  /** Effective plan from the server. */
+  plan?: "free" | "pro_monthly" | "pro_annual" | null;
+  /** Feature flags from PLAN_LIMITS, computed server-side. */
+  planFeatures?: { manualTxns: boolean; actionPlan: boolean; goals: boolean; household: boolean; aiAdviser: boolean };
 }
+
+const DEMO_FEATURES = { manualTxns: true, actionPlan: true, goals: true, household: true, aiAdviser: true };
 
 export function FinanceProvider({
   children,
@@ -104,7 +115,10 @@ export function FinanceProvider({
   authenticated = false,
   importsByPerson: importsByPersonProp,
   userId = null,
+  plan = null,
+  planFeatures,
 }: ProviderProps) {
+  const planFeaturesResolved = planFeatures ?? DEMO_FEATURES;
   const seedTxns: TxnStore = initialTxns ?? buildDemoTxns();
   const importsByPerson: Record<PersonId, number> = importsByPersonProp ?? { A: 0, B: 0 };
   const importsCount = importsByPerson.A + importsByPerson.B;
@@ -443,6 +457,8 @@ export function FinanceProvider({
       registerImportPicker,
       requestImportFor,
       userId,
+      plan,
+      planFeatures: planFeaturesResolved,
     }),
     [
       activePerson,
@@ -452,6 +468,8 @@ export function FinanceProvider({
       moveTransaction,
       openCategories,
       userId,
+      plan,
+      planFeaturesResolved,
       toggleCategory,
       openCoupleGroups,
       toggleCoupleGroup,

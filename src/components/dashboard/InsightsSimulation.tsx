@@ -6,7 +6,7 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { useHideAmounts } from "@/context/HideAmountsContext";
 import { useFinance } from "@/context/FinanceContext";
 import { aggregateSubHistory, type MultiMonthInsights, type SubCategoryHistory } from "@/lib/insights";
-import { BUCKET_LABELS, BUCKET_RATIOS, type BucketKey } from "@/lib/finance-data";
+import { BUCKET_LABELS, BUCKET_RATIOS, CURRENT_MONTH, type BucketKey } from "@/lib/finance-data";
 import { useSpendingPlan } from "@/context/SpendingPlanContext";
 import type { Goal } from "@/lib/types";
 import budget from "./budget.module.css";
@@ -52,7 +52,12 @@ function keyOf(h: SubCategoryHistory): string { return `${h.bucket}::${h.sub}`; 
  */
 export default function InsightsSimulation({ multi }: Props) {
   const currency = useCurrency();
-  const { currentMonth, addGoal, goals } = useFinance();
+  const { addGoal, goals, planFeatures } = useFinance();
+  // Action Plan always anchors to the real current month — independent of the
+  // month the user is browsing in Smart Budget. Switching months there
+  // shouldn't retroactively change which month a plan is applied to.
+  const currentMonth = CURRENT_MONTH;
+  const canLockPlan = planFeatures.actionPlan;
   const { mask } = useHideAmounts();
   const router = useRouter();
   const { setTargetsForMonths, isMonthLocked, unlockMonth, clearMonth, plannedMonths, targets: storedTargets } = useSpendingPlan();
@@ -313,10 +318,14 @@ export default function InsightsSimulation({ multi }: Props) {
                   type="button"
                   className={styles.simCta}
                   onClick={commit}
-                  disabled={!anyTrim}
-                  title={`Lock plan for ${months.length} month${months.length === 1 ? "" : "s"} and create a matching Savings goal`}
+                  disabled={!anyTrim || !canLockPlan}
+                  title={
+                    !canLockPlan
+                      ? "Locking a plan is a Pro feature — upgrade to unlock."
+                      : `Lock plan for ${months.length} month${months.length === 1 ? "" : "s"} and create a matching Savings goal`
+                  }
                 >
-                  🔒 Lock plan & create Goal
+                  {canLockPlan ? "🔒 Lock plan & create Goal" : "🔒 Lock plan (Pro)"}
                 </button>
               </>
             )}

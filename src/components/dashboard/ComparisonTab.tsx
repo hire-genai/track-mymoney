@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useFinance } from "@/context/FinanceContext";
+import { CURRENT_MONTH } from "@/lib/finance-data";
 import { buildMultiMonthInsights } from "@/lib/insights";
 import { BucketMeters, HealthCheck } from "./InsightsSurfaces";
 import InsightsTrendStrip from "./InsightsTrendStrip";
@@ -17,7 +18,10 @@ function monthDate(m: string): Date { return new Date(`1 ${m}`); }
  * This is now the app's default landing surface (Dashboard tab was dropped).
  */
 export default function ComparisonTab() {
-  const { activePerson, currentMonth, txns } = useFinance();
+  const { activePerson, txns } = useFinance();
+  // Action Plan always anchors to the real current month, not the month the
+  // user has selected in Smart Budget.
+  const currentMonth = CURRENT_MONTH;
 
   // Build the 6-month window used as the planning baseline.
   //
