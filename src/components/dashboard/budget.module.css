@@ -220,6 +220,15 @@
 }
 .manualAddSave { background: var(--brand); color: #fff; border-color: var(--brand); }
 .manualAddSave:disabled, .manualAddCancel:disabled { opacity: 0.5; cursor: not-allowed; }
+.manualAddError {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 7px;
+  font-size: 0.78rem;
+}
 
 .txnManualBadge {
   display: inline-block; margin-right: 4px;

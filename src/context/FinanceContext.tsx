@@ -263,27 +263,30 @@ export function FinanceProvider({
         return;
       }
 
-      try {
-        const res = await fetch("/api/transactions/manual", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ person, isoDate, category, type, amount, particulars }),
-        });
-        if (!res.ok) throw new Error(`manual txn insert failed: ${res.status}`);
-        const data = await res.json() as { transaction: { id: string } };
-        setTxns((prev) => ({
-          ...prev,
-          [person]: {
-            ...prev[person],
-            [month]: [
-              ...(prev[person]?.[month] ?? []),
-              { id: data.transaction.id, date: dateDisplay, particulars, amount, type, category, primaryCategory: getPrimaryCategory(category) },
-            ],
-          },
-        }));
-      } catch (e) {
-        console.error(e);
+      const res = await fetch("/api/transactions/manual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ person, isoDate, category, type, amount, particulars }),
+      });
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const err = await res.json() as { error?: string; detail?: string; code?: string };
+          detail = err.detail || err.error || err.code || detail;
+        } catch { /* ignore */ }
+        throw new Error(detail);
       }
+      const data = await res.json() as { transaction: { id: string } };
+      setTxns((prev) => ({
+        ...prev,
+        [person]: {
+          ...prev[person],
+          [month]: [
+            ...(prev[person]?.[month] ?? []),
+            { id: data.transaction.id, date: dateDisplay, particulars, amount, type, category, primaryCategory: getPrimaryCategory(category) },
+          ],
+        },
+      }));
     },
     [authenticated],
   );

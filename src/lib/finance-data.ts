@@ -231,7 +231,7 @@ export const INVEST_SUBS = ["Post-Tax Retirement Savings", "Stocks", "Add your o
 
 export const BASE_SAVINGS_SUBS = ["Vacations", "Gifts", "Long Term Emergency Fund", "Add your own here (savings)"];
 
-export const INCOME_SUBS = ["Gross income", "Net income"];
+export const INCOME_SUBS = ["Net income", "Salary", "Rent", "Others"];
 
 export const GUILT_SUBS = ["Guilt-Free Spending"];
 
@@ -272,8 +272,7 @@ export const NEEDS_BUCKET_SUBS = [
   "Insurance",
   "Medical",
   "School fees",
-  "Phone",
-  "Childcare",
+  "Credit Card",
 ];
 
 export const WANTS_BUCKET_SUBS = [
@@ -322,7 +321,10 @@ const LEGACY_CATEGORY_MAP: Record<string, { bucket: BucketKey; sub: string } | n
   "Medical & dental":           { bucket: "needs",   sub: "Medical" },
   "School fees / tuition":      { bucket: "needs",   sub: "School fees" },
   "Phone & internet":           { bucket: "needs",   sub: "Phone" },
-  "Maid / childcare help":      { bucket: "needs",   sub: "Childcare" },
+  "Maid / childcare help":      { bucket: "needs",   sub: "Credit Card" },
+  // Renamed / removed sub-categories kept routable for pre-existing rows.
+  "Childcare":                  { bucket: "needs",   sub: "Credit Card" },
+  "Phone":                      { bucket: "needs",   sub: "Utilities" },
   "Eating out & cafes":         { bucket: "wants",   sub: "Eating out" },
   "Holidays & staycations":     { bucket: "wants",   sub: "Holidays" },
   "Shopping & clothes":         { bucket: "wants",   sub: "Shopping" },

@@ -12,8 +12,8 @@ interface Rule {
 }
 
 const CREDIT_RULES: Rule[] = [
-  { category: "Net income", keywords: ["int.pd", "interest paid", "salary", "sal cr"] },
-  { category: "Net income", keywords: ["imps", "neft cr", "rtgs"] },
+  { category: "Salary", keywords: ["salary", "sal cr", "payroll"] },
+  { category: "Net income", keywords: ["int.pd", "interest paid", "imps", "neft cr", "rtgs"] },
 ];
 
 const DEBIT_RULES: Rule[] = [
@@ -21,8 +21,7 @@ const DEBIT_RULES: Rule[] = [
   { category: "Miscellaneous", keywords: ["sms chrg", "cgst", "sgst", "service charge", "bank chrg", "atm chrg", "min bal"] },
 
   // Utilities / phone — distinct from "store"
-  { category: "Phone", keywords: ["myjio", "jio recharge", "airtel prepaid", "vi prepaid", "mobile recharge"] },
-  { category: "Utilities", keywords: ["uppowercorp", "powercorp", "electricity", "bijli bill", "water bill", "gas bill", "broadband", "bsnl", "mahanagargas"] },
+  { category: "Utilities", keywords: ["myjio", "jio recharge", "airtel prepaid", "vi prepaid", "mobile recharge", "uppowercorp", "powercorp", "electricity", "bijli bill", "water bill", "gas bill", "broadband", "bsnl", "mahanagargas"] },
 
   // Transport, logistics, travel
   { category: "Car Payment / Transportation", keywords: ["irctc", "uber", "ola ", "rapido", "fuel", "petrol", "diesel", "hpcl", "iocl", "bpcl", "ekart", "xpressbees", "flipkart logistics", "delhivery"] },

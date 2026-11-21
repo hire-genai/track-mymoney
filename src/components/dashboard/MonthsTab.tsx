@@ -389,19 +389,6 @@ function IncomeCard({ month, income, rows, subs, authenticated, fmt, selected, o
           );
         })}
       </div>
-      <button type="button" className={styles.addSubcat} onClick={() => setAddOpen(true)}>
-        + Add sub-category
-      </button>
-      {addOpen && (
-        <AddSubcatDialog
-          title="income"
-          tagline="Salary, interest, refunds, or any inbound credit."
-          placeholder={INCOME_SUBS[0]}
-          existing={[...INCOME_SUBS, ...customSubs]}
-          onCancel={() => setAddOpen(false)}
-          onSave={(name) => { saveNewSub(name); setAddOpen(false); }}
-        />
-      )}
     </div>
   );
 }
@@ -483,19 +470,6 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
           );
         })}
       </div>
-      <button type="button" className={styles.addSubcat} onClick={() => setAddOpen(true)}>
-        + Add sub-category
-      </button>
-      {addOpen && (
-        <AddSubcatDialog
-          title={BUCKET_LABELS[bucket].label.toLowerCase()}
-          tagline={BUCKET_LABELS[bucket].tagline}
-          placeholder={BUCKET_SUBS[bucket][0]}
-          existing={[...BUCKET_SUBS[bucket], ...customSubs]}
-          onCancel={() => setAddOpen(false)}
-          onSave={(name) => { saveNewSub(name); setAddOpen(false); }}
-        />
-      )}
       <ConfirmModal
         open={confirmDelete !== null}
         tone="danger"
@@ -681,6 +655,8 @@ function SubCategoryBlock({ label, bucket, month, txns, authenticated, fmt, sele
                 particulars: input.particulars,
               });
               setAddOpen(false);
+              // If addManualTransaction throws, onSubmit's await re-throws and
+              // AddManualTxnForm catches it → form stays open with the error.
             }}
           />
         )}
@@ -717,6 +693,7 @@ function AddManualTxnForm({ month, category, onCancel, onSubmit }: {
   const [amount, setAmount] = useState("");
   const [particulars, setParticulars] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const amt = Number(amount);
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(isoDate) && Number.isFinite(amt) && amt > 0 && particulars.trim().length > 0;
@@ -724,8 +701,11 @@ function AddManualTxnForm({ month, category, onCancel, onSubmit }: {
   async function submit() {
     if (!valid || busy) return;
     setBusy(true);
+    setError(null);
     try {
       await onSubmit({ isoDate, amount: amt, particulars: particulars.trim().slice(0, 280) });
+    } catch (e) {
+      setError((e as Error).message || "Could not add transaction");
     } finally {
       setBusy(false);
     }
@@ -751,6 +731,7 @@ function AddManualTxnForm({ month, category, onCancel, onSubmit }: {
           maxLength={280}
         />
       </div>
+      {error && <div className={styles.manualAddError}>{error}</div>}
       <div className={styles.manualAddActions}>
         <button type="button" className={styles.manualAddCancel} onClick={onCancel} disabled={busy}>Cancel</button>
         <button type="button" className={styles.manualAddSave} onClick={submit} disabled={!valid || busy}>
