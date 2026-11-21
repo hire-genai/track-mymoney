@@ -30,6 +30,27 @@ function fmtPlainNum(v: number): string {
   return Math.round(v).toLocaleString();
 }
 
+/**
+ * Sort sub-category names by total amount (highest first). Zero-amount subs
+ * keep their original declared order at the bottom so the UI still groups
+ * empty-but-expected rows predictably.
+ */
+function sortSubsByAmount(names: readonly string[], subs: Map<string, Transaction[]>): string[] {
+  const totals = new Map<string, number>();
+  for (const name of names) {
+    const list = subs.get(name) ?? [];
+    let sum = 0;
+    for (const t of list) sum += t.amount;
+    totals.set(name, sum);
+  }
+  const indexed = names.map((n, i) => ({ name: n, i, total: totals.get(n) ?? 0 }));
+  indexed.sort((a, b) => {
+    if (b.total !== a.total) return b.total - a.total;
+    return a.i - b.i; // stable fallback: declared order
+  });
+  return indexed.map((x) => x.name);
+}
+
 interface BucketTotals {
   actual: number;
   target: number;
@@ -167,7 +188,8 @@ export default function MonthsTab() {
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.hero}>
+      <div className={styles.toolbarSticky}>
+        <div className={styles.hero}>
         <div className={styles.brand}>
           <div className={styles.brandMark}>
             <span>20</span>
@@ -219,6 +241,46 @@ export default function MonthsTab() {
         </div>
       </div>
 
+      <div className={styles.searchBar}>
+        <div className={styles.searchField}>
+          <svg
+            className={styles.searchIcon}
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            className={styles.searchInput}
+            placeholder="Search transactions, categories, merchants…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search transactions"
+          />
+          {search && (
+            <button
+              type="button"
+              className={styles.searchInlineClear}
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+              title="Clear"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      </div>
+      </div>
+
       {uploadOpen && (
         <div className={styles.moveOverlay} onClick={() => setUploadOpen(false)}>
           <div className={styles.uploadSheet} onClick={(e) => e.stopPropagation()}>
@@ -235,20 +297,6 @@ export default function MonthsTab() {
       <UnclassifiedSection month={currentMonth} />
 
       <MonthPlanBanner month={currentMonth} fmt={fmtMoney} />
-
-      <div className={styles.searchBar}>
-        <input
-          type="search"
-          className={styles.searchInput}
-          placeholder="Search, Map, Rearrange — take control of your finance"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="Search transactions"
-        />
-        {search && (
-          <button type="button" className={styles.searchClear} onClick={() => setSearch("")}>Clear</button>
-        )}
-      </div>
 
       {search.trim() && (
         <SearchResults
@@ -354,7 +402,10 @@ function IncomeCard({ month, income, rows, subs, authenticated, fmt, selected, o
     try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* noop */ }
   }
 
-  const subNames = [...INCOME_SUBS, ...customSubs];
+  const subNames = useMemo(() => {
+    const all = [...INCOME_SUBS, ...customSubs];
+    return sortSubsByAmount(all, subs);
+  }, [customSubs, subs]);
   const rowCount = rows.length;
   return (
     <div className={styles.bucket} data-bucket="income">
@@ -427,7 +478,10 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
   }
 
   const customSet = new Set(customSubs);
-  const subNames = [...BUCKET_SUBS[bucket], ...customSubs];
+  const subNames = useMemo(
+    () => sortSubsByAmount([...BUCKET_SUBS[bucket], ...customSubs], data.subs),
+    [bucket, customSubs, data.subs],
+  );
   const chipClass =
     data.chip === "ok" ? styles.chipOk :
     data.chip === "over" ? styles.chipOver : styles.chipUnder;
