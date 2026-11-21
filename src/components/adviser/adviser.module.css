@@ -171,3 +171,99 @@
   cursor: pointer;
 }
 .inputRow button:disabled { background: color-mix(in srgb, var(--brand) 40%, var(--border)); cursor: not-allowed; }
+
+/* Upgrade/pricing card shown when Free user hits the AI Adviser gate. */
+.upgradeWrap {
+  margin: 8px 0;
+  padding: 12px;
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+.upgradeIntro {
+  font-size: 13px;
+  color: var(--fg-muted);
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+.upgradeGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.upgradeCard {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 10px 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.upgradeCardFeatured {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.15);
+}
+.upgradeBadge {
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  letter-spacing: 0.08em;
+}
+.upgradeName {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.upgradePrice {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--fg);
+  margin: 4px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+.upgradePrice span { font-size: 12px; font-weight: 600; vertical-align: top; }
+.upgradePrice small { font-size: 10px; font-weight: 500; color: var(--fg-soft); margin-left: 2px; }
+.upgradeNote { font-size: 10px; color: var(--brand-dark); font-weight: 600; margin-bottom: 4px; }
+.upgradeFeatures {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 10px;
+  font-size: 11px;
+  color: var(--fg-muted);
+  line-height: 1.4;
+  flex: 1;
+}
+.upgradeFeatures li { padding: 2px 0; }
+.upgradeFeatures li::before { content: "✓ "; color: var(--brand); font-weight: 700; }
+.upgradeMuted { color: var(--fg-soft); opacity: 0.7; }
+.upgradeMuted::before { content: "" !important; }
+.upgradeCta {
+  display: block;
+  text-align: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.upgradeCta:hover { background: var(--bg-subtle); }
+.upgradeCtaFeatured {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.upgradeCtaFeatured:hover { background: var(--brand-dark); }
+
+@media (max-width: 480px) {
+  .upgradeGrid { grid-template-columns: 1fr; }
+}

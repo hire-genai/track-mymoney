@@ -6,6 +6,8 @@ import styles from "./adviser.module.css";
 interface Msg {
   role: "user" | "assistant";
   content: string;
+  /** Marks a message that should render the upgrade/pricing card instead of plain text. */
+  kind?: "text" | "upgrade";
 }
 
 const QUICK_QUESTIONS: string[] = [
@@ -54,7 +56,15 @@ export default function MyAdviser() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: next }),
       });
-      const data = (await res.json()) as { ok?: boolean; reply?: string; error?: string; detail?: string };
+      const data = (await res.json()) as { ok?: boolean; reply?: string; error?: string; detail?: string; code?: string };
+      if (res.status === 402 && data.code === "FEATURE_LOCKED") {
+        setMessages((m) => [...m, {
+          role: "assistant",
+          content: data.detail ?? "AI Adviser is a Pro feature.",
+          kind: "upgrade",
+        }]);
+        return;
+      }
       const reply = data.ok
         ? (data.reply ?? "(empty reply)")
         : `Error: ${data.error ?? "unknown"}${data.detail ? ` — ${data.detail}` : ""}`;
@@ -109,9 +119,13 @@ export default function MyAdviser() {
               </div>
             )}
             {messages.map((m, i) => (
-              <div key={i} className={m.role === "user" ? styles.user : styles.assistant}>
-                {m.content}
-              </div>
+              m.kind === "upgrade" ? (
+                <UpgradeCards key={i} intro={m.content} />
+              ) : (
+                <div key={i} className={m.role === "user" ? styles.user : styles.assistant}>
+                  {m.content}
+                </div>
+              )
             ))}
             {sending && <div className={styles.assistant}>…</div>}
           </div>
@@ -131,5 +145,39 @@ export default function MyAdviser() {
         </div>
       )}
     </>
+  );
+}
+
+function UpgradeCards({ intro }: { intro: string }) {
+  return (
+    <div className={styles.upgradeWrap}>
+      <div className={styles.upgradeIntro}>🔒 {intro}</div>
+      <div className={styles.upgradeGrid}>
+        <div className={styles.upgradeCard}>
+          <div className={styles.upgradeName}>Pro Monthly</div>
+          <div className={styles.upgradePrice}><span>$</span>5<small>/mo</small></div>
+          <ul className={styles.upgradeFeatures}>
+            <li>5 bank statements per month</li>
+            <li>Action Plan + Goals + Household</li>
+            <li>Manual transactions</li>
+            <li className={styles.upgradeMuted}>— AI Adviser (Pro Annual only)</li>
+          </ul>
+          <a href="/subscribe?plan=pro_monthly" className={styles.upgradeCta}>Subscribe →</a>
+        </div>
+        <div className={`${styles.upgradeCard} ${styles.upgradeCardFeatured}`}>
+          <div className={styles.upgradeBadge}>BEST VALUE</div>
+          <div className={styles.upgradeName}>Pro Annual</div>
+          <div className={styles.upgradePrice}><span>$</span>30<small>/yr</small></div>
+          <div className={styles.upgradeNote}>~$2.50/mo · save 50%</div>
+          <ul className={styles.upgradeFeatures}>
+            <li><b>AI Adviser — chat with your money</b></li>
+            <li><b>Unlimited</b> bank statements</li>
+            <li>Everything in Pro Monthly</li>
+            <li>Priority support</li>
+          </ul>
+          <a href="/subscribe?plan=pro_annual" className={`${styles.upgradeCta} ${styles.upgradeCtaFeatured}`}>Unlock AI Adviser →</a>
+        </div>
+      </div>
+    </div>
   );
 }

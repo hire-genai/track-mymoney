@@ -264,6 +264,35 @@ export async function POST(request: Request) {
     }
   }
 
+  // Known spending merchants — credits here are almost always parser errors
+  // (balance-delta picked the wrong direction for this row). Force to debit so
+  // these never leak into the Income group as "Other income".
+  const SPEND_MERCHANT_RX = /\b(flipkart|meesho|amazon(?!\s+pay\s+credit)|myntra|ajio|zomato|swiggy|foodpanda|uber|ola|rapido|zepto|blinkit|instamart|dmart|bigbasket|jiomart|netflix|spotify|hotstar|apple\.com|googleplay|google\s+play|starbucks|mcdonald|burgerking|subway|kopitiam|toast\s+box|irctc|makemytrip|goibibo|ixigo|booking\.com|lazypay|simpl|slice|cred\s+cc)\b/i;
+  let flippedCredits = 0;
+  for (const tx of result.transactions) {
+    if (tx.type === "credit" && SPEND_MERCHANT_RX.test(tx.particulars)) {
+      tx.type = "debit";
+      flippedCredits++;
+    }
+  }
+  if (flippedCredits > 0) debug.push(`[route] merchant guard flipped ${flippedCredits} credit→debit`);
+
+  // Dedupe identical rows — some statements repeat the same line across pages,
+  // and the merged-line scan can occasionally emit duplicates.
+  const seenKeys = new Set<string>();
+  const uniqueTxns: typeof result.transactions = [];
+  for (const tx of result.transactions) {
+    const key = `${tx.isoDate}|${tx.type}|${tx.amount.toFixed(2)}|${tx.particulars.trim().toLowerCase()}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    uniqueTxns.push(tx);
+  }
+  const dupes = result.transactions.length - uniqueTxns.length;
+  if (dupes > 0) {
+    debug.push(`[route] removed ${dupes} duplicate transaction row(s)`);
+    result.transactions.splice(0, result.transactions.length, ...uniqueTxns);
+  }
+
   if (result.transactions.length === 0) {
     return NextResponse.json(
       {
