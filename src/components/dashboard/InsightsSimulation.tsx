@@ -222,7 +222,7 @@ export default function InsightsSimulation({ multi }: Props) {
   const wantsBucket = bucketSummary("wants", projected, multi);
 
   return (
-    <section className={styles.planBlock}>
+    <section className={styles.planBlock} data-tour="plan-block">
       <header className={styles.planBlockHead}>
         <div>
           <h2 className={styles.planBlockTitle}>Plan next 6 months</h2>
@@ -308,10 +308,10 @@ export default function InsightsSimulation({ multi }: Props) {
               </>
             ) : (
               <>
-                <button type="button" className={styles.simSecondaryBtn} onClick={simulateFromGap} disabled={!hasData} title="Auto-distribute cuts across every sub-category to close the gap to your 20% savings target">
+                <button type="button" className={styles.simSecondaryBtn} onClick={simulateFromGap} disabled={!hasData} data-tour="simulate" title="Auto-distribute cuts across every sub-category to close the gap to your 20% savings target">
                   ✨ Simulate savings
                 </button>
-                <button type="button" className={styles.simSecondaryBtn} onClick={resetAll} disabled={!anyTrim} title="Zero out every slider">
+                <button type="button" className={styles.simSecondaryBtn} onClick={resetAll} disabled={!anyTrim} data-tour="reset-sliders" title="Zero out every slider">
                   Reset sliders
                 </button>
                 <button
@@ -319,6 +319,7 @@ export default function InsightsSimulation({ multi }: Props) {
                   className={styles.simCta}
                   onClick={commit}
                   disabled={!anyTrim || !canLockPlan}
+                  data-tour="lock-plan"
                   title={
                     !canLockPlan
                       ? "Locking a plan is a Pro feature — upgrade to unlock."

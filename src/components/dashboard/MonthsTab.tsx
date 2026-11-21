@@ -201,7 +201,7 @@ export default function MonthsTab() {
             <p>Save first. Cover essentials. Enjoy the rest.</p>
           </div>
         </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <div data-tour="month-nav" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           {(() => {
             const idx = visibleMonths.indexOf(currentMonth);
             const olderIdx = idx + 1;  // visibleMonths is newest-first
@@ -241,7 +241,7 @@ export default function MonthsTab() {
         </div>
       </div>
 
-      <div className={styles.searchBar}>
+      <div className={styles.searchBar} data-tour="search">
         <div className={styles.searchField}>
           <svg
             className={styles.searchIcon}
@@ -408,7 +408,7 @@ function IncomeCard({ month, income, rows, subs, authenticated, fmt, selected, o
   }, [customSubs, subs]);
   const rowCount = rows.length;
   return (
-    <div className={styles.bucket} data-bucket="income">
+    <div className={styles.bucket} data-bucket="income" data-tour="bucket-income">
       <div className={styles.bucketHead}>
         <div className={styles.bucketTitle}>
           <span className={styles.bucketEmoji}>💰</span>
@@ -491,7 +491,7 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
     `UNDER ${fmtMoney(data.target - data.actual)}`;
 
   return (
-    <div className={styles.bucket} data-bucket={bucket}>
+    <div className={styles.bucket} data-bucket={bucket} data-tour={`bucket-${bucket}`}>
       <div className={styles.bucketHead}>
         <div className={styles.bucketTitle}>
           <span className={styles.bucketEmoji}>{BUCKET_LABELS[bucket].emoji}</span>

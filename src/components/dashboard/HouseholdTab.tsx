@@ -236,7 +236,7 @@ export default function HouseholdTab() {
               </p>
             </div>
           </header>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0 0" }}>
+          <div data-tour="household-invite" style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0 0" }}>
             <input
               type="email" placeholder="partner@example.com"
               value={emailInput} onChange={(e) => setEmailInput(e.target.value)}

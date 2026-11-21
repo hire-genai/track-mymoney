@@ -130,8 +130,8 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
             ?
           </button>
         )}
-        <GlobalCurrencyPicker />
-        <HideAmountsToggle />
+        <span data-tour="currency" style={{ display: "inline-flex" }}><GlobalCurrencyPicker /></span>
+        <span data-tour="hide-amounts" style={{ display: "inline-flex" }}><HideAmountsToggle /></span>
         {user && <NotificationsBell />}
 
         {user ? (

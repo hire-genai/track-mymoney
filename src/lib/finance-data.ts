@@ -273,6 +273,7 @@ export const NEEDS_BUCKET_SUBS = [
   "Medical",
   "School fees",
   "Credit Card",
+  "Tax",
   "Other needs",
 ];
 

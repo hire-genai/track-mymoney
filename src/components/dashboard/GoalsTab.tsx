@@ -102,13 +102,14 @@ export default function GoalsTab() {
           className={styles.btnPrimary}
           onClick={() => setModalOpen(true)}
           disabled={!planFeatures.goals}
+          data-tour="new-goal"
           title={planFeatures.goals ? "Create a new goal" : "Creating goals is a Pro feature — upgrade to unlock."}
         >
           <Icon name="plus" size={14} /> {planFeatures.goals ? "New goal" : "New goal (Pro)"}
         </button>
       </div>
 
-      <div className={styles.infoNote}>
+      <div className={styles.infoNote} data-tour="goals-purpose">
         <Icon name="info" size={14} />
         <span>
           Goals auto-complete when the target is reached. You can <strong>Cancel</strong>,{" "}

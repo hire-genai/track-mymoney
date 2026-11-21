@@ -19,7 +19,10 @@ const CREDIT_RULES: Rule[] = [
 
 const DEBIT_RULES: Rule[] = [
   // Charges first — short, specific tokens that would otherwise be swallowed.
-  { category: "Miscellaneous", keywords: ["sms chrg", "cgst", "sgst", "service charge", "bank chrg", "atm chrg", "min bal"] },
+  { category: "Miscellaneous", keywords: ["sms chrg", "service charge", "bank chrg", "atm chrg", "min bal"] },
+
+  // Tax payments (income tax, GST, foreign worker levy, property tax, …)
+  { category: "Tax", keywords: ["iras", "itx", "income tax", "property tax", "fwlevy", "foreign worker levy", "cgst", "sgst", " gst ", "vat ", "service tax", "advance tax", "tds "] },
 
   // Utilities / phone — distinct from "store"
   { category: "Utilities", keywords: ["myjio", "jio recharge", "airtel prepaid", "vi prepaid", "mobile recharge", "uppowercorp", "powercorp", "electricity", "bijli bill", "water bill", "gas bill", "broadband", "bsnl", "mahanagargas"] },
