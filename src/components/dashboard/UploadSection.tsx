@@ -244,7 +244,7 @@ export default function UploadSection() {
   }
 
   return (
-    <section className={styles.uploadWrap}>
+    <section className={styles.uploadWrap} data-tour="upload">
       <div
         className={`${styles.dropzone} ${over ? styles.dropzoneOver : ""} ${
           flash ? styles.dropzoneFlash : ""

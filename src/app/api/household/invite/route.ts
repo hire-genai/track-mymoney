@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/auth";
 import { isValidEmail, normalizeEmail } from "@/lib/auth";
 import { sendPartnerInviteEmail } from "@/lib/mailer";
 import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
+import { requireFeature } from "@/lib/plans";
 
 const bodySchema = z.object({ email: z.string().email() });
 
@@ -82,6 +83,21 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 });
+
+  const gate = await requireFeature(user.id, "household");
+  if (!gate.ok) {
+    return NextResponse.json(
+      {
+        error: "Household requires Pro",
+        code: "FEATURE_LOCKED",
+        detail: "Inviting your partner into a household is a Pro feature. Upgrade to share one account.",
+        feature: "household",
+        plan: gate.plan,
+        required: gate.required,
+      },
+      { status: 402 },
+    );
+  }
 
   // Rate limit: invite emails are a spam-vector. 3/hr per user, 20/hr per IP.
   const ip = clientIp(request);

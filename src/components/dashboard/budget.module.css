@@ -560,17 +560,20 @@ select.searchFilterInput {
   .moveDialog { padding: 14px; border-radius: 14px; width: 100%; }
   .moveActions button { padding: 10px 16px; font-size: 0.88rem; border-radius: 10px; }
   .bulkBar {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    transform: none;
-    border-radius: 14px;
-    padding: 10px 14px;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 0.82rem;
+    left: 50%;
+    right: auto;
+    bottom: 14px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    padding: 6px 8px 6px 14px;
+    justify-content: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    max-width: calc(100vw - 24px);
   }
-  .bulkBar button { padding: 8px 14px; font-size: 0.82rem; }
+  .bulkBar > span { display: inline-flex; align-items: baseline; gap: 3px; }
+  .bulkBar button { padding: 6px 12px; font-size: 0.76rem; }
 }
 .addSubcat {
   width: 100%; padding: 7px; margin-top: auto; background: var(--brand-soft);

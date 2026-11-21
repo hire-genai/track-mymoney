@@ -192,6 +192,33 @@ export interface UploadQuota {
   plan: PlanKey;
 }
 
+export type FeatureKey = keyof PlanLimits["features"];
+
+/**
+ * Check whether the user's effective plan unlocks a given feature. Honors
+ * household inheritance — a member of a household on a pro initiator's plan
+ * gets the initiator's features.
+ */
+export async function hasFeature(userId: number, feature: FeatureKey): Promise<boolean> {
+  const p = await getUserPlan(userId);
+  return PLAN_LIMITS[p.plan].features[feature];
+}
+
+/**
+ * Guard for API routes — returns the effective plan if the feature is on,
+ * or a human label of the plan that's blocking (for the error detail).
+ */
+export async function requireFeature(
+  userId: number,
+  feature: FeatureKey,
+): Promise<{ ok: true; plan: PlanKey } | { ok: false; plan: PlanKey; required: "pro_monthly" | "pro_annual" }> {
+  const p = await getUserPlan(userId);
+  if (PLAN_LIMITS[p.plan].features[feature]) return { ok: true, plan: p.plan };
+  // AI Adviser requires Annual; everything else is on from Pro Monthly.
+  const required: "pro_monthly" | "pro_annual" = feature === "aiAdviser" ? "pro_annual" : "pro_monthly";
+  return { ok: false, plan: p.plan, required };
+}
+
 /** Check whether the user can upload one more statement right now. */
 export async function checkUploadQuota(userId: number): Promise<UploadQuota> {
   const p = await getUserPlan(userId);

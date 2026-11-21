@@ -10,6 +10,8 @@ import { usePwa } from "@/components/pwa/PwaBoot";
 import GlobalCurrencyPicker from "./GlobalCurrencyPicker";
 import HideAmountsToggle from "./HideAmountsToggle";
 import NotificationsBell from "./NotificationsBell";
+import TourModal from "./TourModal";
+import tourStyles from "./tour-modal.module.css";
 import styles from "./dashboard.module.css";
 
 function initials(name: string): string {
@@ -28,7 +30,23 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
   const [loginOpen, setLoginOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [tourOpen, setTourOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const tourKey = user ? `tmm.tour.dismissed.${user.id}` : null;
+
+  useEffect(() => {
+    if (!user || !tourKey) return;
+    try {
+      if (localStorage.getItem(tourKey) !== "1") setTourOpen(true);
+    } catch { /* noop */ }
+  }, [user, tourKey]);
+
+  function closeTour() { setTourOpen(false); }
+  function dismissTourPermanently() {
+    if (!tourKey) return;
+    try { localStorage.setItem(tourKey, "1"); } catch { /* noop */ }
+  }
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -100,6 +118,18 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
       </div>
 
       <div className={styles.topbarRight}>
+        {user && (
+          <button
+            type="button"
+            className={tourStyles.helpBtn}
+            onClick={() => setTourOpen(true)}
+            title="Open feature tour"
+            aria-label="Open feature tour"
+            data-tour="help"
+          >
+            ?
+          </button>
+        )}
         <GlobalCurrencyPicker />
         <HideAmountsToggle />
         {user && <NotificationsBell />}
@@ -161,6 +191,13 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
         )}
       </div>
       {!user && <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />}
+      {user && (
+        <TourModal
+          open={tourOpen}
+          onClose={closeTour}
+          onDismissPermanently={dismissTourPermanently}
+        />
+      )}
       {toast && <div className={styles.topbarToast}>{toast}</div>}
     </header>
   );

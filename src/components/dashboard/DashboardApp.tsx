@@ -70,6 +70,25 @@ export default function DashboardApp({ user }: { user: AuthUser | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  // The in-app tour (mounted in TopBar) dispatches this event to jump the user
+  // to the tab a given slide is describing, so the spotlight can highlight it.
+  useEffect(() => {
+    function onTourSwitch(e: Event) {
+      const detail = (e as CustomEvent<{ tab?: string }>).detail;
+      const next = detail?.tab;
+      if (!next) return;
+      if ((TAB_KEYS as readonly string[]).includes(next)) {
+        setTab(next as TabKey);
+        const params = new URLSearchParams(searchParams.toString());
+        if (next === "comparison") params.delete("tab"); else params.set("tab", next);
+        const qs = params.toString();
+        router.replace(qs ? `/dashboard?${qs}` : "/dashboard", { scroll: false });
+      }
+    }
+    window.addEventListener("tour:switch-tab", onTourSwitch);
+    return () => window.removeEventListener("tour:switch-tab", onTourSwitch);
+  }, [router, searchParams]);
+
   const switchTab = useCallback(
     (next: TabKey) => {
       if (next === tab) return;
@@ -104,6 +123,7 @@ export default function DashboardApp({ user }: { user: AuthUser | null }) {
               aria-label={t.label}
               title={t.label}
               className={`${styles.tabBtn} ${tab === t.key ? styles.tabBtnActive : ""}`}
+              data-tour={`tab-${t.key}`}
               onClick={() => switchTab(t.key)}
             >
               <Icon name={t.icon} size={16} />

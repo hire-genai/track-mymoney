@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ensureSchema, sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { requireFeature } from "@/lib/plans";
 
 const targetSchema = z.object({
   bucket: z.enum(["needs", "wants"]),
@@ -43,6 +44,21 @@ export async function PUT(request: Request) {
   const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 });
+  }
+
+  const gate = await requireFeature(user.id, "actionPlan");
+  if (!gate.ok) {
+    return NextResponse.json(
+      {
+        error: "Action Plan requires Pro",
+        code: "FEATURE_LOCKED",
+        detail: "Saving a monthly spending plan is a Pro feature. Upgrade to lock caps and carry them forward.",
+        feature: "actionPlan",
+        plan: gate.plan,
+        required: gate.required,
+      },
+      { status: 402 },
+    );
   }
 
   let payload: unknown;

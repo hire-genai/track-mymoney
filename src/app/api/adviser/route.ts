@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { loadUserData } from "@/lib/user-data";
 import { callClaude, claudeConfigured } from "@/lib/ai/claude";
+import { requireFeature } from "@/lib/plans";
 import type { Transaction } from "@/lib/types";
 
 interface IncomingMsg {
@@ -37,6 +38,21 @@ export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, { status: 401 });
+  }
+
+  const gate = await requireFeature(user.id, "aiAdviser");
+  if (!gate.ok) {
+    return NextResponse.json(
+      {
+        error: "AI Adviser requires Pro Annual",
+        code: "FEATURE_LOCKED",
+        detail: "Chat with your money is included in Pro Annual. Upgrade from your profile to unlock it.",
+        feature: "aiAdviser",
+        plan: gate.plan,
+        required: gate.required,
+      },
+      { status: 402 },
+    );
   }
 
   if (!claudeConfigured()) {

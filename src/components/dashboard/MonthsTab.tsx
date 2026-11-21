@@ -262,7 +262,7 @@ export default function MonthsTab() {
         />
       )}
 
-      <div className={styles.buckets}>
+      <div className={styles.buckets} data-tour="buckets">
         <IncomeCard
           month={currentMonth}
           income={income}
@@ -335,15 +335,16 @@ function IncomeCard({ month, income, rows, subs, authenticated, fmt, selected, o
   selected: Set<string>;
   onToggleSelect: (id: string, on: boolean) => void;
 }) {
+  const { userId } = useFinance();
   const [customSubs, setCustomSubs] = useState<string[]>([]);
   const [addOpen, setAddOpen] = useState(false);
-  const storageKey = "budget.customSubs.income";
+  const storageKey = `budget.customSubs.${userId ?? "anon"}.income`;
   useEffect(() => {
     try {
       const raw = localStorage.getItem(storageKey);
-      if (raw) setCustomSubs(JSON.parse(raw));
+      setCustomSubs(raw ? JSON.parse(raw) : []);
     } catch { /* noop */ }
-  }, []);
+  }, [storageKey]);
   function saveNewSub(name: string) {
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -409,15 +410,16 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
   bucket: BucketKey; month: string; data: BucketTotals; authenticated: boolean; fmt: (v: number) => string;
   selected: Set<string>; onToggleSelect: (id: string, on: boolean) => void;
 }) {
+  const { userId } = useFinance();
   const fmtMoney = fmt;
   const [customSubs, setCustomSubs] = useState<string[]>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{ name: string; txnCount: number } | null>(null);
-  const storageKey = `budget.customSubs.${bucket}`;
+  const storageKey = `budget.customSubs.${userId ?? "anon"}.${bucket}`;
   useEffect(() => {
     try {
       const raw = localStorage.getItem(storageKey);
-      if (raw) setCustomSubs(JSON.parse(raw));
+      setCustomSubs(raw ? JSON.parse(raw) : []);
     } catch { /* noop */ }
   }, [storageKey]);
   function saveNewSub(name: string) {
@@ -1145,12 +1147,32 @@ function MoveDialog({
   }, [currentSub]);
   const [bucket, setBucket] = useState<BucketKey>(initialBucket);
   const [sub, setSub] = useState<string>(currentSub);
+  const { userId } = useFinance();
+  const [customByBucket, setCustomByBucket] = useState<Record<BucketKey, string[]>>({
+    savings: [], needs: [], wants: [],
+  });
 
   useEffect(() => {
-    if (!BUCKET_SUBS[bucket].includes(sub)) {
-      setSub(BUCKET_SUBS[bucket][0]);
+    const next: Record<BucketKey, string[]> = { savings: [], needs: [], wants: [] };
+    (Object.keys(next) as BucketKey[]).forEach((b) => {
+      try {
+        const raw = localStorage.getItem(`budget.customSubs.${userId ?? "anon"}.${b}`);
+        if (raw) next[b] = JSON.parse(raw);
+      } catch { /* noop */ }
+    });
+    setCustomByBucket(next);
+  }, [userId]);
+
+  const subOptions = useMemo(
+    () => [...BUCKET_SUBS[bucket], ...customByBucket[bucket].filter((s) => !BUCKET_SUBS[bucket].includes(s))],
+    [bucket, customByBucket],
+  );
+
+  useEffect(() => {
+    if (!subOptions.includes(sub)) {
+      setSub(subOptions[0] ?? "");
     }
-  }, [bucket, sub]);
+  }, [subOptions, sub]);
 
   return (
     <div className={styles.moveOverlay} onClick={onCancel}>
@@ -1168,7 +1190,7 @@ function MoveDialog({
         <div className={styles.moveRow}>
           <label>Sub-category</label>
           <select value={sub} onChange={(e) => setSub(e.target.value)}>
-            {BUCKET_SUBS[bucket].map((s) => (
+            {subOptions.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>

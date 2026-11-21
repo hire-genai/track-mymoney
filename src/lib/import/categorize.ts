@@ -59,15 +59,21 @@ const DEBIT_RULES: Rule[] = [
     ],
   },
 
-  // Food/snacks/shopping — guilt-free bucket
+  // Food / eating out
   {
-    category: "Guilt-Free Spending",
+    category: "Eating out",
     keywords: [
       "zomato", "swiggy", "foodpanda", "restaurant", "cafe ", " bar ", "pizza",
       "sweet", "kanhiyasweets", "kanhaiyasweet", "foodies", "dawaghar",
-      "shrishyam", "shriShyamJi", "meesho", "flipkart", "amazon ", "amazonpaygro",
-      "chicken", "zoyachickens", "paan", "icecream",
+      "shrishyam", "shriShyamJi", "chicken", "zoyachickens", "paan", "icecream",
+      "toast box", "mcdonald", "burgerking", "subway", "kopitiam",
     ],
+  },
+
+  // Online shopping (non-grocery)
+  {
+    category: "Shopping",
+    keywords: ["meesho", "flipkart", "amazon ", "amazonpaygro"],
   },
 
   // Gifts

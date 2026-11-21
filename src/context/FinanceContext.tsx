@@ -69,6 +69,8 @@ interface FinanceCtx {
   /** UploadSection registers an opener here; CoupleTab calls it to open the native file picker. */
   registerImportPicker: (fn: ((id: PersonId) => void) | null) => void;
   requestImportFor: (id: PersonId) => void;
+  /** Signed-in user id, or null in demo/unauthenticated mode. */
+  userId: number | null;
 }
 
 const Context = createContext<FinanceCtx | null>(null);
@@ -91,6 +93,8 @@ interface ProviderProps {
   authenticated?: boolean;
   /** Real import file counts from DB (authenticated users). */
   importsByPerson?: Record<PersonId, number>;
+  /** Signed-in user id — namespace for per-user localStorage (custom sub-categories, etc.). */
+  userId?: number | null;
 }
 
 export function FinanceProvider({
@@ -99,6 +103,7 @@ export function FinanceProvider({
   initialUnparsed,
   authenticated = false,
   importsByPerson: importsByPersonProp,
+  userId = null,
 }: ProviderProps) {
   const seedTxns: TxnStore = initialTxns ?? buildDemoTxns();
   const importsByPerson: Record<PersonId, number> = importsByPersonProp ?? { A: 0, B: 0 };
@@ -434,6 +439,7 @@ export function FinanceProvider({
       setPendingImportFile,
       registerImportPicker,
       requestImportFor,
+      userId,
     }),
     [
       activePerson,
@@ -442,6 +448,7 @@ export function FinanceProvider({
       unparsed,
       moveTransaction,
       openCategories,
+      userId,
       toggleCategory,
       openCoupleGroups,
       toggleCoupleGroup,

@@ -22,9 +22,10 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { plan?: PlanKey } = {};
+  let body: { plan?: PlanKey; code?: string } = {};
   try { body = await request.json(); } catch { /* empty */ }
   const plan = body.plan;
+  const code = (body.code ?? "").trim();
   if (plan !== "pro_monthly" && plan !== "pro_annual") {
     return NextResponse.json({ error: "Invalid plan", code: "BAD_PLAN" }, { status: 400 });
   }
@@ -56,18 +57,34 @@ export async function POST(request: Request) {
     const s = stripe();
     const customerId = await resolveCustomerId(s, q, user.id, user.email, user.name, row?.stripe_customer_id ?? null);
 
+    // If the user pre-applied a coupon on our subscribe page, resolve it to a
+    // Stripe promotion_code id and attach it. Stripe rejects `discounts` and
+    // `allow_promotion_codes` together, so only one is set at a time.
+    let discounts: Stripe.Checkout.SessionCreateParams.Discount[] | undefined;
+    if (code) {
+      const list = await s.promotionCodes.list({ code, active: true, limit: 1 });
+      const promo = list.data[0];
+      if (!promo) {
+        return NextResponse.json(
+          { error: "Coupon not found or inactive", code: "INVALID_CODE" },
+          { status: 400 },
+        );
+      }
+      discounts = [{ promotion_code: promo.id }];
+    }
+
     const base = appBaseUrl();
     const session = await s.checkout.sessions.create({
       mode: "subscription",
       customer: customerId,
       line_items: [{ price: priceId, quantity: 1 }],
-      allow_promotion_codes: true,
+      ...(discounts ? { discounts } : { allow_promotion_codes: true }),
       success_url: `${base}/dashboard?billing=success`,
       cancel_url: `${base}/dashboard?billing=cancel`,
       client_reference_id: String(user.id),
-      metadata: { user_id: String(user.id), plan },
+      metadata: { user_id: String(user.id), plan, ...(code ? { coupon: code } : {}) },
       subscription_data: {
-        metadata: { user_id: String(user.id), plan },
+        metadata: { user_id: String(user.id), plan, ...(code ? { coupon: code } : {}) },
       },
     });
 

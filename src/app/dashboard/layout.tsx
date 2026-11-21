@@ -18,7 +18,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <CurrencyProvider>
       <HideAmountsProvider>
         <SpendingPlanProvider>
-          <FinanceProvider initialTxns={txns} initialUnparsed={unparsed} importsByPerson={importsByPerson} authenticated>
+          <FinanceProvider initialTxns={txns} initialUnparsed={unparsed} importsByPerson={importsByPerson} userId={user.id} authenticated>
             {children}
           </FinanceProvider>
         </SpendingPlanProvider>

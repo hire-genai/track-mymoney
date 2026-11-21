@@ -2,7 +2,6 @@ import "server-only";
 import {
   BASE_SAVINGS_SUBS,
   FIXED_SUBS,
-  GUILT_SUBS,
   INCOME_SUBS,
   INVEST_SUBS,
   SAVINGS_BUCKET_SUBS,
@@ -40,7 +39,6 @@ const ALLOWED = new Set<string>([
   ...FIXED_SUBS,
   ...INVEST_SUBS,
   ...BASE_SAVINGS_SUBS,
-  ...GUILT_SUBS,
   ...SAVINGS_BUCKET_SUBS,
   ...NEEDS_BUCKET_SUBS,
   ...WANTS_BUCKET_SUBS,

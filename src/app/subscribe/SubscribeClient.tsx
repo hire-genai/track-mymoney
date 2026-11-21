@@ -5,6 +5,33 @@ import Link from "next/link";
 import type { PlanKey } from "@/lib/stripe";
 import styles from "./subscribe.module.css";
 
+interface AppliedCoupon {
+  code: string;
+  discountLabel: string;
+  durationLabel: string;
+  originalAmount: number;
+  discountedAmount: number;
+  currency: string;
+}
+
+interface PreviewResponse {
+  valid?: boolean;
+  code: string;
+  discountLabel: string;
+  durationLabel: string;
+  originalAmount: number;
+  discountedAmount: number;
+  currency: string;
+  error?: string;
+}
+
+function formatMoney(minorUnits: number, currency: string): string {
+  const major = minorUnits / 100;
+  const upper = currency.toUpperCase();
+  const symbol = upper === "USD" ? "$" : upper === "INR" ? "₹" : upper === "EUR" ? "€" : "";
+  return symbol ? `${symbol}${major.toFixed(2)}` : `${major.toFixed(2)} ${upper}`;
+}
+
 interface PlanInfo {
   name: string;
   priceLabel: string;
@@ -70,8 +97,50 @@ export default function SubscribeClient({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [applied, setApplied] = useState<AppliedCoupon | null>(null);
   const info = PLAN_INFO[plan];
   const isPaid = plan !== "free";
+
+  async function applyCoupon() {
+    const code = couponInput.trim();
+    if (!code) return;
+    setCouponBusy(true);
+    setCouponError(null);
+    try {
+      const res = await fetch("/api/billing/coupon/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan, code }),
+      });
+      const data = (await res.json()) as PreviewResponse;
+      if (!res.ok || !data.valid) {
+        setCouponError(data.error ?? "Coupon not valid");
+        return;
+      }
+      setApplied({
+        code: data.code,
+        discountLabel: data.discountLabel,
+        durationLabel: data.durationLabel,
+        originalAmount: data.originalAmount,
+        discountedAmount: data.discountedAmount,
+        currency: data.currency,
+      });
+    } catch (e) {
+      setCouponError((e as Error).message);
+    } finally {
+      setCouponBusy(false);
+    }
+  }
+
+  function removeCoupon() {
+    setApplied(null);
+    setCouponInput("");
+    setCouponError(null);
+  }
 
   // For paid plans, the UX is two steps:
   //  1. Update card details (Stripe Checkout in setup mode)
@@ -108,7 +177,7 @@ export default function SubscribeClient({
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ plan, ...(applied ? { code: applied.code } : {}) }),
       });
       const data = (await res.json()) as { url?: string; error?: string; detail?: string };
       if (data.url) {
@@ -237,13 +306,65 @@ export default function SubscribeClient({
               <div className={styles.cardOk}>
                 ✓ Card saved. Review your plan and confirm below.
               </div>
+
+              <div className={styles.couponBox}>
+                {!applied && !couponOpen && (
+                  <button
+                    type="button"
+                    className={styles.couponToggle}
+                    onClick={() => setCouponOpen(true)}
+                  >
+                    Have a coupon code?
+                  </button>
+                )}
+                {!applied && couponOpen && (
+                  <>
+                    <div className={styles.couponRow}>
+                      <input
+                        className={styles.couponInput}
+                        placeholder="LAUNCH50"
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                        disabled={couponBusy}
+                      />
+                      <button
+                        type="button"
+                        className={styles.couponApply}
+                        onClick={() => void applyCoupon()}
+                        disabled={couponBusy || !couponInput.trim()}
+                      >
+                        {couponBusy ? "Checking…" : "Apply"}
+                      </button>
+                    </div>
+                    {couponError && <div className={styles.couponError}>{couponError}</div>}
+                  </>
+                )}
+                {applied && (
+                  <div className={styles.couponApplied}>
+                    <div>
+                      <span className={styles.couponAppliedStrong}>✓ {applied.code}</span>{" "}
+                      — {applied.discountLabel} · {applied.durationLabel}. You pay{" "}
+                      <span className={styles.couponStrike}>{formatMoney(applied.originalAmount, applied.currency)}</span>
+                      <b>{formatMoney(applied.discountedAmount, applied.currency)}</b>
+                    </div>
+                    <button type="button" className={styles.couponRemove} onClick={removeCoupon}>
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 className={styles.cta}
                 onClick={() => void confirmSubscription()}
                 disabled={busy}
               >
-                {busy ? "Opening secure checkout…" : `Confirm & subscribe — ${info.priceLabel} →`}
+                {busy
+                  ? "Opening secure checkout…"
+                  : applied
+                    ? `Confirm & subscribe — ${formatMoney(applied.discountedAmount, applied.currency)} →`
+                    : `Confirm & subscribe — ${info.priceLabel} →`}
               </button>
               <button
                 type="button"
