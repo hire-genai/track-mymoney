@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     const category = allowed.has(row.category)
       ? row.category
       : row.type === "credit"
-        ? "Net income"
+        ? "Other income"
         : "Miscellaneous";
     const d = new Date(row.isoDate);
     const month = Number.isNaN(d.getTime()) ? "Unknown" : formatMonth(d);

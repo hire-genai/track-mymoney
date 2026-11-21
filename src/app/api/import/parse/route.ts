@@ -296,7 +296,13 @@ export async function POST(request: Request) {
     const tx = result.transactions[i];
     let cat = r.category;
     if (tx.type === "credit") {
-      cat = "Net income";
+      // Credit rows must land in an income sub. If the AI picked a spending
+      // category, fall back to the keyword rules (which only emit income
+      // subs for credit rows).
+      if (!INCOME_SET.has(cat)) {
+        cat = keywordCategorize(tx.particulars, "credit");
+        coerced++;
+      }
     } else if (INCOME_SET.has(cat)) {
       cat = keywordCategorize(tx.particulars, "debit");
       if (INCOME_SET.has(cat)) cat = "Miscellaneous";

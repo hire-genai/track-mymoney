@@ -99,7 +99,12 @@ export async function loadUserData(userId: number): Promise<UserDataResult> {
             : "Unknown";
       let category = typeof row.category === "string" && row.category ? row.category : "Miscellaneous";
       if (type === "credit") {
-        category = "Net income";
+        // Credit rows must land in an income sub. If the stored category
+        // isn't an income sub, re-derive from keyword rules which only emit
+        // income subs for credit rows.
+        if (!INCOME_SET.has(category)) {
+          category = keywordCategorize(particulars, "credit");
+        }
       } else if (INCOME_SET.has(category)) {
         const fixed = keywordCategorize(particulars, "debit");
         category = INCOME_SET.has(fixed) ? "Miscellaneous" : fixed;
