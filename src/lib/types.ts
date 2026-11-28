@@ -25,6 +25,17 @@ export interface Goal {
   status: GoalStatus;
   /** Monthly contribution the user plans to funnel into Savings for this goal. */
   monthlyContribution?: number;
+  /** Set only on goals auto-created by Plan & Progress lock. A stable key so
+   *  an unlock-then-relock patches the same goal instead of making a second.
+   *  Absent on user-created goals. */
+  sourcePlanId?: string;
+  /** Months (e.g. ["Oct 2026", "Nov 2026"]) covered by the locked plan that
+   *  created this goal. Used to rewrite reminder transactions on update. */
+  sourceMonths?: string[];
+  /** True if this is a shared household goal. Both partners can see and contribute. */
+  shared?: boolean;
+  /** Partner's monthly contribution to this shared goal (household context only). */
+  partnerContribution?: number;
 }
 
 export interface MonthSummary {

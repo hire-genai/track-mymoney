@@ -6,6 +6,7 @@ import { useHideAmounts } from "@/context/HideAmountsContext";
 import { useFinance } from "@/context/FinanceContext";
 import { buildMultiMonthInsights } from "@/lib/insights";
 import ConfirmModal from "./ConfirmModal";
+import NewSharedGoalModal from "./NewSharedGoalModal";
 import styles from "./insights.module.css";
 
 interface InviteInfo {
@@ -13,6 +14,8 @@ interface InviteInfo {
   pendingInvite: { id: number; email: string; createdAt: string; expiresAt: string; acceptUrl?: string | null } | null;
   role?: "initiator" | "partner" | "solo";
   canInvite?: boolean;
+  /** Initiator-side setting: what the partner may do with the Asset Vault. */
+  partnerAssetAccess?: "view" | "edit" | "none";
   incomingPending?: { from: { name: string; email: string }; token: string; expiresAt: string } | null;
   history: Array<{ id: number; email: string; status: string; createdAt: string; expiresAt: string; acceptedAt: string | null; revokedAt: string | null }>;
 }
@@ -48,6 +51,7 @@ export default function HouseholdTab() {
   const [invite, setInvite] = useState<InviteInfo | null>(null);
   const [partnerSummary, setPartnerSummary] = useState<PartnerSummary | null>(null);
   const [emailInput, setEmailInput] = useState("");
+  const [assetAccessInput, setAssetAccessInput] = useState<"view" | "edit" | "none">("view");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -62,11 +66,27 @@ export default function HouseholdTab() {
     if (res.ok) setPartnerSummary(await res.json());
   }, []);
 
+  const loadSharedGoals = useCallback(async () => {
+    setGoalsLoading(true);
+    try {
+      const res = await fetch("/api/household/goals", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setSharedGoals(data.goals ?? []);
+      }
+    } catch (e) {
+      console.error("Failed to load shared goals", e);
+    } finally {
+      setGoalsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!authenticated) return;
     void loadInvite();
     void loadPartner();
-  }, [authenticated, loadInvite, loadPartner]);
+    void loadSharedGoals();
+  }, [authenticated, loadInvite, loadPartner, loadSharedGoals]);
 
   async function sendInvite() {
     setBusy(true); setError(null); setNotice(null);
@@ -74,7 +94,7 @@ export default function HouseholdTab() {
       const res = await fetch("/api/household/invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: emailInput }),
+        body: JSON.stringify({ email: emailInput, assetAccess: assetAccessInput }),
       });
       const data = await res.json() as { ok?: boolean; error?: string; warning?: string };
       if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not send invite");
@@ -106,6 +126,35 @@ export default function HouseholdTab() {
 
   const [revokePartnerOpen, setRevokePartnerOpen] = useState(false);
   const [partnerDetailsOpen, setPartnerDetailsOpen] = useState(false);
+  const [sharedGoals, setSharedGoals] = useState<any[]>([]);
+  const [goalsLoading, setGoalsLoading] = useState(false);
+
+  // Asset-vault access toggle for existing partnerships. Reads the latest
+  // server value from the invite payload and writes through the same
+  // endpoint that Household uses during invite.
+  const vaultAccess: "view" | "edit" | "none" = invite?.partnerAssetAccess ?? "view";
+  const vaultShared = vaultAccess === "view" || vaultAccess === "edit";
+  const vaultEditable = vaultAccess === "edit";
+  async function saveVaultAccess(next: "view" | "edit" | "none") {
+    setBusy(true); setError(null); setNotice(null);
+    try {
+      const res = await fetch("/api/household/partner/asset-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ access: next }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not update vault access");
+      setNotice(
+        next === "none" ? "Partner no longer has vault access."
+        : next === "edit" ? "Partner can now view and edit the vault."
+        : "Partner can now view the vault.",
+      );
+      await loadInvite();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally { setBusy(false); }
+  }
   async function doRevokePartner() {
     setRevokePartnerOpen(false);
     setBusy(true); setError(null); setNotice(null);
@@ -219,8 +268,17 @@ export default function HouseholdTab() {
             </div>
           </header>
           {invite.incomingPending && (
-            <div style={{ marginTop: 10, padding: 12, border: "1px dashed var(--border-soft)", borderRadius: 10, fontSize: 13 }}>
-              Pending invite expires {new Date(invite.incomingPending.expiresAt).toLocaleDateString()}.
+            <div style={{ marginTop: 12, padding: 14, background: "#dbeafe", border: "1px solid #38bdf8", borderRadius: 12, fontSize: 13, color: "#0369a1" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <span style={{ fontSize: 18 }}>📬</span>
+                <span style={{ fontWeight: 600 }}>You have a pending invite!</span>
+              </div>
+              <div>
+                <b>{invite.incomingPending.from.name}</b> ({invite.incomingPending.from.email}) has invited you to join their household.
+              </div>
+              <div style={{ marginTop: 8, fontSize: 12, color: "#0369a1" }}>
+                Check your email for the accept link. Expires {new Date(invite.incomingPending.expiresAt).toLocaleDateString()}.
+              </div>
             </div>
           )}
         </section>
@@ -252,29 +310,45 @@ export default function HouseholdTab() {
               {busy ? "Sending…" : planFeatures.household ? "Send invite" : "Send invite (Pro)"}
             </button>
           </div>
+          <VaultAccessPicker
+            access={assetAccessInput}
+            disabled={busy || !!invite?.pendingInvite}
+            onChange={setAssetAccessInput}
+          />
           {notice && <div style={{ color: "#047857", fontSize: 13, marginTop: 10 }}>✓ {notice}</div>}
           {error && <div style={{ color: "#b91c1c", fontSize: 13, marginTop: 10 }}>⚠ {error}</div>}
 
           {invite?.pendingInvite && (
-            <div style={{ marginTop: 12, padding: 12, border: "1px dashed var(--border-soft)", borderRadius: 10, display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <span style={{ fontSize: 13 }}>
-                  Invite pending for <b>{invite.pendingInvite.email}</b> · expires {new Date(invite.pendingInvite.expiresAt).toLocaleDateString()}
-                </span>
+            <div style={{ marginTop: 12, padding: 14, background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 12, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+                <div style={{ fontSize: 20, flex: "0 0 auto" }}>⏱️</div>
+                <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "space-between" }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "#92400e" }}>
+                      Invite pending for <b>{invite.pendingInvite.email}</b>
+                    </div>
+                    <span style={{ fontSize: 11, background: "rgba(217, 119, 6, 0.1)", color: "#b45309", padding: "2px 8px", borderRadius: 4, whiteSpace: "nowrap" }}>
+                      Expires {new Date(invite.pendingInvite.expiresAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 12, color: "#b45309" }}>
+                    They'll receive an email with a one-tap accept link. If they don't see it in 5 minutes, share the backup link below.
+                  </div>
+                </div>
                 <button type="button" onClick={() => revokeInvite(invite.pendingInvite!.id)} disabled={busy}
-                  style={{ marginLeft: "auto", padding: "4px 12px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, background: "var(--bg-elev)", cursor: "pointer" }}>
+                  style={{ marginLeft: "auto", flex: "0 0 auto", padding: "6px 12px", border: "1px solid #fbbf24", borderRadius: 8, fontSize: 12, background: "transparent", color: "#b45309", cursor: "pointer", fontWeight: 500 }}>
                   Revoke
                 </button>
               </div>
               {invite.pendingInvite.acceptUrl && (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
-                  <span style={{ color: "var(--fg-muted)" }}>Email not delivered? Share this accept link with your partner:</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12, marginTop: 4 }}>
+                  <span style={{ color: "#b45309", fontWeight: 500 }}>📋 Backup link:</span>
                   <input readOnly value={invite.pendingInvite.acceptUrl}
                     onFocus={(e) => e.currentTarget.select()}
-                    style={{ flex: "1 1 260px", minWidth: 0, padding: "6px 10px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, background: "var(--bg-subtle)" }} />
+                    style={{ flex: "1 1 260px", minWidth: 0, padding: "6px 10px", border: "1px solid #fcd34d", borderRadius: 8, fontSize: 12, background: "#fffbeb" }} />
                   <button type="button"
                     onClick={() => { void navigator.clipboard?.writeText(invite.pendingInvite!.acceptUrl!); setNotice("Link copied"); }}
-                    style={{ padding: "6px 12px", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, background: "var(--bg-elev)", cursor: "pointer" }}>
+                    style={{ padding: "6px 12px", border: "1px solid #fcd34d", borderRadius: 8, fontSize: 12, background: "transparent", color: "#b45309", cursor: "pointer", fontWeight: 500 }}>
                     Copy
                   </button>
                 </div>
@@ -284,11 +358,46 @@ export default function HouseholdTab() {
         </section>
       )}
 
+      {(partnered || !!invite?.pendingInvite) && invite?.role === "initiator" && (
+        <section className={styles.planBlock}>
+          <header className={styles.planBlockHead}>
+            <div>
+              <h3 className={styles.planBlockTitle}>
+                Asset Vault access for{" "}
+                <b>{partnered ? invite!.partner!.name : invite!.pendingInvite!.email}</b>
+              </h3>
+              <p className={styles.planBlockSub}>
+                With your consent, your partner can see — and optionally edit — your Asset Vault.
+                {partnered
+                  ? " You can change this at any time."
+                  : " Change it any time, even while the invite is still pending."}
+              </p>
+            </div>
+          </header>
+          <VaultAccessPicker
+            access={vaultAccess}
+            disabled={busy}
+            onChange={(next) => void saveVaultAccess(next)}
+          />
+        </section>
+      )}
+
       {partnered && partnerSummary && (
         <HouseholdCompare
           partnerName={invite!.partner!.name}
           partner={partnerSummary}
           myMulti={myMulti}
+          fmt={fmt}
+        />
+      )}
+
+      {partnered && (
+        <SharedGoalsSection
+          goals={sharedGoals}
+          loading={goalsLoading}
+          isInitiator={invite?.role === "initiator"}
+          partnerName={invite?.partner?.name ?? ""}
+          onRefresh={loadSharedGoals}
           fmt={fmt}
         />
       )}
@@ -392,8 +501,18 @@ function HouseholdCompare({ partnerName, partner, myMulti, fmt }: {
       </div>
 
       <div className={styles.hhRatesRow}>
-        <RateChip who="You" rate={safeRate(me?.buckets.savings.actual ?? 0, me?.income ?? 0)} tone="savings" />
-        <RateChip who={partnerName} rate={safeRate(pt?.buckets.savings.actual ?? 0, pt?.income ?? 0)} tone="savings" />
+        <RateChip
+          who="You"
+          rate={safeRate(me?.buckets.savings.actual ?? 0, me?.income ?? 0)}
+          tone="savings"
+          trend={calculateTrend(months, (m) => rowsMe.get(m)?.buckets.savings.actual ?? 0)}
+        />
+        <RateChip
+          who={partnerName}
+          rate={safeRate(pt?.buckets.savings.actual ?? 0, pt?.income ?? 0)}
+          tone="savings"
+          trend={calculateTrend(months, (m) => rowsPt.get(m)?.buckets.savings.actual ?? 0)}
+        />
         <HouseholdChip
           mine={me}
           theirs={pt}
@@ -631,13 +750,37 @@ function MetricTile({ tone, label, mine, theirs, partnerName, fmt, higherIsBette
     : youWorse  ? styles.hhDeltaBad
     : styles.hhDeltaNeutral;
 
+  // Highlight when difference > 15%
+  const pctDiff = theirs > 0 ? Math.abs((mine - theirs) / theirs) * 100 : (mine > 0 ? 100 : 0);
+  const isHighlighted = pctDiff > 15 && sign !== "equal";
+  const highlightReason = diff > 0
+    ? `You spend ${Math.round(pctDiff)}% more than ${partnerName}`
+    : `${partnerName} spends ${Math.round(pctDiff)}% more than you`;
+
   return (
-    <div className={`${styles.hhTile} ${styles[`hhTile_${tone}`]}`}>
+    <div className={`${styles.hhTile} ${styles[`hhTile_${tone}`]} ${isHighlighted ? styles.hhTileHighlight : ""}`}>
       <div className={styles.hhTileHead}>
         <span className={styles.hhTileLabel}>{label}</span>
-        <span className={`${styles.hhTileDelta} ${deltaClass}`}>
-          {sign === "equal" ? "— same" : `${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))}`}
-        </span>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginLeft: "auto" }}>
+          {isHighlighted && (
+            <span
+              style={{
+                fontSize: 11,
+                padding: "2px 8px",
+                background: "rgba(239, 68, 68, 0.1)",
+                color: "#dc2626",
+                borderRadius: 4,
+                fontWeight: 500
+              }}
+              title={highlightReason}
+            >
+              {diff > 0 ? "↑" : "↓"} {Math.round(pctDiff)}%
+            </span>
+          )}
+          <span className={`${styles.hhTileDelta} ${deltaClass}`}>
+            {sign === "equal" ? "— same" : `${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))}`}
+          </span>
+        </div>
       </div>
       <div className={styles.hhTileRow}>
         <span className={styles.hhTileWho}>You</span>
@@ -653,16 +796,31 @@ function MetricTile({ tone, label, mine, theirs, partnerName, fmt, higherIsBette
   );
 }
 
-function RateChip({ who, rate, tone }: { who: string; rate: number; tone: "savings" }) {
+function calculateTrend(months: string[], getData: (m: string) => number): "up" | "down" | "flat" {
+  if (months.length < 2) return "flat";
+  const recent = months.slice(-3); // Last 3 months
+  if (recent.length < 2) return "flat";
+  const values = recent.map(getData);
+  const first = values[0];
+  const last = values[values.length - 1];
+  if (Math.abs(last - first) < (first * 0.05)) return "flat"; // Within 5%, consider flat
+  return last > first ? "up" : "down";
+}
+
+function RateChip({ who, rate, tone, trend }: { who: string; rate: number; tone: "savings"; trend?: "up" | "down" | "flat" }) {
   const pct = Math.round(rate * 100);
   const good = pct >= 20;
   const warn = pct >= 10 && pct < 20;
   const cls = good ? styles.hhRateGood : warn ? styles.hhRateWarn : styles.hhRateBad;
+
+  const trendArrow = trend === "up" ? "📈" : trend === "down" ? "📉" : "→";
+  const trendLabel = trend === "up" ? "improving" : trend === "down" ? "declining" : "stable";
+
   return (
-    <div className={`${styles.hhRate} ${cls}`}>
+    <div className={`${styles.hhRate} ${cls}`} title={`Savings trend (last 3 months): ${trendLabel}`}>
       <span className={styles.hhRateWho}>{who}</span>
       <span className={styles.hhRateVal}>{pct}%</span>
-      <span className={styles.hhRateLbl}>savings rate</span>
+      <span className={styles.hhRateLbl}>savings rate · {trendArrow}</span>
     </div>
   );
 }
@@ -729,3 +887,248 @@ function SideBars({ label, income, savings, needs, wants, peak, fmt }: {
   );
 }
 
+
+/**
+ * Checkbox-based picker for Asset Vault partner access.
+ *   1st box: lets partner VIEW the vault (view or edit).
+ *   2nd box: also lets partner EDIT (add / update / delete entries).
+ * Unchecking the first collapses to "none"; checking the second escalates
+ * view → edit. Used for both pre-invite (local state) and post-invite
+ * (server save) flows so the UI is identical either side of acceptance.
+ */
+function VaultAccessPicker({
+  access,
+  disabled,
+  onChange,
+}: {
+  access: "view" | "edit" | "none";
+  disabled?: boolean;
+  onChange: (next: "view" | "edit" | "none") => void;
+}) {
+  const shared = access === "view" || access === "edit";
+  const editable = access === "edit";
+  return (
+    <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 10 }}>
+      <label
+        style={{
+          display: "flex", alignItems: "flex-start", gap: 10,
+          padding: "10px 12px", border: "1px solid var(--border-soft)",
+          borderRadius: 10, cursor: disabled ? "not-allowed" : "pointer",
+          background: shared ? "rgba(5, 150, 105, 0.06)" : "var(--bg-elev)",
+          borderColor: shared ? "#059669" : "var(--border-soft)",
+          transition: "background 120ms, border-color 120ms",
+        }}
+      >
+        <input
+          type="checkbox"
+          checked={shared}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.checked ? "view" : "none")}
+          style={{ marginTop: 3, width: 16, height: 16, accentColor: "#059669" }}
+        />
+        <span style={{ fontSize: 14, lineHeight: 1.4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
+            <b>👁️ View only</b>
+            <span style={{ fontSize: 11, background: "rgba(5, 150, 105, 0.1)", color: "#047857", padding: "1px 6px", borderRadius: 3, fontWeight: 500 }}>Read-only</span>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--fg-muted)", marginTop: 2 }}>
+            Policies, accounts, documents and nominees — never your transactions.
+          </div>
+        </span>
+      </label>
+      <label
+        style={{
+          display: "flex", alignItems: "flex-start", gap: 10,
+          padding: "10px 12px", border: "1px solid var(--border-soft)",
+          borderRadius: 10,
+          cursor: disabled || !shared ? "not-allowed" : "pointer",
+          opacity: shared ? 1 : 0.55,
+          background: editable ? "rgba(5, 150, 105, 0.06)" : "var(--bg-elev)",
+          borderColor: editable ? "#059669" : "var(--border-soft)",
+          transition: "background 120ms, border-color 120ms",
+        }}
+      >
+        <input
+          type="checkbox"
+          checked={editable}
+          disabled={disabled || !shared}
+          onChange={(e) => onChange(e.target.checked ? "edit" : "view")}
+          style={{ marginTop: 3, width: 16, height: 16, accentColor: "#059669" }}
+        />
+        <span style={{ fontSize: 14, lineHeight: 1.4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
+            <b>✏️ Edit</b>
+            <span style={{ fontSize: 11, background: "rgba(5, 150, 105, 0.1)", color: "#047857", padding: "1px 6px", borderRadius: 3, fontWeight: 500 }}>Read & Write</span>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--fg-muted)", marginTop: 2 }}>
+            Full edit rights — add, update, or delete entries. Useful if you want them to keep the vault current.
+          </div>
+        </span>
+      </label>
+    </div>
+  );
+}
+
+function SharedGoalsSection({ goals, loading, isInitiator, partnerName, onRefresh, fmt }: {
+  goals: any[];
+  loading: boolean;
+  isInitiator: boolean;
+  partnerName: string;
+  onRefresh: () => void;
+  fmt: (v: number) => string;
+}) {
+  const [creating, setCreating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleCreateGoal(goal: any) {
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/household/goals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(goal),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to create goal");
+      }
+
+      await onRefresh();
+      return true;
+    } catch (e) {
+      throw e;
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      <section className={styles.planBlock}>
+        <header className={styles.planBlockHead}>
+          <div>
+            <h3 className={styles.planBlockTitle}>Shared savings goals</h3>
+            <p className={styles.planBlockSub}>
+              Create household goals together. Both of you can track progress and add monthly contributions.
+            </p>
+          </div>
+          {isInitiator && (
+            <button
+              type="button"
+              onClick={() => setCreating(true)}
+              disabled={loading}
+              className={styles.btnPrimary}
+              style={{ marginTop: 0 }}
+            >
+              + New shared goal
+            </button>
+          )}
+        </header>
+
+      {loading ? (
+        <div style={{ padding: "16px 0", textAlign: "center", color: "var(--fg-muted)", fontSize: 13 }}>
+          Loading shared goals…
+        </div>
+      ) : goals.length === 0 ? (
+        <div style={{ padding: "16px 0", textAlign: "center", color: "var(--fg-muted)", fontSize: 13 }}>
+          No shared goals yet. {isInitiator ? "Create one to get started." : `Ask ${partnerName} to create one.`}
+        </div>
+      ) : (
+        <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
+          {goals.map((goal) => (
+            <SharedGoalCard
+              key={goal.id}
+              goal={goal}
+              partnerName={partnerName}
+              fmt={fmt}
+              onUpdate={onRefresh}
+            />
+          ))}
+        </div>
+      )}
+      </section>
+
+      <NewSharedGoalModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreate={handleCreateGoal}
+        submitting={submitting}
+      />
+    </>
+  );
+}
+
+function SharedGoalCard({ goal, partnerName, fmt, onUpdate }: {
+  goal: any;
+  partnerName: string;
+  fmt: (v: number) => string;
+  onUpdate: () => void;
+}) {
+  const total = (goal.monthlyContribution ?? 0) + (goal.partnerContribution ?? 0);
+  const progress = total / (goal.target ?? 1);
+  const pct = Math.min(100, Math.round(progress * 100));
+
+  return (
+    <div style={{ padding: 12, border: "1px solid var(--border-soft)", borderRadius: 8, display: "flex", gap: 12, alignItems: "flex-start" }}>
+      <div style={{ fontSize: 24, flex: "0 0 auto" }}>{goal.icon}</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h4 style={{ fontSize: 14, fontWeight: 600, marginBottom: 2, color: goal.color }}>{goal.name}</h4>
+        <div style={{ fontSize: 12, color: "var(--fg-muted)", marginBottom: 8 }}>
+          Target: {fmt(goal.target ?? 0)} · Due {goal.deadline}
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8, fontSize: 12 }}>
+          <div style={{ padding: "6px 8px", background: "var(--bg-subtle)", borderRadius: 6 }}>
+            <div style={{ color: "var(--fg-muted)", marginBottom: 2 }}>Your contribution</div>
+            <div style={{ fontSize: 13, fontWeight: 600 }}>{fmt(goal.monthlyContribution ?? 0)}/month</div>
+          </div>
+          <div style={{ padding: "6px 8px", background: "var(--bg-subtle)", borderRadius: 6 }}>
+            <div style={{ color: "var(--fg-muted)", marginBottom: 2 }}>{partnerName}'s contribution</div>
+            <div style={{ fontSize: 13, fontWeight: 600 }}>{fmt(goal.partnerContribution ?? 0)}/month</div>
+          </div>
+        </div>
+
+        <div style={{ marginBottom: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4, fontSize: 11 }}>
+            <span style={{ color: "var(--fg-muted)" }}>Progress</span>
+            <span style={{ fontWeight: 600 }}>{pct}%</span>
+          </div>
+          <div style={{ height: 6, background: "var(--bg-subtle)", borderRadius: 3, overflow: "hidden" }}>
+            <div
+              style={{
+                height: "100%",
+                background: goal.color,
+                width: `${pct}%`,
+                transition: "width 200ms",
+              }}
+            />
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+          {goal.status === "inprogress" ? (
+            <>
+              <button
+                type="button"
+                onClick={() => console.log("Update contribution")}
+                style={{ padding: "4px 8px", fontSize: 11, border: "1px solid var(--border)", borderRadius: 4, background: "transparent", cursor: "pointer" }}
+              >
+                Update contribution
+              </button>
+              <button
+                type="button"
+                onClick={() => console.log("Pause goal")}
+                style={{ padding: "4px 8px", fontSize: 11, border: "1px solid var(--border)", borderRadius: 4, background: "transparent", cursor: "pointer" }}
+              >
+                Pause
+              </button>
+            </>
+          ) : (
+            <span style={{ fontSize: 11, color: "var(--fg-muted)" }}>Status: {goal.status}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
