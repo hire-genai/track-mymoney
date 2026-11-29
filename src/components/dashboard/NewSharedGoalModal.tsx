@@ -9,7 +9,7 @@ function generateId() {
 }
 
 const GOAL_ICONS = ["🏠", "✈️", "📚", "🚗", "💎", "🎓", "⚽", "🎵", "💻", "🌍"];
-const GOAL_COLORS = ["#ec4899", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899"];
+const GOAL_COLORS = ["#ec4899", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ef4444"];
 
 interface NewSharedGoalModalProps {
   open: boolean;
