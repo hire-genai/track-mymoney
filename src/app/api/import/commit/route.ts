@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ensureSchema, sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { allowedCategories, formatMonth } from "@/lib/import/utils";
-import { checkUploadQuota } from "@/lib/plans";
+import { checkDocQuota, checkLlmBudget } from "@/lib/plans";
 
 const rowSchema = z.object({
   isoDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -27,6 +27,7 @@ const bodySchema = z.object({
   mime: z.string().min(1).max(100),
   transactions: z.array(rowSchema).min(1).max(3000),
   unparsed: z.array(unparsedRowSchema).max(500).optional(),
+  kind: z.enum(["statement", "receipt"]).optional(),
 });
 
 export async function POST(request: Request) {
@@ -35,26 +36,6 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Unauthorized", code: "UNAUTHORIZED" },
       { status: 401 },
-    );
-  }
-
-  // Plan-based upload quota gate. Free: 1 lifetime. Pro Monthly: 5/30-days.
-  // Pro Annual: unlimited. Idempotent re-uploads of the same file hash don't
-  // count against the limit — they hit ON CONFLICT DO UPDATE below — but we
-  // only know the hash after we've parsed the body, so the first-pass gate
-  // here is a soft cap. Final enforcement is in the INSERT branch.
-  const quota = await checkUploadQuota(user.id);
-  if (!quota.ok) {
-    return NextResponse.json(
-      {
-        error: "Upload quota reached",
-        code: "QUOTA_EXCEEDED",
-        detail: `Your ${quota.plan.replace("_", " ")} plan allows ${quota.limit} statement${quota.limit === 1 ? "" : "s"}${quota.plan === "free" ? " total" : " per 30 days"}. You've used ${quota.used}. Upgrade to add more.`,
-        plan: quota.plan,
-        used: quota.used,
-        limit: quota.limit,
-      },
-      { status: 402 },
     );
   }
 
@@ -75,7 +56,45 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  const { person, filename, mime, transactions, unparsed } = parsed.data;
+  const { person, filename, mime, transactions, unparsed, kind = "statement" } = parsed.data;
+
+  // Plan-based quota gate. Idempotent re-uploads of the same file hash don't
+  // count against the limit (they hit ON CONFLICT DO UPDATE below); the first-
+  // pass gate is a soft cap keyed on kind.
+  const quota = await checkDocQuota(user.id, kind);
+  if (!quota.ok) {
+    return NextResponse.json(
+      {
+        error: "Upload quota reached",
+        code: "QUOTA_EXCEEDED",
+        kind: quota.kind === "receipt" ? "receipts" : "statements",
+        detail: `Your ${quota.plan.replace("_", " ")} plan allows ${quota.limit} ${quota.kind === "receipt" ? "receipt" : "statement"}${quota.limit === 1 ? "" : "s"}${quota.plan === "free" && quota.kind === "statement" ? " total" : " per 30 days"}. You've used ${quota.used}. Upgrade to add more.`,
+        plan: quota.plan,
+        used: quota.used,
+        limit: quota.limit,
+        resetsAt: quota.resetsAt,
+      },
+      { status: 402 },
+    );
+  }
+
+  // Per-user LLM $ budget gate — same pattern as parse.
+  const llm = await checkLlmBudget(user.id);
+  if (!llm.ok) {
+    return NextResponse.json(
+      {
+        error: "LLM budget exhausted",
+        code: "QUOTA_EXCEEDED",
+        kind: "llm_budget",
+        detail: `AI parsing has reached your monthly $ cap ($${(llm.limitUsd ?? 0).toFixed(2)}). Resets soon or upgrade.`,
+        plan: llm.plan,
+        used: llm.usedUsd,
+        limit: llm.limitUsd,
+        resetsAt: llm.resetsAt,
+      },
+      { status: 402 },
+    );
+  }
 
   const allowed = new Set(allowedCategories());
   const normalized = transactions.map((row) => {
@@ -126,7 +145,7 @@ export async function POST(request: Request) {
   // ON CONFLICT handles the idempotent re-upload — same file by the same user
   // overwrites the earlier row rather than creating a duplicate statement.
   const rows = (await q`
-    INSERT INTO imports (user_id, person, filename, mime, row_count, transactions, unparsed, file_hash)
+    INSERT INTO imports (user_id, person, filename, mime, row_count, transactions, unparsed, file_hash, kind)
     VALUES (
       ${user.id},
       ${person},
@@ -135,7 +154,8 @@ export async function POST(request: Request) {
       ${normalized.length},
       ${jsonBody}::jsonb,
       ${unparsedJson}::jsonb,
-      ${fileHash}
+      ${fileHash},
+      ${kind}
     )
     ON CONFLICT (user_id, file_hash)
     WHERE file_hash IS NOT NULL
@@ -146,6 +166,8 @@ export async function POST(request: Request) {
       row_count = EXCLUDED.row_count,
       transactions = EXCLUDED.transactions,
       unparsed = EXCLUDED.unparsed,
+      kind = EXCLUDED.kind,
+      deleted_at = NULL,
       created_at = NOW()
     RETURNING id, (xmax = 0) AS inserted
   `) as unknown as Array<{ id: number; inserted: boolean }>;

@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { requireMfaVerifiedPage } from "@/lib/mfa-guard";
+import { getMfaState } from "@/lib/mfa-state";
 import { getUserPlan, checkUploadQuota, PLAN_LIMITS } from "@/lib/plans";
 import { reconcileUserBilling } from "@/lib/billing-reconcile";
 import ProfileClient from "./ProfileClient";
@@ -13,8 +15,9 @@ export default async function ProfilePage({
 }: {
   searchParams: Promise<Search>;
 }) {
-  const user = await getSessionUser();
+  const user = await getSessionUser({ allowUnverified: true });
   if (!user) redirect("/login?next=/profile");
+  await requireMfaVerifiedPage(user);
 
   const sp = await searchParams;
 
@@ -24,10 +27,12 @@ export default async function ProfilePage({
   const plan = await getUserPlan(user.id);
   const quota = await checkUploadQuota(user.id);
   const features = PLAN_LIMITS[plan.plan].features;
+  const mfa = await getMfaState(user.id);
 
   return (
     <ProfileClient
       user={user}
+      mfa={{ enrolled: mfa.enrolled }}
       subscription={{
         plan: plan.plan,
         status: plan.status,

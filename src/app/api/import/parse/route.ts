@@ -9,23 +9,17 @@ import { NextResponse } from "next/server";
 installIteratorShim();
 import { getSessionUser } from "@/lib/auth";
 import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
+import { checkDocQuota, checkLlmBudget, PLAN_LIMITS, getUserPlan, MAX_PDF_BYTES, MAX_IMAGE_BYTES, type DocKind } from "@/lib/plans";
 import { parseStatementText, parseCsvText, type ParsedTransaction } from "@/lib/import/parser";
 import { aiCategorize } from "@/lib/import/ai-categorize";
 import { validateBankStatement, aiExtractTransactions } from "@/lib/import/ai-extract";
+import { aiExtractReceiptCsv } from "@/lib/import/ai-receipt";
 import { categorize as keywordCategorize } from "@/lib/import/categorize";
 import { INCOME_SUBS } from "@/lib/finance-data";
 
 const INCOME_SET = new Set<string>(INCOME_SUBS);
 const DEBIT_HINT_RX = /\b(debit\s+card|withdrawal|purchase|\bpos\b|atm\s+cash|standing\s+instruction|fast\s+payment|bill\s+payment|utility|recharge)\b/i;
 const SALARY_RX = /\b(salary|sal\s*cr|sal\s*credit|payroll|wages)\b/i;
-
-const MAX_BYTES = 10 * 1024 * 1024;
-
-// Feature flag: PDF uploads disabled by default. Set ENABLE_PDF_UPLOAD=true
-// to re-enable (and mirror NEXT_PUBLIC_ENABLE_PDF_UPLOAD=true for the client).
-function pdfUploadEnabled(): boolean {
-  return process.env.ENABLE_PDF_UPLOAD === "true";
-}
 
 function reqId(): string {
   const n = Math.floor(performance.now() * 1000).toString(36);
@@ -66,6 +60,8 @@ export async function POST(request: Request) {
 
   const file = form.get("file");
   const person = String(form.get("person") ?? "");
+  const kindRaw = String(form.get("kind") ?? "statement");
+  const kind: DocKind = kindRaw === "receipt" ? "receipt" : "statement";
   if (!(file instanceof File)) {
     return NextResponse.json(
       { error: "Missing file", code: "NO_FILE", reqId: id },
@@ -78,10 +74,86 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (file.size > MAX_BYTES) {
+
+  // Per-plan file-size cap. CSV/XLSX statements use the plan cap (~10 MB); PDFs
+  // and receipt images are capped at 250 KB regardless of plan — the OCR / LLM
+  // pipeline falls apart on high-res scans and they blow the $ budget per call.
+  const plan = await getUserPlan(user.id);
+  const planLimits = PLAN_LIMITS[plan.plan];
+  const nameLower = (file.name || "").toLowerCase();
+  const mimeLower = (file.type || "").toLowerCase();
+  const isPdfForSize = nameLower.endsWith(".pdf") || mimeLower === "application/pdf";
+  const isImageForSize =
+    mimeLower.startsWith("image/") ||
+    /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(nameLower);
+  let maxBytes: number;
+  let maxLabel: string;
+  if (isPdfForSize) {
+    maxBytes = MAX_PDF_BYTES;
+    maxLabel = `${Math.round(MAX_PDF_BYTES / 1024)} KB (PDF)`;
+  } else if (isImageForSize) {
+    maxBytes = MAX_IMAGE_BYTES;
+    maxLabel = `${Math.round(MAX_IMAGE_BYTES / 1024)} KB (image)`;
+  } else {
+    maxBytes = kind === "receipt" ? planLimits.maxReceiptBytes : planLimits.maxStatementBytes;
+    const mb = Math.round(maxBytes / (1024 * 1024));
+    maxLabel = `${mb} MB`;
+  }
+  if (file.size > maxBytes) {
+    const actualKb = Math.round(file.size / 1024);
     return NextResponse.json(
-      { error: "File too large (max 10 MB)", code: "TOO_LARGE", reqId: id },
-      { status: 400 },
+      {
+        error: `File too large — ${actualKb} KB exceeds the ${maxLabel} limit. Please upload a smaller file.`,
+        code: "TOO_LARGE",
+        maxBytes,
+        actualBytes: file.size,
+        detail: isPdfForSize
+          ? "Try flattening the PDF, lowering the scan DPI, or splitting into pages."
+          : isImageForSize
+            ? "Take a lower-resolution photo of the receipt, or compress the image before uploading."
+            : "Please upload a smaller file.",
+        reqId: id,
+      },
+      { status: 413 },
+    );
+  }
+
+  // Per-user document quota enforcement for the detected kind.
+  const docQuota = await checkDocQuota(user.id, kind);
+  if (!docQuota.ok) {
+    return NextResponse.json(
+      {
+        error: "Quota exceeded",
+        code: "QUOTA_EXCEEDED",
+        kind: docQuota.kind === "receipt" ? "receipts" : "statements",
+        used: docQuota.used,
+        limit: docQuota.limit,
+        resetsAt: docQuota.resetsAt,
+        plan: docQuota.plan,
+        detail: `You've used ${docQuota.used} of ${docQuota.limit} ${docQuota.kind === "receipt" ? "receipts" : "statements"} on your ${docQuota.plan} plan.`,
+        reqId: id,
+      },
+      { status: 402 },
+    );
+  }
+
+  // Per-user LLM $ budget enforcement — protects against pathological statements
+  // or image receipts that would otherwise blow past the per-user $ cap.
+  const llmBudget = await checkLlmBudget(user.id);
+  if (!llmBudget.ok) {
+    return NextResponse.json(
+      {
+        error: "LLM budget exhausted",
+        code: "QUOTA_EXCEEDED",
+        kind: "llm_budget",
+        used: llmBudget.usedUsd,
+        limit: llmBudget.limitUsd,
+        resetsAt: llmBudget.resetsAt,
+        plan: llmBudget.plan,
+        detail: `AI parsing has reached your monthly $ cap ($${(llmBudget.limitUsd ?? 0).toFixed(2)}). Resets soon or upgrade to a higher plan.`,
+        reqId: id,
+      },
+      { status: 402 },
     );
   }
 
@@ -89,18 +161,31 @@ export async function POST(request: Request) {
   const mime = file.type || "application/octet-stream";
   const lowerName = name.toLowerCase();
   const isPdf = lowerName.endsWith(".pdf") || mime === "application/pdf";
+  const isImage = mime.startsWith("image/") ||
+    /\.(jpe?g|png|webp|heic|heif)$/i.test(lowerName);
 
-  if (isPdf && !pdfUploadEnabled()) {
-    return NextResponse.json(
-      {
-        error: "Only CSV statements are supported. Please upload a CSV.",
-        code: "UNSUPPORTED_FORMAT",
-        detail: "PDF uploads are not accepted. Most banks offer a CSV download in their statements page, or you can convert a PDF to CSV before uploading.",
-        reqId: id,
-      },
-      { status: 415 },
-    );
+  // Receipt + image/PDF: ask the vision model to return a MULTI-ROW CSV using
+  // the same receipt→CSV prompt the wizard shows the user. The CSV then flows
+  // through the regular CSV parser below, so one receipt with 10 line items
+  // becomes 10 transactions instead of a single grand-total row.
+  let visionCsvText: string | null = null;
+  if (kind === "receipt" && (isImage || isPdf)) {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    visionCsvText = await aiExtractReceiptCsv(buf, mime || "image/jpeg", user.id);
+    if (!visionCsvText) {
+      return NextResponse.json(
+        {
+          error: "Couldn't read the receipt",
+          code: "RECEIPT_UNREADABLE",
+          detail: "We couldn't read any line items from this image. Try a clearer photo in good light, or use the 'Convert receipt → CSV' prompt on Step 2 to turn the receipt into a CSV first and upload that.",
+          reqId: id,
+        },
+        { status: 400 },
+      );
+    }
+    debug.push(`[route] receipt vision → ${visionCsvText.split(/\r?\n/).length - 1} CSV rows extracted`);
   }
+
   const isCsv = lowerName.endsWith(".csv") || mime === "text/csv";
   const isTxt = lowerName.endsWith(".txt") || mime === "text/plain";
   const isXlsx =
@@ -116,7 +201,10 @@ export async function POST(request: Request) {
   let totalPages: number | undefined;
 
   try {
-    if (isPdf) {
+    if (visionCsvText != null) {
+      text = visionCsvText;
+      debug.push(`[route] using vision-extracted CSV, chars=${text.length}`);
+    } else if (isPdf) {
       const buf = new Uint8Array(await file.arrayBuffer());
       debug.push(`[route] read ${buf.byteLength} bytes for PDF`);
       installIteratorShim(); // insurance — pdfjs top-level code runs on this import
@@ -188,12 +276,33 @@ export async function POST(request: Request) {
     );
   }
 
+  // Content-sniff: the file may be CSV even if the extension/mime says .txt
+  // (e.g. "save as .csv" skipped, or a chat-UI download named the file .txt).
+  // Scan the first ~40 lines for a header row that has `date` plus one of
+  // description / debit / credit / amount — the same structural signal the
+  // CSV parser itself uses.
+  function looksLikeCsv(sample: string): boolean {
+    const head = sample.split(/\r?\n/).slice(0, 40);
+    for (const l of head) {
+      if (!l.includes(",")) continue;
+      const low = l.toLowerCase();
+      const hasDate = /\bdate\b/.test(low);
+      const hasOther = /\b(description|narration|particular|debit|credit|withdrawal|deposit|amount)\b/.test(low);
+      if (hasDate && hasOther) return true;
+    }
+    return false;
+  }
+  const csvLike = isCsv || visionCsvText != null || (!isXlsx && !isPdf && looksLikeCsv(text));
+  if (csvLike && !isCsv) {
+    debug.push(`[route] content sniff: text file matches CSV header — treating as CSV`);
+  }
+
   // Skip the LLM statement-validator for structured spreadsheet uploads (CSV
   // and XLSX). The CSV parser's own header detection is a stricter structural
   // check — if it finds a date column plus particulars/amount columns the file
   // IS a statement, and we should never let a flaky LLM validator block it.
-  if (!(isCsv || isXlsx)) {
-    const validation = await validateBankStatement(text);
+  if (!(csvLike || isXlsx)) {
+    const validation = await validateBankStatement(text, user.id);
     debug.push(`[route] validator ok=${validation.ok} reason="${validation.reason}"`);
     if (!validation.ok) {
       return NextResponse.json(
@@ -207,10 +316,10 @@ export async function POST(request: Request) {
       );
     }
   } else {
-    debug.push(`[route] validator skipped for ${isCsv ? "CSV" : "XLSX"} (structural check only)`);
+    debug.push(`[route] validator skipped for ${csvLike ? "CSV" : "XLSX"} (structural check only)`);
   }
 
-  const result = isCsv || isXlsx ? parseCsvText(text) : parseStatementText(text);
+  const result = csvLike || isXlsx ? parseCsvText(text) : parseStatementText(text);
   debug.push(...result.debug);
 
   const tParse = performance.now();
@@ -231,14 +340,14 @@ export async function POST(request: Request) {
   const needsRetry =
     lowConfidence ||
     isPdf ||
-    ((isCsv || isXlsx) && result.transactions.length === 0);
+    ((csvLike || isXlsx) && result.transactions.length === 0);
   if (needsRetry) {
     debug.push(`[route] invoking LLM extractor (txns=${result.transactions.length}, dateHits=${dateHits}, isPdf=${isPdf})`);
     let aiTxns: Awaited<ReturnType<typeof aiExtractTransactions>> = [];
-    const MAX_ATTEMPTS = (isCsv || isXlsx || isPdf) ? 3 : 1;
+    const MAX_ATTEMPTS = (csvLike || isXlsx || isPdf) ? 3 : 1;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
-        aiTxns = await aiExtractTransactions(text);
+        aiTxns = await aiExtractTransactions(text, user.id);
         if (aiTxns.length > 0) break;
         debug.push(`[route] LLM extractor attempt ${attempt} returned 0 — ${attempt < MAX_ATTEMPTS ? "retrying" : "giving up"}`);
       } catch (err) {
@@ -298,7 +407,7 @@ export async function POST(request: Request) {
       {
         error: "No transactions could be extracted",
         code: "NO_TRANSACTIONS",
-        detail: (isCsv || isXlsx)
+        detail: (csvLike || isXlsx)
           ? "We read the file but could not identify a Date column plus Debit/Credit (or Amount) columns. Make sure the CSV has a header row with 'Date', 'Particulars'/'Narration', and 'Withdrawals'/'Deposits' (or 'Amount')."
           : isPdf
           ? "We extracted text from the PDF but could not find transaction rows. Scanned/image-only PDFs need OCR — please upload a text-based bank PDF, or export the statement as CSV."
@@ -309,13 +418,25 @@ export async function POST(request: Request) {
     );
   }
 
-  const aiInput = result.transactions.map((t) => ({
-    isoDate: t.isoDate,
-    particulars: t.particulars,
-    amount: t.amount,
-    type: t.type,
+  // Preserve categories the CSV already carried (set by the AI conversion
+  // prompt). Only run the backend categorizer on rows whose category is empty
+  // or the generic fallback.
+  const GENERIC_CATS = new Set(["Miscellaneous", "Other needs", "Other wants", "Other income", ""]);
+  const needsCatIdx: number[] = [];
+  for (let i = 0; i < result.transactions.length; i++) {
+    const c = result.transactions[i].category;
+    if (!c || GENERIC_CATS.has(c)) needsCatIdx.push(i);
+  }
+  const aiInput = needsCatIdx.map((i) => ({
+    isoDate: result.transactions[i].isoDate,
+    particulars: result.transactions[i].particulars,
+    amount: result.transactions[i].amount,
+    type: result.transactions[i].type,
   }));
-  const aiResults = await aiCategorize(aiInput, debug);
+  const aiResultsRaw = aiInput.length > 0 ? await aiCategorize(aiInput, debug, user.id) : [];
+  const aiResults: typeof aiResultsRaw = new Array(result.transactions.length);
+  needsCatIdx.forEach((origIdx, k) => { aiResults[origIdx] = aiResultsRaw[k]; });
+  debug.push(`[route] kept ${result.transactions.length - needsCatIdx.length} CSV-provided categories, re-categorizing ${needsCatIdx.length}`);
   let aiRows = 0;
   let fallbackRows = 0;
   let coerced = 0;

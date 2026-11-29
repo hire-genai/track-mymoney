@@ -56,7 +56,6 @@ export default function MonthSelector({ months, current, onChange }: Props) {
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <span className={styles.monthSelCalendarIcon} aria-hidden>📅</span>
         <span className={styles.monthSelLabel}>{current}</span>
         {isCurrent && <span className={styles.monthSelNowBadge} aria-label="Current month">Now</span>}
         <span className={styles.monthSelCaret} aria-hidden>▾</span>

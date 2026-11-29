@@ -117,7 +117,11 @@ export async function POST(request: Request) {
         break;
     }
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    // Never leak the raw error to Stripe (or any third party replaying this
+    // webhook URL) — it can expose DB schema, table names, env state. Log
+    // server-side only; respond with a generic message so Stripe will retry.
+    console.error("[billing/webhook] processing failed:", e);
+    return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });

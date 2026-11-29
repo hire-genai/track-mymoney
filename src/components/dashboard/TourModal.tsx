@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./tour-modal.module.css";
 
-type TabKey = "months" | "comparison" | "goals" | "couple" | "statements";
+type TabKey = "months" | "comparison" | "goals" | "couple" | "statements" | "assets" | "documents";
 
 interface Step {
   /** Optional tab to switch to before measuring the target. */
@@ -109,41 +109,34 @@ const STEPS: Step[] = [
     why: "Keeps the bucket totals truthful even when money moves outside your bank.",
   },
 
-  // ── Action Plan: full flow ──
+  // ── Plan & Progress: 4-step flow ──
   {
     tab: "comparison",
     target: "tab-comparison",
-    title: "Action Plan — overview",
-    body: "Builds a spending cap per sub-category for the months ahead, based on your last 6 months of actual spending.",
+    title: "Plan & Progress — 4 steps",
+    body: "Diagnose where you stand, pick a goal, tune the sliders, then watch the plan work. Built from your last 6 months of actual spending — not a textbook budget.",
     why: "A plan grounded in your own history is far easier to follow than an aspirational one.",
   },
   {
     tab: "comparison",
-    target: "simulate",
-    title: "✨ Simulate savings",
-    body: "One click auto-distributes realistic cuts across every sub-category to close the gap to your 20% savings target.",
-    why: "Saves you the \"which line to trim?\" paralysis — start here, then tweak.",
+    target: "plan-block",
+    title: "Step 2 — pick a goal",
+    body: "Three choice cards: Catch up (hit the 20% savings target), Stretch (push for 25%), or Freestyle (pick cuts yourself). Each one shows the extra monthly saving in plain rupees before you commit.",
+    why: "Starts you with a concrete number instead of a blank canvas of sliders.",
   },
   {
     tab: "comparison",
     target: "plan-block",
-    title: "Tweak with sliders",
-    body: "Drag the slider on any sub-category to set its monthly cap. The Savings projection updates live as you move.",
-    why: "See the consequence before you commit — \"if I cut dining by ₹500, I save ₹X extra.\"",
-  },
-  {
-    tab: "comparison",
-    target: "reset-sliders",
-    title: "Reset sliders",
-    body: "Zero out every slider and start fresh.",
-    why: "Useful if you over-simulated and want a clean slate.",
+    title: "Step 3 — tune with sliders",
+    body: "Each bucket card shows every sub-category with a slider. The Savings projection updates live as you drag — \"cut dining 15% → save ₹520 extra\".",
+    why: "See the consequence before you commit, not after.",
   },
   {
     tab: "comparison",
     target: "lock-plan",
-    title: "🔒 Lock plan & create Goal",
-    body: "Commits the plan to the chosen months AND creates a matching Savings goal with the projected amount.",
-    why: "The plan now powers the Smart Budget targets for those months, and the goal shows up under Savings so you can top it up.",
+    title: "Step 4 — lock it in",
+    body: "The CTA tells you exactly what you're committing to: \"Lock plan · save ₹74,400 total\". Monthly View targets update, a matching Savings goal appears, and you can unlock to re-plan any time. If you reset the plan later, you can either keep the goal (marked cancelled) or delete it entirely.",
+    why: "The \"here's what happens next\" panel above the button spells out all three consequences — no surprises.",
   },
 
   // ── Goals ──
@@ -199,6 +192,48 @@ const STEPS: Step[] = [
     title: "Documents",
     body: "Every statement you've ever uploaded lives here. Re-download, delete, or re-process any time.",
     why: "Your data is never locked in — export it or wipe it whenever you want.",
+  },
+
+  // ── Asset Vault ──
+  {
+    tab: "assets",
+    target: "tab-assets",
+    title: "Asset Vault — for the people you love",
+    body: "Insurance, investments, bank accounts, property, loans, digital logins — one place with everything your family would need if you weren't here.",
+    why: "Life is fragile. The spreadsheet in your head isn't a plan.",
+  },
+  {
+    tab: "assets",
+    target: "assets-intro",
+    title: "Grouped the way claims work",
+    body: "Assets, Liabilities, Documents, Access (legal/digital), Contacts. Fill in what you have — leave the rest for later.",
+    why: "A nominee registered is worth ten wills un-filed.",
+  },
+
+  // ── Documents ──
+  {
+    tab: "documents",
+    target: "tab-documents",
+    title: "All your files in one place",
+    body: "Uploaded bank statements, receipt photos, and Drive links to policy PDFs — browse, re-process, or delete from here.",
+    why: "No more hunting across Gmail attachments and WhatsApp forwards.",
+  },
+
+  // ── Receipts (feature callout) ──
+  {
+    tab: "months",
+    target: "upload",
+    title: "Snap receipts, not just statements",
+    body: "Toggle Upload → Receipt to drop a photo of a bill. We read merchant, amount and date and slot it into the right bucket.",
+    why: "Daily tracking is where budgeting actually works.",
+  },
+
+  // ── 2FA setup ──
+  {
+    target: "help",
+    title: "Turn on 2-factor authentication",
+    body: "Your money data deserves a second lock. Enable Google Authenticator (or 1Password / Authy) from your Profile — takes 60 seconds.",
+    why: "If someone gets your email password, they still can't get in.",
   },
 
   // ── End ──
@@ -387,12 +422,20 @@ export default function TourModal({ open, onClose, onDismissPermanently }: Props
             ))}
           </div>
           <div className={styles.btns}>
-            {isLast && onDismissPermanently && (
+            {onDismissPermanently && (
               <label className={styles.dontShow}>
                 <input type="checkbox" checked={dontShow} onChange={(e) => setDontShow(e.target.checked)} />
                 <span>Don&apos;t show again</span>
               </label>
             )}
+            <button
+              type="button"
+              className={styles.btnGhost}
+              onClick={finish}
+              title="Close the tour"
+            >
+              Skip
+            </button>
             <button
               type="button"
               className={styles.btnGhost}

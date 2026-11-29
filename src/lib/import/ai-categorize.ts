@@ -10,7 +10,8 @@ import {
 } from "@/lib/finance-data";
 import type { TxType } from "@/lib/types";
 import { categorize as fallbackCategorize } from "./categorize";
-import { callClaude, claudeConfigured, extractJson } from "@/lib/ai/claude";
+import { callClaude, claudeConfigured, extractJson, estimateCostUsd, type ClaudeUsage } from "@/lib/ai/claude";
+import { logLlmUsage } from "@/lib/ai/usage-log";
 
 export interface AiTxn {
   isoDate: string;
@@ -65,7 +66,12 @@ function formatTxnForPrompt(t: AiTxn, idx: number): string {
   return `${idx + 1}. ${t.type.toUpperCase()} ${t.amount.toFixed(2)} | ${t.particulars.slice(0, 160)}`;
 }
 
-async function categorizeBatch(items: AiTxn[], batchIdx: number, debug: string[]): Promise<string[] | null> {
+async function categorizeBatch(
+  items: AiTxn[],
+  batchIdx: number,
+  debug: string[],
+  onUsage?: (u: ClaudeUsage, model: string) => void,
+): Promise<string[] | null> {
   const prompt =
     `Categorize these ${items.length} transactions:\n\n` +
     items.map(formatTxnForPrompt).join("\n") +
@@ -76,6 +82,7 @@ async function categorizeBatch(items: AiTxn[], batchIdx: number, debug: string[]
     maxTokens: 2000,
     temperature: 0,
     timeoutMs: TIMEOUT_MS,
+    onUsage,
   });
 
   const parsed = extractJson<{ categories?: unknown }>(raw);
@@ -97,7 +104,7 @@ async function categorizeBatch(items: AiTxn[], batchIdx: number, debug: string[]
  * Preserves input order. Rows categorized by the keyword fallback are
  * flagged with `fallback: true`.
  */
-export async function aiCategorize(txns: AiTxn[], debug: string[]): Promise<AiCategorized[]> {
+export async function aiCategorize(txns: AiTxn[], debug: string[], userId: number | null = null): Promise<AiCategorized[]> {
   if (txns.length === 0) return [];
 
   if (!claudeConfigured()) {
@@ -120,6 +127,17 @@ export async function aiCategorize(txns: AiTxn[], debug: string[]): Promise<AiCa
   let completed = 0;
   let fallbackRows = 0;
   let failedBatches = 0;
+  let promptTokens = 0;
+  let completionTokens = 0;
+  let calls = 0;
+  let modelUsed = "";
+
+  const recordUsage = (u: ClaudeUsage, model: string): void => {
+    promptTokens += u.prompt_tokens;
+    completionTokens += u.completion_tokens;
+    calls++;
+    if (!modelUsed) modelUsed = model;
+  };
 
   async function worker(workerId: number): Promise<void> {
     while (true) {
@@ -127,7 +145,7 @@ export async function aiCategorize(txns: AiTxn[], debug: string[]): Promise<AiCa
       if (i >= batches.length) return;
       const { start, items } = batches[i];
       liveLog(`👷 worker ${workerId} → batch ${i} (${items.length} txns)`);
-      const cats = await categorizeBatch(items, i, debug);
+      const cats = await categorizeBatch(items, i, debug, recordUsage);
       if (!cats) failedBatches++;
       for (let j = 0; j < items.length; j++) {
         const aiCat = cats?.[j];
@@ -148,7 +166,22 @@ export async function aiCategorize(txns: AiTxn[], debug: string[]): Promise<AiCa
   await Promise.all(Array.from({ length: workerCount }, (_, k) => worker(k)));
 
   const totalMs = Math.round(performance.now() - tStart);
-  liveLog(`🏁 AI categorize DONE in ${totalMs}ms: ${txns.length - fallbackRows}/${txns.length} via Claude, ${fallbackRows} on fallback, ${failedBatches}/${batches.length} batches failed`);
-  debug.push(`[ai] total: ${totalMs}ms, ${txns.length - fallbackRows}/${txns.length} via Claude, ${fallbackRows} on keyword fallback, ${failedBatches}/${batches.length} batches failed`);
+  const totalTokens = promptTokens + completionTokens;
+  const costUsd = estimateCostUsd({ prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: totalTokens });
+  const costStr = costUsd >= 0.01 ? `$${costUsd.toFixed(4)}` : `$${costUsd.toFixed(6)}`;
+  const tokenStr = `tokens: in=${promptTokens} out=${completionTokens} total=${totalTokens} across ${calls} call${calls === 1 ? "" : "s"}${modelUsed ? ` on ${modelUsed}` : ""}`;
+  liveLog(`🏁 AI categorize DONE in ${totalMs}ms: ${txns.length - fallbackRows}/${txns.length} via LLM, ${fallbackRows} on fallback, ${failedBatches}/${batches.length} batches failed`);
+  liveLog(`💰 ${tokenStr} → est. cost ${costStr}`);
+  debug.push(`[ai] total: ${totalMs}ms, ${txns.length - fallbackRows}/${txns.length} via LLM, ${fallbackRows} on keyword fallback, ${failedBatches}/${batches.length} batches failed`);
+  debug.push(`[ai] ${tokenStr} → est. cost ${costStr}`);
+  if (calls > 0) {
+    void logLlmUsage({
+      userId,
+      feature: "import.categorize",
+      model: modelUsed || "unknown",
+      usage: { prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: totalTokens },
+      calls,
+    });
+  }
   return out;
 }

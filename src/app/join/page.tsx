@@ -55,10 +55,14 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
     return <JoinClient state={{ kind: "stale", status: invite.status, fromName: invite.fromName }} />;
   }
 
-  const user = await getSessionUser();
+  const user = await getSessionUser({ allowUnverified: true });
   if (!user) {
-    // Bounce to login with the token preserved; after login the user lands back here.
-    redirect(`/login?next=${encodeURIComponent(`/join?token=${token}`)}`);
+    // Bounce to login with the token preserved. Pass `email` so the login
+    // form locks to the invited address — the partner must sign in as the
+    // exact invitee, not as some other account they happen to own.
+    const next = encodeURIComponent(`/join?token=${token}`);
+    const lockEmail = encodeURIComponent(invite.toEmail);
+    redirect(`/login?next=${next}&email=${lockEmail}&lock=1`);
   }
 
   if (normalizeEmail(user!.email) !== normalizeEmail(invite.toEmail)) {

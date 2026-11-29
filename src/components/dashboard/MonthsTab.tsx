@@ -67,6 +67,19 @@ export default function MonthsTab() {
   const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadToast, setUploadToast] = useState<string | null>(null);
+
+  // Auto-close the upload sheet once the pipeline finishes a commit and show
+  // a short success toast. UploadSection dispatches this event on success.
+  useEffect(() => {
+    function onImported() {
+      setUploadOpen(false);
+      setUploadToast("✓ Statement uploaded and categorized");
+      window.setTimeout(() => setUploadToast(null), 3500);
+    }
+    window.addEventListener("tmm:imports-changed", onImported);
+    return () => window.removeEventListener("tmm:imports-changed", onImported);
+  }, []);
 
   useEffect(() => { setSelected(new Set()); setSearch(""); }, [activePerson, currentMonth]);
   useEffect(() => { if (!search.trim()) setSelected(new Set()); }, [search]);
@@ -201,7 +214,7 @@ export default function MonthsTab() {
             <p>Save first. Cover essentials. Enjoy the rest.</p>
           </div>
         </div>
-        <div data-tour="month-nav" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <div data-tour="month-nav" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "nowrap" }}>
           {(() => {
             const idx = visibleMonths.indexOf(currentMonth);
             const olderIdx = idx + 1;  // visibleMonths is newest-first
@@ -282,14 +295,31 @@ export default function MonthsTab() {
       </div>
 
       {uploadOpen && (
-        <div className={styles.moveOverlay} onClick={() => setUploadOpen(false)}>
-          <div className={styles.uploadSheet} onClick={(e) => e.stopPropagation()}>
-            <div className={styles.uploadSheetHead}>
-              <strong>Upload a statement</strong>
-              <button type="button" className={styles.btnCancel} onClick={() => setUploadOpen(false)}>Close</button>
-            </div>
-            <UploadSection />
-          </div>
+        <UploadSection wizardOnly onDone={() => setUploadOpen(false)} />
+      )}
+
+      {uploadToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "fixed",
+            left: "50%",
+            bottom: 24,
+            transform: "translateX(-50%)",
+            background: "#059669",
+            color: "#fff",
+            padding: "10px 18px",
+            borderRadius: 999,
+            fontSize: 13,
+            fontWeight: 700,
+            boxShadow: "0 10px 30px -8px rgba(5,150,105,0.5)",
+            zIndex: 200,
+            maxWidth: "90vw",
+            textAlign: "center",
+          }}
+        >
+          {uploadToast}
         </div>
       )}
 
@@ -617,9 +647,9 @@ function MonthPlanBanner({ month, fmt }: { month: string; fmt: (v: number) => st
       {helpOpen && (
         <div className={styles.monthPlanBannerHelp}>
           <ul>
-            <li><b>What you&apos;re seeing:</b> each Needs/Wants sub-category below shows a chip like <code>on · $X</code>, <code>over · $X</code>, or <code>under · $X</code>. That target came from the <i>Plan next 6 months</i> card on the <b>Action Plan</b> tab.</li>
+            <li><b>What you&apos;re seeing:</b> each Needs/Wants sub-category below shows a chip like <code>on · $X</code>, <code>over · $X</code>, or <code>under · $X</code>. That target came from the <i>Plan next 6 months</i> card on the <b>Plan &amp; Progress</b> tab.</li>
             <li><b>Tracking progress:</b> as transactions get imported or added manually, the chip updates — green if you&apos;re on or under the target, red if you&apos;ve exceeded it, blue if you&apos;re comfortably below.</li>
-            <li><b>To unlock or clear this plan</b>, open the <b>Action Plan</b> tab — unlocking and resetting are only available there so you don&apos;t accidentally wipe a commitment from Monthly View.</li>
+            <li><b>To unlock or clear this plan</b>, open the <b>Plan &amp; Progress</b> tab — unlocking and resetting are only available there so you don&apos;t accidentally wipe a commitment from Monthly View.</li>
             <li>Plans are month-scoped. Switching to a different locked month shows that month&apos;s targets independently.</li>
           </ul>
         </div>
@@ -670,6 +700,27 @@ function SubCategoryBlock({ label, bucket, month, txns, authenticated, fmt, sele
             {locked ? "🔒" : over ? "▲" : under ? "▼" : "●"}
             <span className={styles.scPlanChipNum}>{fmt(target)}</span>
           </span>
+        )}
+        {bucket === "savings" && label.startsWith("Expected plan savings") && (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("tour:switch-tab", { detail: { tab: "comparison" } }))}
+            style={{
+              background: "transparent",
+              border: "1px solid var(--brand)",
+              color: "var(--brand)",
+              padding: "2px 6px",
+              borderRadius: "3px",
+              fontSize: "11px",
+              fontWeight: 600,
+              cursor: "pointer",
+              marginLeft: "6px",
+            }}
+            title="View in Plan & Progress"
+            aria-label="View this goal in Plan & Progress"
+          >
+            🔗 Plan
+          </button>
         )}
         <button
           type="button"

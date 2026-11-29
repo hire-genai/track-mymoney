@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useFinance } from "@/context/FinanceContext";
 import { CURRENT_MONTH } from "@/lib/finance-data";
 import { buildMultiMonthInsights } from "@/lib/insights";
-import { BucketMeters, HealthCheck } from "./InsightsSurfaces";
+import { BucketMeters, HealthCheck, ActionPlanDiagnosis } from "./InsightsSurfaces";
 import InsightsTrendStrip from "./InsightsTrendStrip";
 import InsightsSimulation from "./InsightsSimulation";
 import styles from "./insights.module.css";
@@ -65,12 +65,16 @@ export default function ComparisonTab() {
   return (
     <div className={styles.wrap}>
       <div className={styles.hero}>
-        <h2 className={styles.heroTitle}>Action Plan</h2>
+        <h2 className={styles.heroTitle}>Plan &amp; Progress</h2>
         <p className={styles.heroSub}>
-          Build a spending plan for the months ahead, then see the insight on your last {WINDOW} months below.
+          Four steps — see where you stand, pick a goal, tune the plan, then watch it work.
         </p>
       </div>
 
+      {/* Step 1 — Diagnose */}
+      <ActionPlanDiagnosis multi={multi} />
+
+      {/* Steps 2-4 — Set goal / Tune / Commit (and locked-plan tracker when live) */}
       <InsightsSimulation multi={multi} />
 
       <InsightsTrendStrip multi={multi} activeMonth={focusMonth} onPickMonth={setFocusMonth} />

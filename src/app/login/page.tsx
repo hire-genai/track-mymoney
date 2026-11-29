@@ -19,7 +19,7 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const sp = await searchParams;
-  const user = await getSessionUser();
+  const user = await getSessionUser({ allowUnverified: true });
   if (user) redirect(safeNext(sp.next, isAdmin(user) ? "/admin" : "/dashboard"));
 
   return (
@@ -152,7 +152,7 @@ export default async function LoginPage({
           <div className={styles.cardHead}>
             <h1 className={styles.title}>Login to your account</h1>
             <p className={styles.subtitle}>
-              Enter your email and we&apos;ll send a 6-digit verification code — no password required.
+              Enter your email and we&apos;ll send a 10-character verification code — no password required.
             </p>
           </div>
           <LoginForm />

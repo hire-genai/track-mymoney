@@ -103,7 +103,7 @@ export async function PATCH(
   // so we fetch the array, patch the row in JS, write it back whole.
   const current = (await q`
     SELECT transactions FROM imports
-    WHERE id = ${importId} AND user_id = ${user.id}
+    WHERE id = ${importId} AND user_id = ${user.id} AND deleted_at IS NULL
   `) as unknown as Array<{ transactions: unknown }>;
 
   if (current.length === 0) {
@@ -119,7 +119,7 @@ export async function PATCH(
   const rows = (await q`
     UPDATE imports
     SET transactions = ${nextJson}::jsonb
-    WHERE id = ${importId} AND user_id = ${user.id}
+    WHERE id = ${importId} AND user_id = ${user.id} AND deleted_at IS NULL
     RETURNING id
   `) as unknown as Array<{ id: number }>;
 

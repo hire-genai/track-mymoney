@@ -4,6 +4,7 @@ import {
   WANTS_BUCKET_SUBS,
 } from "./finance-data";
 import { ensureSchema, sql } from "./db";
+import { PLAN_LIMITS } from "./plans";
 
 export interface AdminKpis {
   totalUsers: number;
@@ -23,6 +24,30 @@ export interface AdminKpis {
   totalTrackedSavingsUsd: number;
   totalTrackedNeedsUsd: number;
   totalTrackedWantsUsd: number;
+  // LLM spend
+  llmSpendTodayUsd: number;
+  llmSpend30dUsd: number;
+  llmSpendAllTimeUsd: number;
+  llmCallsToday: number;
+  llmTokensToday: number;
+  llmBudgetUsd: number | null;
+  llmDisabled: boolean;
+  llmModel: string;
+}
+
+export interface LlmUsageByFeature {
+  feature: string;
+  calls: number;
+  tokens: number;
+  costUsd: number;
+}
+
+export interface LlmTopUser {
+  userId: number | null;
+  email: string | null;
+  calls: number;
+  tokens: number;
+  costUsd: number;
 }
 
 export interface SignupPoint {
@@ -77,6 +102,10 @@ export interface AdminCustomer {
   promoteAction: PromoteAction | null;
   recommendedProducts: ProductRecommendation[];
   unreadNotifications: number;
+  // Rolling 30-day quota usage snapshot (Phase 7).
+  statementsUsed: number;
+  receiptsUsed: number;
+  llmSpend30dUsd: number;
 }
 
 export interface PromoteAction {
@@ -101,6 +130,12 @@ export interface RecentImport {
   createdAt: string;
 }
 
+export interface PlanLimitsSnapshot {
+  statements: number | null;
+  receipts: number | null;
+  llmBudgetUsd: number | null;
+}
+
 export interface AdminOverview {
   kpis: AdminKpis;
   signups: SignupPoint[];
@@ -108,6 +143,12 @@ export interface AdminOverview {
   customers: AdminCustomer[];
   recentImports: RecentImport[];
   adminEmails: string[];
+  llmByFeature: LlmUsageByFeature[];
+  llmTopUsers: LlmTopUser[];
+  /** Plan limits as seen by the server at request time (env-overridden).
+   *  Passed to the client so the admin table shows the LIVE caps, not
+   *  hard-coded defaults that drift the moment someone edits .env. */
+  planLimits: Record<string, PlanLimitsSnapshot>;
 }
 
 function parseAdminEmails(): Set<string> {
@@ -379,6 +420,9 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
     recentImports,
     financeAgg,
     notifAgg,
+    llmStats,
+    llmFeatureRows,
+    llmUserRows,
   ] = await Promise.all([
     q`
       SELECT
@@ -424,6 +468,9 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
         COALESCE(i.import_count, 0)::int AS import_count,
         COALESCE(i.txn_count, 0)::int AS txn_count,
         COALESCE(m.manual_count, 0)::int AS manual_txn_count,
+        COALESCE(q30.statements_30d, 0)::int AS statements_30d,
+        COALESCE(q30.receipts_30d, 0)::int AS receipts_30d,
+        COALESCE(lu.llm_spend_30d, 0)::float AS llm_spend_30d,
         i.last_import_at
       FROM users u
       LEFT JOIN (
@@ -437,6 +484,21 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
         SELECT user_id, COUNT(*)::int AS manual_count
         FROM manual_transactions GROUP BY user_id
       ) m ON m.user_id = u.id
+      LEFT JOIN (
+        -- INVARIANT: no deleted_at filter. Admin usage must mirror the quota
+        -- counter in src/lib/plans.ts countDocsForPeriod — otherwise the
+        -- admin number drifts from what actually blocks the user's upload.
+        SELECT user_id,
+          COUNT(*) FILTER (WHERE kind = 'statement' AND created_at >= NOW() - INTERVAL '30 days')::int AS statements_30d,
+          COUNT(*) FILTER (WHERE kind = 'receipt'   AND created_at >= NOW() - INTERVAL '30 days')::int AS receipts_30d
+        FROM imports GROUP BY user_id
+      ) q30 ON q30.user_id = u.id
+      LEFT JOIN (
+        SELECT user_id, COALESCE(SUM(cost_usd), 0)::float AS llm_spend_30d
+        FROM llm_usage
+        WHERE created_at >= NOW() - INTERVAL '30 days'
+        GROUP BY user_id
+      ) lu ON lu.user_id = u.id
       ORDER BY u.created_at DESC
       LIMIT 500
     `,
@@ -478,6 +540,38 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
       FROM notifications
       WHERE dismissed_at IS NULL
       GROUP BY user_id
+    `,
+    q`
+      SELECT
+        COALESCE(SUM(cost_usd) FILTER (WHERE created_at >= DATE_TRUNC('day', NOW())), 0)::float AS spend_today,
+        COALESCE(SUM(cost_usd) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days'), 0)::float AS spend_30d,
+        COALESCE(SUM(cost_usd), 0)::float AS spend_all,
+        COALESCE(SUM(calls) FILTER (WHERE created_at >= DATE_TRUNC('day', NOW())), 0)::int AS calls_today,
+        COALESCE(SUM(total_tokens) FILTER (WHERE created_at >= DATE_TRUNC('day', NOW())), 0)::int AS tokens_today,
+        (SELECT model FROM llm_usage ORDER BY created_at DESC LIMIT 1) AS last_model
+      FROM llm_usage
+    `,
+    q`
+      SELECT feature,
+        COALESCE(SUM(calls), 0)::int AS calls,
+        COALESCE(SUM(total_tokens), 0)::int AS tokens,
+        COALESCE(SUM(cost_usd), 0)::float AS cost
+      FROM llm_usage
+      WHERE created_at >= NOW() - INTERVAL '30 days'
+      GROUP BY feature
+      ORDER BY cost DESC
+    `,
+    q`
+      SELECT l.user_id, u.email,
+        COALESCE(SUM(l.calls), 0)::int AS calls,
+        COALESCE(SUM(l.total_tokens), 0)::int AS tokens,
+        COALESCE(SUM(l.cost_usd), 0)::float AS cost
+      FROM llm_usage l
+      LEFT JOIN users u ON u.id = l.user_id
+      WHERE l.created_at >= NOW() - INTERVAL '30 days'
+      GROUP BY l.user_id, u.email
+      ORDER BY cost DESC
+      LIMIT 10
     `,
   ]);
 
@@ -641,6 +735,9 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
       }),
       recommendedProducts,
       unreadNotifications: unreadByUser.get(Number(r.id)) ?? 0,
+      statementsUsed: Number(r.statements_30d ?? 0),
+      receiptsUsed: Number(r.receipts_30d ?? 0),
+      llmSpend30dUsd: Number(r.llm_spend_30d ?? 0),
     };
   });
 
@@ -663,6 +760,18 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
       totalTrackedSavingsUsd: totalSavings,
       totalTrackedNeedsUsd: totalNeeds,
       totalTrackedWantsUsd: totalWants,
+      llmSpendTodayUsd: Number((llmStats as Array<Record<string, unknown>>)[0]?.spend_today ?? 0),
+      llmSpend30dUsd: Number((llmStats as Array<Record<string, unknown>>)[0]?.spend_30d ?? 0),
+      llmSpendAllTimeUsd: Number((llmStats as Array<Record<string, unknown>>)[0]?.spend_all ?? 0),
+      llmCallsToday: Number((llmStats as Array<Record<string, unknown>>)[0]?.calls_today ?? 0),
+      llmTokensToday: Number((llmStats as Array<Record<string, unknown>>)[0]?.tokens_today ?? 0),
+      llmBudgetUsd: Number.isFinite(Number(process.env.LLM_DAILY_BUDGET_USD)) && Number(process.env.LLM_DAILY_BUDGET_USD) > 0
+        ? Number(process.env.LLM_DAILY_BUDGET_USD) : null,
+      llmDisabled: (process.env.DISABLE_LLM ?? "").toLowerCase() === "true",
+      llmModel: String(
+        (llmStats as Array<Record<string, unknown>>)[0]?.last_model
+          ?? process.env.AZURE_OPENAI_MODEL ?? "gpt-5.1",
+      ),
     },
     signups: signupRows as SignupPoint[],
     plans,
@@ -677,5 +786,28 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
       createdAt: new Date(r.created_at as string).toISOString(),
     })),
     adminEmails: [...adminSet],
+    llmByFeature: (llmFeatureRows as Array<Record<string, unknown>>).map((r) => ({
+      feature: String(r.feature),
+      calls: Number(r.calls),
+      tokens: Number(r.tokens),
+      costUsd: Number(r.cost),
+    })),
+    llmTopUsers: (llmUserRows as Array<Record<string, unknown>>).map((r) => ({
+      userId: r.user_id == null ? null : Number(r.user_id),
+      email: r.email == null ? null : String(r.email),
+      calls: Number(r.calls),
+      tokens: Number(r.tokens),
+      costUsd: Number(r.cost),
+    })),
+    planLimits: Object.fromEntries(
+      (Object.keys(PLAN_LIMITS) as Array<keyof typeof PLAN_LIMITS>).map((k) => [
+        k,
+        {
+          statements: PLAN_LIMITS[k].statementsPerPeriod,
+          receipts: PLAN_LIMITS[k].receiptsPerPeriod,
+          llmBudgetUsd: PLAN_LIMITS[k].monthlyLlmBudgetUsd,
+        },
+      ]),
+    ),
   };
 }

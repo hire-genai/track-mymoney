@@ -1,34 +1,38 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { AuthUser } from "@/lib/types";
 import TopBar from "./TopBar";
-import StatementsSection from "./StatementsSection";
 import MonthsTab from "./MonthsTab";
 import ComparisonTab from "./ComparisonTab";
 import HouseholdTab from "./HouseholdTab";
 import GoalsTab from "./GoalsTab";
+import AssetVaultTab from "./AssetVaultTab";
+import DocumentsPanel from "./DocumentsPanel";
 import Icon, { type IconName } from "@/components/Icon";
 import styles from "./dashboard.module.css";
 
 // Dashboard tab dropped per user request — Insights is the single overview.
 // URL keys preserved for back-compat; `?tab=dashboard` resolves to Insights.
-type TabKey = "comparison" | "months" | "goals" | "couple" | "statements";
+type TabKey = "comparison" | "months" | "goals" | "couple" | "assets" | "documents";
 
 const TABS: Array<{ key: TabKey; label: string; icon: IconName }> = [
   { key: "months", label: "Smart Budget", icon: "calendar" },
-  { key: "comparison", label: "Action Plan", icon: "line-chart" },
+  { key: "comparison", label: "Plan & Progress", icon: "line-chart" },
   { key: "goals", label: "Goals", icon: "target" },
   { key: "couple", label: "Household", icon: "heart" },
-  { key: "statements", label: "Documents", icon: "file" },
+  { key: "assets", label: "Asset Details", icon: "shield" },
+  { key: "documents", label: "Documents", icon: "file" },
 ];
 
-const TAB_KEYS: readonly TabKey[] = ["months", "comparison", "goals", "couple", "statements"];
+const TAB_KEYS: readonly TabKey[] = ["months", "comparison", "goals", "couple", "assets", "documents"];
 
 function parseTab(v: string | null): TabKey {
   // Legacy `?tab=dashboard` folds into Smart Budget (now the landing tab).
+  // Legacy `?tab=statements` → new `documents` tab.
   if (v === "dashboard" || v === null || v === "") return "months";
+  if (v === "statements") return "documents";
   return (TAB_KEYS as readonly string[]).includes(v) ? (v as TabKey) : "months";
 }
 
@@ -89,6 +93,27 @@ export default function DashboardApp({ user }: { user: AuthUser | null }) {
     return () => window.removeEventListener("tour:switch-tab", onTourSwitch);
   }, [router, searchParams]);
 
+  // Measure the sticky shell (TopBar + tabs) and expose its bottom edge as a
+  // CSS variable so child sticky toolbars can pin exactly below it without
+  // magic-number `top` values that break when the shell's height changes.
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = shellRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const apply = () => {
+      const rect = el.getBoundingClientRect();
+      const mb = parseFloat(window.getComputedStyle(el).marginBottom) || 0;
+      // Natural position of the next element in flow: shell bottom edge
+      // (as currently rendered at scroll=0) plus the shell's margin-bottom.
+      const bottom = Math.ceil(rect.bottom + mb);
+      document.documentElement.style.setProperty("--shell-bottom", `${bottom}px`);
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const switchTab = useCallback(
     (next: TabKey) => {
       if (next === tab) return;
@@ -111,7 +136,7 @@ export default function DashboardApp({ user }: { user: AuthUser | null }) {
         <div className={styles.dashGrid} />
       </div>
 
-      <div className={styles.stickyShell}>
+      <div className={styles.stickyShell} ref={shellRef}>
         <TopBar user={user} />
         <nav className={styles.tabBar} role="tablist" aria-label="Sections">
           {TABS.map((t) => (
@@ -127,7 +152,7 @@ export default function DashboardApp({ user }: { user: AuthUser | null }) {
               onClick={() => switchTab(t.key)}
             >
               <Icon name={t.icon} size={16} />
-              <span className={styles.tabBtnLabel}>{t.label}</span>
+              <span className={styles.tabBtnLabel}>{t.key === "documents" ? "Docs" : t.label}</span>
             </button>
           ))}
         </nav>
@@ -147,8 +172,20 @@ export default function DashboardApp({ user }: { user: AuthUser | null }) {
       <div style={{ display: tab === "goals" ? "block" : "none" }}>
         <GoalsTab />
       </div>
-      <div style={{ display: tab === "statements" ? "block" : "none" }}>
-        <StatementsSection />
+      <div style={{ display: tab === "assets" ? "block" : "none" }}>
+        <AssetVaultTab />
+      </div>
+      <div style={{ display: tab === "documents" ? "block" : "none" }}>
+        <div className={styles.documentsWrap}>
+          <header className={styles.documentsHead}>
+            <h1 className={styles.documentsTitle}>Documents</h1>
+            <p className={styles.documentsSub}>
+              Every bank/credit-card statement you&apos;ve uploaded, and every CSV imported into
+              your Asset Vault. Deleting a row removes everything it created.
+            </p>
+          </header>
+          <DocumentsPanel defaultOpen />
+        </div>
       </div>
     </div>
   );

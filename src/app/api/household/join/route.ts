@@ -55,9 +55,9 @@ export async function POST(request: Request) {
   const q = sql();
 
   const invites = (await q`
-    SELECT id, from_user_id, to_email, expires_at, accepted_at, revoked_at
+    SELECT id, from_user_id, to_email, expires_at, accepted_at, revoked_at, asset_access
     FROM partner_invites WHERE token = ${parsed.data.token} LIMIT 1
-  `) as unknown as Array<{ id: number; from_user_id: number; to_email: string; expires_at: string; accepted_at: string | null; revoked_at: string | null }>;
+  `) as unknown as Array<{ id: number; from_user_id: number; to_email: string; expires_at: string; accepted_at: string | null; revoked_at: string | null; asset_access: string }>;
   if (invites.length === 0) return NextResponse.json({ error: "Invite not found", code: "NOT_FOUND" }, { status: 404 });
   const inv = invites[0];
   if (inv.accepted_at) return NextResponse.json({ error: "Already accepted", code: "ALREADY_ACCEPTED" }, { status: 409 });
@@ -82,9 +82,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "One side already has a partner.", code: "ALREADY_PARTNERED" }, { status: 409 });
   }
 
-  // Wire up the bond on both sides + mark invite accepted.
+  // Wire up the bond on both sides + mark invite accepted. Mirror the
+  // invite's asset_access onto the Initiator's users.partner_asset_access so
+  // the Initiator can adjust it later without issuing a new invite.
+  const access = inv.asset_access === "edit" || inv.asset_access === "none" ? inv.asset_access : "view";
   await q`UPDATE users SET partner_user_id = ${inv.from_user_id} WHERE id = ${user.id}`;
-  await q`UPDATE users SET partner_user_id = ${user.id}         WHERE id = ${inv.from_user_id}`;
+  await q`UPDATE users SET partner_user_id = ${user.id}, partner_asset_access = ${access} WHERE id = ${inv.from_user_id}`;
   await q`UPDATE partner_invites SET accepted_at = NOW() WHERE id = ${inv.id}`;
 
   return NextResponse.json({ ok: true });

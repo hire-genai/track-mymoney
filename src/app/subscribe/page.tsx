@@ -18,7 +18,7 @@ export default async function SubscribePage({
 }: {
   searchParams: Promise<Search>;
 }) {
-  const user = await getSessionUser();
+  const user = await getSessionUser({ allowUnverified: true });
   const sp = await searchParams;
   const plan = parsePlan(sp.plan);
 

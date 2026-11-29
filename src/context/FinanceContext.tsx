@@ -51,6 +51,13 @@ interface FinanceCtx {
   deleteManualTransaction: (id: string, person: PersonId, month: string) => Promise<void>;
   goals: Goal[];
   addGoal: (g: Goal) => void;
+  /** Patch an existing goal and rewrite its Savings reminder transactions to
+   *  match the new target / deadline / sourceMonths. Called by Plan re-lock
+   *  so an unlock→tweak→re-lock cycle doesn't create duplicate goals. */
+  updateGoal: (id: string, patch: Partial<Goal>) => void;
+  /** Hard-delete a goal AND wipe the manual-goal-* reminder transactions that
+   *  addGoal wrote into Savings. Called from the Goals menu and from Plan reset. */
+  removeGoal: (id: string) => void;
   /** Credit a goal for a set of months at once — used by the spending-plan lock. */
   recordGoalContributions: (goalId: string, perMonth: Record<string, number>) => void;
   updateGoalStatus: (id: string, status: GoalStatus) => void;
@@ -171,6 +178,27 @@ export function FinanceProvider({
     setTxns(initialTxns);
     if (initialUnparsed) setUnparsed(initialUnparsed);
   }, [authenticated, initialTxns, initialUnparsed]);
+
+  // Listen for import/deletion events and refetch data to stay in sync
+  useEffect(() => {
+    if (!authenticated) return;
+    async function refetchData() {
+      try {
+        const res = await fetch("/api/user-data", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { txns: TxnStore; unparsed: UnparsedStore };
+        setTxns(data.txns);
+        setUnparsed(data.unparsed);
+      } catch {
+        // Silently fail and let router.refresh() handle it
+      }
+    }
+    function onImportsChanged() {
+      void refetchData();
+    }
+    window.addEventListener("tmm:imports-changed", onImportsChanged);
+    return () => window.removeEventListener("tmm:imports-changed", onImportsChanged);
+  }, [authenticated]);
   const [uploadedPersons, setUploadedPersons] = useState<UploadMap>(() => {
     if (!authenticated) return { A: true, B: false };
     // Authenticated: a person is "uploaded" iff they have real persisted import files AND txn rows.
@@ -371,6 +399,93 @@ export function FinanceProvider({
     });
   }, [activePerson]);
 
+  /** Wipe every `manual-goal-${goalId}-*` reminder transaction across all months
+   *  for the active person. Shared by removeGoal + updateGoal. */
+  const wipeGoalReminders = useCallback((goalId: string) => {
+    setTxns((prev) => {
+      const personTxns = { ...(prev[activePerson] ?? {}) };
+      let changed = false;
+      for (const m of Object.keys(personTxns)) {
+        const list = personTxns[m] ?? [];
+        const kept = list.filter((t) => !t.id.startsWith(`manual-goal-${goalId}-`));
+        if (kept.length !== list.length) {
+          personTxns[m] = kept;
+          changed = true;
+        }
+      }
+      return changed ? { ...prev, [activePerson]: personTxns } : prev;
+    });
+  }, [activePerson]);
+
+  const removeGoal = useCallback((id: string) => {
+    setGoals((prev) => prev.filter((g) => g.id !== id));
+    setGoalHistory((prev) => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setGoalPartnerSplitState((prev) => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    wipeGoalReminders(id);
+  }, [wipeGoalReminders]);
+
+  const updateGoal = useCallback((id: string, patch: Partial<Goal>) => {
+    let next: Goal | null = null;
+    setGoals((prev) => prev.map((g) => {
+      if (g.id !== id) return g;
+      next = { ...g, ...patch, id: g.id };
+      return next;
+    }));
+    // If the timeline-affecting fields changed, rewrite the reminder rows so
+    // Smart Budget shows the new target and month range.
+    const touchesTimeline =
+      "target" in patch || "deadline" in patch ||
+      "monthlyContribution" in patch || "sourceMonths" in patch ||
+      "name" in patch || "subCat" in patch;
+    if (!touchesTimeline) return;
+    // Defer the rewrite one microtask so `next` has been computed above.
+    queueMicrotask(() => {
+      if (!next) return;
+      wipeGoalReminders(id);
+      const timeline = next.sourceMonths && next.sourceMonths.length > 0
+        ? next.sourceMonths
+        : monthsBetween(CURRENT_MONTH, next.deadline);
+      if (timeline.length === 0) return;
+      const category = next.subCat || `Goal: ${next.name}`;
+      const target = next.monthlyContribution
+        ?? (next.target > 0 ? Math.ceil(next.target / timeline.length) : 0);
+      setTxns((prev) => {
+        const personTxns = { ...(prev[activePerson] ?? {}) };
+        for (const m of timeline) {
+          const list = personTxns[m] ?? [];
+          if (list.some((t) => t.id === `manual-goal-${id}-${m}`)) continue;
+          const d = parseMonthLabel(m);
+          const mmStr = String((d ? d.getMonth() : 0) + 1).padStart(2, "0");
+          personTxns[m] = [
+            ...list,
+            {
+              id: `manual-goal-${id}-${m}`,
+              date: `01-${mmStr}`,
+              particulars: target > 0
+                ? `🎯 ${next!.name} — set aside ~${target} this month`
+                : `🎯 ${next!.name} — plan your monthly set-aside`,
+              amount: 0,
+              type: "debit",
+              category,
+              primaryCategory: "Savings",
+            },
+          ];
+        }
+        return { ...prev, [activePerson]: personTxns };
+      });
+    });
+  }, [activePerson, wipeGoalReminders]);
+
   const recordGoalContributions = useCallback((goalId: string, perMonth: Record<string, number>) => {
     setGoalHistory((prev) => {
       const existing = prev[goalId] ?? {};
@@ -440,6 +555,8 @@ export function FinanceProvider({
       deleteManualTransaction,
       goals,
       addGoal,
+      updateGoal,
+      removeGoal,
       recordGoalContributions,
       updateGoalStatus,
       updateGoalFunded,
@@ -479,6 +596,8 @@ export function FinanceProvider({
       deleteManualTransaction,
       goals,
       addGoal,
+      updateGoal,
+      removeGoal,
       recordGoalContributions,
       updateGoalStatus,
       updateGoalFunded,

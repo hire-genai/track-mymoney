@@ -4,7 +4,7 @@
   --savings-c: var(--brand);
   --needs-c: #0284c7;
   --wants-c: #d97706;
-  padding: 8px 0 32px;
+  padding: 0 0 32px;
 }
 
 .hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; padding: 0 2px; }
@@ -392,6 +392,8 @@
   border: 1px dashed var(--brand);
   background: var(--brand-soft);
   color: var(--brand-dark);
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
@@ -420,7 +422,29 @@
   color: var(--fg);
 }
 @media (max-width: 640px) {
-  .uploadSheet { border-radius: 14px; padding: 12px; }
+  .moveOverlay { padding: 12px; align-items: flex-start; }
+  .uploadSheet {
+    border-radius: 14px;
+    padding: 12px 14px 14px;
+    width: 100%;
+    max-width: 100%;
+    max-height: 80vh;
+    max-height: 80dvh;
+    margin-top: 8vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    box-shadow: 0 20px 48px -12px rgba(13, 17, 23, 0.4);
+  }
+  .uploadSheetHead {
+    position: sticky;
+    top: 0;
+    background: var(--bg-elev);
+    z-index: 1;
+    padding-top: 2px;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+  }
 }
 
 /* Sticky toolbar that keeps the Smart Budget header, 20/60/20 brand, month
@@ -429,13 +453,15 @@
 .toolbarSticky {
   position: -webkit-sticky;
   position: sticky;
-  top: 118px; /* clears the dashboard stickyShell (TopBar + tabs) above */
+  /* --shell-bottom is set by DashboardApp via ResizeObserver so this pins
+     exactly below the TopBar+tabs shell with no overlap and no drift. */
+  top: var(--shell-bottom, 132px);
   z-index: 40;
   background: color-mix(in srgb, var(--bg-elev) 94%, transparent);
   backdrop-filter: saturate(160%) blur(12px);
   -webkit-backdrop-filter: saturate(160%) blur(12px);
   padding: 10px 12px;
-  margin: 0 -12px 12px;
+  margin: 0 0 12px;
   border-radius: 14px;
   box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.2);
   border: 1px solid var(--border-soft);
@@ -578,9 +604,9 @@ select.searchFilterInput {
 
 @media (max-width: 640px) {
   .toolbarSticky {
-    top: 92px;
+    top: var(--shell-bottom, 104px);
     padding: 8px 10px;
-    margin: 0 -10px 10px;
+    margin: 0 0 10px;
     border-radius: 12px;
   }
   .toolbarSticky .hero { margin-bottom: 8px; }

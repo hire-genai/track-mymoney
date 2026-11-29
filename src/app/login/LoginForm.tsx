@@ -17,8 +17,12 @@ export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNext(searchParams.get("next"));
+  // When the join flow bounces here, it passes the invited email + lock=1 so
+  // the field is pre-filled and immutable — partner must sign in as that
+  // exact address, not as another account they also own.
+  const lockedEmail = searchParams.get("lock") === "1" ? (searchParams.get("email") || "") : "";
   const [step, setStep] = useState<Step>("email");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(lockedEmail);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -71,13 +75,17 @@ export default function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; devCode?: string; devReason?: string };
       if (!res.ok) {
         setError(data.error || "Could not send code. Try again.");
         return;
       }
       setStep("code");
-      setInfo(`Code sent to ${email}`);
+      if (data.devCode) {
+        setInfo(`Dev mode (${data.devReason}): your code is ${data.devCode}`);
+      } else {
+        setInfo(`Code sent to ${email}`);
+      }
       setResendIn(30);
     } catch {
       setError("Network error. Please try again.");
@@ -96,15 +104,18 @@ export default function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, code, name }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; isAdmin?: boolean };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; isAdmin?: boolean; requiresMfa?: boolean };
       if (!res.ok) {
         setError(data.error || "Verification failed.");
         return;
       }
-      // If the user hit /login directly (no explicit `next`), route admins to
-      // /admin and everyone else to /dashboard. An explicit `next` still wins.
+      // Resolve the final destination here so we can pass it through the MFA
+      // step too. Precedence: explicit ?next= > admin default > user default.
       const explicitNext = searchParams.get("next");
-      const dest = explicitNext ? next : data.isAdmin ? "/admin" : "/dashboard";
+      const finalDest = explicitNext ? next : data.isAdmin ? "/admin" : "/dashboard";
+      const dest = data.requiresMfa
+        ? `/mfa?next=${encodeURIComponent(finalDest)}`
+        : finalDest;
       router.replace(dest);
       router.refresh();
     } catch {
@@ -117,7 +128,14 @@ export default function LoginForm() {
   if (step === "email") {
     return (
       <form className={styles.form} onSubmit={checkEmail}>
-        <label className={styles.label}>Email address</label>
+        <label className={styles.label}>
+          Email address
+          {lockedEmail && (
+            <span style={{ fontWeight: 400, color: "#64748b", fontSize: 12, marginLeft: 8 }}>
+              · locked by partner invite
+            </span>
+          )}
+        </label>
         <input
           className={styles.input}
           type="email"
@@ -125,8 +143,10 @@ export default function LoginForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
+          readOnly={Boolean(lockedEmail)}
           autoComplete="email"
           autoFocus
+          style={lockedEmail ? { background: "#f1f5f9", cursor: "not-allowed" } : undefined}
         />
         {error && <div className={styles.error}>{error}</div>}
         <button
@@ -198,16 +218,16 @@ export default function LoginForm() {
           Change
         </button>
       </div>
-      <label className={styles.label}>6-digit code</label>
+      <label className={styles.label}>10-character code</label>
       <input
         className={`${styles.input} ${styles.otpInput}`}
         type="text"
-        inputMode="numeric"
-        maxLength={6}
-        pattern="[0-9]{6}"
-        placeholder="••••••"
+        inputMode="text"
+        maxLength={10}
+        autoCapitalize="characters"
+        placeholder="XXXXXXXXXX"
         value={code}
-        onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+        onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 10))}
         required
         autoFocus
       />
@@ -216,7 +236,7 @@ export default function LoginForm() {
       <button
         type="submit"
         className={styles.primary}
-        disabled={loading || code.length !== 6}
+        disabled={loading || code.length !== 10}
       >
         {loading ? "Verifying…" : "Verify & continue"}
       </button>

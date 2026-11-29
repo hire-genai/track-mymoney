@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AuthUser } from "@/lib/types";
 import type { AdminCustomer, AdminOverview } from "@/lib/admin-data";
@@ -24,7 +24,7 @@ interface Props {
 
 export default function AdminApp({ user, overview }: Props) {
   const router = useRouter();
-  const { kpis, signups, plans, customers, recentImports } = overview;
+  const { kpis, signups, plans, customers, recentImports, llmByFeature, llmTopUsers, planLimits } = overview;
   const [query, setQuery] = useState("");
   const [planFilter, setPlanFilter] = useState<string>("all");
   const [tierFilter, setTierFilter] = useState<string>("all");
@@ -33,6 +33,15 @@ export default function AdminApp({ user, overview }: Props) {
   const [desc, setDesc] = useState(true);
   const [notifyFor, setNotifyFor] = useState<AdminCustomer | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"overview" | "customers" | "billing" | "settings">("overview");
+  const [dateRange, setDateRange] = useState<"today" | "7d" | "30d" | "all">("30d");
+  const [snapshotTime, setSnapshotTime] = useState<string>("");
+  useEffect(() => {
+    const tick = () => setSnapshotTime(new Date().toLocaleString());
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   const filtered = useMemo(() => {
     const qLower = query.trim().toLowerCase();
@@ -67,19 +76,31 @@ export default function AdminApp({ user, overview }: Props) {
   const wantsPct = (kpis.totalTrackedWantsUsd / trackedSpend) * 100;
 
   return (
-    <div className={styles.shell}>
+    <main className={styles.shell} aria-labelledby="admin-title">
       <header className={styles.header}>
         <div>
           <div className={styles.eyebrow}>Admin Console</div>
-          <h1 className={styles.title}>Track-MyMoney · Product Overview</h1>
+          <h1 id="admin-title" className={styles.title}>Track-MyMoney · Product Overview</h1>
           <div className={styles.sub}>
             Signed in as <strong>{user.email}</strong>{" "}
             <span className={styles.adminTag}>Admin</span>
           </div>
         </div>
         <div className={styles.headerRight}>
+          <select
+            value={dateRange}
+            onChange={(e) => setDateRange(e.target.value as typeof dateRange)}
+            aria-label="Date range for visible metrics"
+            title="Date range (visual only — most metrics still pull a 30-day window)"
+            className={styles.rangeSelect}
+          >
+            <option value="today">Today</option>
+            <option value="7d">Last 7 days</option>
+            <option value="30d">Last 30 days</option>
+            <option value="all">All time</option>
+          </select>
           <div className={styles.timePill}>
-            Live snapshot · {new Date().toLocaleString()}
+            Live snapshot · <span suppressHydrationWarning>{snapshotTime}</span>
           </div>
           <button
             type="button"
@@ -101,6 +122,27 @@ export default function AdminApp({ user, overview }: Props) {
         </div>
       </header>
 
+      <nav aria-label="Admin sections" className={styles.tabNav}>
+        {([
+          { k: "overview",  label: "Overview" },
+          { k: "customers", label: "Customers & Users" },
+          { k: "billing",   label: "Billing & Revenue" },
+          { k: "settings",  label: "Settings & Integrations" },
+        ] as const).map((t) => (
+          <button
+            key={t.k}
+            type="button"
+            onClick={() => setActiveTab(t.k)}
+            aria-current={activeTab === t.k}
+            className={`${styles.tab} ${activeTab === t.k ? styles.tabActive : ""}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      {activeTab === "overview" && (
+      <>
       <section className={styles.kpiGrid}>
         <KpiCard label="Total customers" value={kpis.totalUsers} tone="brand" accent={`+${kpis.newUsers7d} this week`} />
         <KpiCard label="Active (7d)" value={kpis.activeUsers7d} tone="accent" accent={`${pct(kpis.activeUsers7d, kpis.totalUsers)} of base`} />
@@ -115,7 +157,182 @@ export default function AdminApp({ user, overview }: Props) {
         <KpiCard label="Transactions" value={kpis.totalTransactions.toLocaleString()} tone="muted" accent={`+${kpis.totalManualTxns.toLocaleString()} manual`} />
         <KpiCard label="Tracked income" value={`$${Math.round(kpis.totalTrackedIncomeUsd).toLocaleString()}`} tone="good" accent="sum of credits" />
       </section>
+      </>
+      )}
 
+      {activeTab === "billing" && (
+      <section className={styles.kpiGrid} aria-label="LLM spend">
+        <KpiCard
+          label="LLM spend · today"
+          value={`$${kpis.llmSpendTodayUsd.toFixed(kpis.llmSpendTodayUsd < 1 ? 4 : 2)}`}
+          tone={kpis.llmBudgetUsd && kpis.llmSpendTodayUsd >= kpis.llmBudgetUsd ? "bad" : "brand"}
+          accent={kpis.llmBudgetUsd
+            ? `budget $${kpis.llmBudgetUsd.toFixed(2)} · ${((kpis.llmSpendTodayUsd / kpis.llmBudgetUsd) * 100).toFixed(0)}% used`
+            : "no daily cap set"}
+        />
+        <KpiCard
+          label="LLM spend · 30d"
+          value={`$${kpis.llmSpend30dUsd.toFixed(2)}`}
+          tone="accent"
+          accent={`$${kpis.llmSpendAllTimeUsd.toFixed(2)} all time`}
+        />
+      </section>
+      )}
+
+      {activeTab === "settings" && (
+      <section className={styles.kpiGrid} aria-label="LLM status">
+        <KpiCard
+          label="LLM calls · today"
+          value={kpis.llmCallsToday.toLocaleString()}
+          tone="muted"
+          accent={`${kpis.llmTokensToday.toLocaleString()} tokens`}
+        />
+        <KpiCard
+          label="LLM status"
+          value={kpis.llmDisabled ? "DISABLED" : "LIVE"}
+          tone={kpis.llmDisabled ? "bad" : "good"}
+          accent={`model: ${kpis.llmModel}`}
+        />
+      </section>
+      )}
+
+      {activeTab === "billing" && (
+      <section className={styles.chartsRow}>
+        <div className={styles.card}>
+          <div className={styles.cardHead}>
+            <div>
+              <div className={styles.cardTitle}>LLM spend by feature · last 30 days</div>
+              <div className={styles.cardSub}>Estimated USD using LLM_PRICE_* env rates</div>
+            </div>
+            <div className={styles.badge}>${kpis.llmSpend30dUsd.toFixed(2)}</div>
+          </div>
+          {llmByFeature.length === 0 ? (
+            <div className={styles.cardSub} style={{ padding: 10 }}>No LLM calls recorded yet.</div>
+          ) : (
+            <table style={{ width: "100%", fontSize: 13, borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ textAlign: "left", color: "#64748b" }}>
+                  <th style={{ padding: "6px 8px" }}>Feature</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Calls</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Tokens</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Cost (USD)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {llmByFeature.map((r) => (
+                  <tr key={r.feature} style={{ borderTop: "1px solid #eef2f7" }}>
+                    <td style={{ padding: "6px 8px", fontFamily: "ui-monospace, Menlo, Consolas, monospace" }}>{r.feature}</td>
+                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.calls.toLocaleString()}</td>
+                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.tokens.toLocaleString()}</td>
+                    <td style={{ padding: "6px 8px", textAlign: "right", fontWeight: 600 }}>${r.costUsd.toFixed(4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+      </section>
+      )}
+
+      {activeTab === "customers" && (
+      <section className={styles.chartsRow}>
+        <div className={styles.card}>
+          <div className={styles.cardHead}>
+            <div>
+              <div className={styles.cardTitle}>Top LLM spenders · last 30 days</div>
+              <div className={styles.cardSub}>Per-user cost attribution</div>
+            </div>
+            <div className={styles.badge}>{llmTopUsers.length}</div>
+          </div>
+          {llmTopUsers.length === 0 ? (
+            <div className={styles.cardSub} style={{ padding: 10 }}>No LLM calls recorded yet.</div>
+          ) : (
+            <table style={{ width: "100%", fontSize: 13, borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ textAlign: "left", color: "#64748b" }}>
+                  <th style={{ padding: "6px 8px" }}>User</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Calls</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Tokens</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Cost (USD)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {llmTopUsers.map((r, i) => (
+                  <tr key={`${r.userId ?? "anon"}-${i}`} style={{ borderTop: "1px solid #eef2f7" }}>
+                    <td style={{ padding: "6px 8px" }}>{r.email ?? <em style={{ color: "#94a3b8" }}>unattributed</em>}</td>
+                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.calls.toLocaleString()}</td>
+                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.tokens.toLocaleString()}</td>
+                    <td style={{ padding: "6px 8px", textAlign: "right", fontWeight: 600 }}>${r.costUsd.toFixed(4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+      )}
+
+      {activeTab === "overview" && <CampaignPanel />}
+
+      {activeTab === "customers" && (
+      <section className={styles.chartsRow}>
+        <div className={styles.card}>
+          <div className={styles.cardHead}>
+            <div>
+              <div className={styles.cardTitle}>Usage & Quotas (per user, last 30 days)</div>
+              <div className={styles.cardSub}>Statements, receipts and LLM $ actually consumed. Amber ≥80%, red at cap.</div>
+            </div>
+          </div>
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ textAlign: "left", color: "#64748b" }}>
+                  <th style={{ padding: "6px 8px" }}>Email</th>
+                  <th style={{ padding: "6px 8px" }}>Plan</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Statements</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Receipts</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right" }}>LLM $</th>
+                  <th style={{ padding: "6px 8px" }}>Notify</th>
+                </tr>
+              </thead>
+              <tbody>
+                {customers.slice(0, 30).map((c) => {
+                  // Live caps from the server (env-overridable), NOT hard-coded.
+                  const caps = planLimits[c.plan] ?? planLimits.free;
+                  const stmtLim = caps?.statements ?? 0;
+                  const rcptLim = caps?.receipts ?? 0;
+                  const llmLim  = caps?.llmBudgetUsd ?? 0;
+                  const tone = (used: number, limit: number) =>
+                    limit <= 0 ? "#0f172a" : used >= limit ? "#dc2626" : used / limit >= 0.8 ? "#d97706" : "#0f172a";
+                  return (
+                    <tr key={c.id} style={{ borderTop: "1px solid #eef2f7" }}>
+                      <td style={{ padding: "6px 8px" }}>{c.email}</td>
+                      <td style={{ padding: "6px 8px" }}>{c.plan}</td>
+                      <td style={{ padding: "6px 8px", textAlign: "right", color: tone(c.statementsUsed, stmtLim), fontWeight: 600 }}>{c.statementsUsed}/{stmtLim}</td>
+                      <td style={{ padding: "6px 8px", textAlign: "right", color: tone(c.receiptsUsed, rcptLim), fontWeight: 600 }}>{c.receiptsUsed}/{rcptLim}</td>
+                      <td style={{ padding: "6px 8px", textAlign: "right", color: tone(c.llmSpend30dUsd, llmLim), fontWeight: 600 }}>${c.llmSpend30dUsd.toFixed(3)}/${llmLim.toFixed(2)}</td>
+                      <td style={{ padding: "6px 8px" }}>
+                        <button
+                          type="button"
+                          className={styles.rowNotifyBtn}
+                          aria-label={`Send notification to ${c.email}`}
+                          onClick={() => setNotifyFor(c)}
+                        >
+                          Notify
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      )}
+
+      {activeTab === "overview" && (
       <section className={styles.chartsRow}>
         <div className={styles.card}>
           <div className={styles.cardHead}>
@@ -138,7 +355,11 @@ export default function AdminApp({ user, overview }: Props) {
             <span>{signups[signups.length - 1]?.day.slice(5)}</span>
           </div>
         </div>
+      </section>
+      )}
 
+      {activeTab === "billing" && (
+      <section className={styles.chartsRow}>
         <div className={styles.card}>
           <div className={styles.cardHead}>
             <div>
@@ -188,7 +409,9 @@ export default function AdminApp({ user, overview }: Props) {
           </div>
         </div>
       </section>
+      )}
 
+      {activeTab === "customers" && (
       <section className={styles.card}>
         <div className={styles.cardHead}>
           <div>
@@ -330,6 +553,7 @@ export default function AdminApp({ user, overview }: Props) {
                     <button
                       type="button"
                       className={styles.notifyBtn}
+                      aria-label={`Send push notification to ${c.email}${c.unreadNotifications > 0 ? ` (${c.unreadNotifications} unread)` : ""}`}
                       onClick={() => setNotifyFor(c)}
                       title="Send a push notification to this customer"
                     >
@@ -352,7 +576,9 @@ export default function AdminApp({ user, overview }: Props) {
           </table>
         </div>
       </section>
+      )}
 
+      {activeTab === "customers" && (
       <section className={styles.card}>
         <div className={styles.cardHead}>
           <div>
@@ -376,6 +602,26 @@ export default function AdminApp({ user, overview }: Props) {
           ))}
         </div>
       </section>
+      )}
+
+      {activeTab === "settings" && (
+      <section className={styles.card}>
+        <div className={styles.cardHead}>
+          <div>
+            <div className={styles.cardTitle}>Integrations</div>
+            <div className={styles.cardSub}>API keys, Stripe, SMTP — configured via env vars</div>
+          </div>
+        </div>
+        <ul style={{ margin: 0, padding: "0 16px 16px 32px", fontSize: 13, lineHeight: 1.9, color: "#334155" }}>
+          <li><b>LLM provider:</b> Azure OpenAI ({kpis.llmModel}) — set <code>AZURE_OPENAI_*</code>.</li>
+          <li><b>Email:</b> SMTP via <code>SMTP_HOST / SMTP_USER / SMTP_PASS</code>.</li>
+          <li><b>Billing:</b> Stripe — set <code>STRIPE_SECRET_KEY</code> + webhook secret.</li>
+          <li><b>Database:</b> Neon Postgres — <code>DATABASE_URL</code>.</li>
+          <li><b>Admin access:</b> <code>ADMIN_EMAILS</code> (comma-separated).</li>
+          <li><b>LLM kill-switch:</b> <code>DISABLE_LLM=true</code> / <code>LLM_DAILY_BUDGET_USD</code>.</li>
+        </ul>
+      </section>
+      )}
 
       {notifyFor && (
         <NotifyModal
@@ -389,8 +635,10 @@ export default function AdminApp({ user, overview }: Props) {
           }}
         />
       )}
-      {flash && <div className={styles.flashToast}>{flash}</div>}
-    </div>
+      {flash && (
+        <div className={styles.flashToast} role="status" aria-live="polite">{flash}</div>
+      )}
+    </main>
   );
 }
 
@@ -482,6 +730,103 @@ function KpiCard({
     </div>
   );
 }
+
+type CampaignTemplate = "upload_reminder" | "receipt_habit" | "asset_vault_loved_one" | "reactivate";
+
+function CampaignPanel() {
+  const [template, setTemplate] = useState<CampaignTemplate>("upload_reminder");
+  const [daysNoUpload, setDaysNoUpload] = useState<number | "">(14);
+  const [daysNoReceipt, setDaysNoReceipt] = useState<number | "">("");
+  const [daysNoLogin, setDaysNoLogin] = useState<number | "">("");
+  const [plan, setPlan] = useState<string>("");
+  const [preview, setPreview] = useState<{ count: number; sample: Array<{ email: string }> } | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const filter = () => ({
+    noUploadsSinceDays: typeof daysNoUpload === "number" ? daysNoUpload : undefined,
+    noReceiptsSinceDays: typeof daysNoReceipt === "number" ? daysNoReceipt : undefined,
+    lastLoginOlderThanDays: typeof daysNoLogin === "number" ? daysNoLogin : undefined,
+    plan: plan || undefined,
+  });
+
+  async function run(mode: "preview" | "send") {
+    setBusy(true); setResult(null);
+    try {
+      const res = await fetch(`/api/admin/campaigns?mode=${mode}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ template, filter: filter(), ...(mode === "send" ? { confirm: true } : {}) }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) { setResult(`✗ ${data.error ?? "failed"}`); return; }
+      if (mode === "preview") setPreview({ count: data.count, sample: data.sample });
+      else {
+        setResult(`✓ sent ${data.sent}, skipped ${data.skipped} of ${data.audienceSize}`);
+        setPreview(null);
+      }
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <section className={styles.chartsRow}>
+      <div className={styles.card}>
+        <div className={styles.cardHead}>
+          <div>
+            <div className={styles.cardTitle}>Email Campaigns</div>
+            <div className={styles.cardSub}>Reach users by activity. De-duped to 1 send per user per template per 24h.</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end", padding: 12 }}>
+          <label style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 2 }}>
+            Template
+            <select value={template} onChange={(e) => setTemplate(e.target.value as CampaignTemplate)} style={selStyle}>
+              <option value="upload_reminder">Upload reminder</option>
+              <option value="receipt_habit">Receipt habit nudge</option>
+              <option value="asset_vault_loved_one">Asset Vault — for loved ones</option>
+              <option value="reactivate">Re-activate (dormant)</option>
+            </select>
+          </label>
+          <label style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 2 }}>
+            No upload in ≥ days
+            <input type="number" value={daysNoUpload} onChange={(e) => setDaysNoUpload(e.target.value === "" ? "" : Number(e.target.value))} style={inpStyle} />
+          </label>
+          <label style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 2 }}>
+            No receipt in ≥ days
+            <input type="number" value={daysNoReceipt} onChange={(e) => setDaysNoReceipt(e.target.value === "" ? "" : Number(e.target.value))} style={inpStyle} />
+          </label>
+          <label style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 2 }}>
+            No login in ≥ days
+            <input type="number" value={daysNoLogin} onChange={(e) => setDaysNoLogin(e.target.value === "" ? "" : Number(e.target.value))} style={inpStyle} />
+          </label>
+          <label style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 2 }}>
+            Plan
+            <select value={plan} onChange={(e) => setPlan(e.target.value)} style={selStyle}>
+              <option value="">Any</option>
+              <option value="free">Free</option>
+              <option value="pro_monthly">Pro Monthly</option>
+              <option value="pro_annual">Pro Annual</option>
+            </select>
+          </label>
+          <button type="button" style={btnGhost} disabled={busy} onClick={() => run("preview")}>Preview</button>
+          <button type="button" style={btnPrimary} disabled={busy} onClick={() => run("send")}>Send</button>
+        </div>
+        {preview && (
+          <div style={{ padding: "4px 12px 12px", fontSize: 13, color: "#334155" }}>
+            {preview.count} user{preview.count === 1 ? "" : "s"} match.
+            {preview.sample.length > 0 && <> Sample: {preview.sample.map((s) => s.email).join(", ")}</>}
+          </div>
+        )}
+        {result && <div style={{ padding: "4px 12px 12px", fontSize: 13, color: result.startsWith("✓") ? "#047857" : "#b91c1c" }}>{result}</div>}
+      </div>
+    </section>
+  );
+}
+
+const selStyle: React.CSSProperties = { padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: 6, fontSize: 13 };
+const inpStyle: React.CSSProperties = { padding: "6px 10px", border: "1px solid #cbd5e1", borderRadius: 6, fontSize: 13, width: 100 };
+const btnPrimary: React.CSSProperties = { padding: "8px 14px", borderRadius: 8, background: "#059669", color: "#fff", border: "none", fontWeight: 600, fontSize: 13, cursor: "pointer" };
+const btnGhost: React.CSSProperties = { padding: "8px 14px", borderRadius: 8, background: "#fff", color: "#0f172a", border: "1px solid #cbd5e1", fontWeight: 600, fontSize: 13, cursor: "pointer" };
 
 function cmp(a: AdminCustomer, b: AdminCustomer, key: SortKey): number {
   switch (key) {

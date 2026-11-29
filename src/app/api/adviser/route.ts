@@ -56,10 +56,11 @@ export async function POST(request: Request) {
   }
 
   if (!claudeConfigured()) {
-    return NextResponse.json(
-      { error: "Adviser not configured", code: "NO_API_KEY", detail: "ANTHROPIC_FOUNDRY_API_KEY / ANTHROPIC_FOUNDRY_BASE_URL are not set on the server." },
-      { status: 503 },
-    );
+    const firstName = (user.name ?? "").trim().split(/\s+/)[0] || "there";
+    const fallback =
+      `Hi ${firstName}, I'm AI Adviser. You can chat with me about your uploaded account transactions — spending by category, income, trends, budget vs. actual, and more.\n\n` +
+      "I'm having a temporary issue connecting to the AI service right now, so I can't answer live questions. In the meantime you can still explore your Months, Buckets and Plan & Insight tabs for a full breakdown. Please try again in a little while.";
+    return NextResponse.json({ ok: true, reply: fallback });
   }
 
   let body: { messages?: IncomingMsg[] } = {};

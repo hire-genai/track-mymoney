@@ -41,7 +41,7 @@ export async function GET() {
   const rows = (await q`
     SELECT id, person, filename, mime, row_count, created_at, transactions
     FROM imports
-    WHERE user_id = ${user.id}
+    WHERE user_id = ${user.id} AND deleted_at IS NULL
     ORDER BY created_at DESC, id DESC
   `) as unknown as Row[];
 

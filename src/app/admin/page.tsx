@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { loadAdminOverview } from "@/lib/admin-data";
+import { requireMfaVerifiedPage } from "@/lib/mfa-guard";
 import AdminApp from "@/components/admin/AdminApp";
 
 export const instant = false;
@@ -10,7 +11,7 @@ export const instant = false;
 const BUILD_MARKER = "ADMIN_V3_" + Date.now();
 
 export default async function AdminPage() {
-  const user = await getSessionUser();
+  const user = await getSessionUser({ allowUnverified: true });
 
   // Server-side log so you can SEE this request hit the new code in your dev
   // terminal. If you don't see "[/admin]" lines in the terminal when visiting
@@ -128,6 +129,7 @@ export default async function AdminPage() {
   }
 
   console.log("[/admin] granted. loading overview…");
+  await requireMfaVerifiedPage(user);
   const overview = await loadAdminOverview();
   return <AdminApp user={user} overview={overview} />;
 }

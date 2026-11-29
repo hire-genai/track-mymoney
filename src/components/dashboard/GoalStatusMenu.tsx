@@ -16,10 +16,11 @@ interface Props {
   anchor: HTMLElement;
   current: GoalStatus;
   onPick: (status: GoalStatus) => void;
+  onDelete?: () => void;
   onClose: () => void;
 }
 
-export default function GoalStatusMenu({ anchor, current, onPick, onClose }: Props) {
+export default function GoalStatusMenu({ anchor, current, onPick, onDelete, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: 0, top: 0, width: 200 });
 
@@ -87,6 +88,23 @@ export default function GoalStatusMenu({ anchor, current, onPick, onClose }: Pro
           </div>
         );
       })}
+      {onDelete && (
+        <>
+          <div style={{ height: "1px", background: "var(--border)", margin: "8px 0" }} />
+          <div
+            className={styles.popoverItem}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+              onClose();
+            }}
+            style={{ color: "#dc2626" }}
+          >
+            <span style={{ fontSize: "14px", fontWeight: 700 }}>×</span>
+            <span>Delete goal</span>
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -125,6 +125,8 @@ export default function LoginModal({ open, onClose }: Props) {
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
         retryAfter?: number;
+        devCode?: string;
+        devReason?: string;
       };
       if (!res.ok) {
         if (res.status === 429 && data.retryAfter) {
@@ -139,7 +141,11 @@ export default function LoginModal({ open, onClose }: Props) {
         return false;
       }
       setStep("code");
-      setInfo(`Code sent to ${email}`);
+      setInfo(
+        data.devCode
+          ? `Dev mode (${data.devReason}): your code is ${data.devCode}`
+          : `Code sent to ${email}`,
+      );
       setResendIn(60);
       setTimeout(() => codeRef.current?.focus(), 60);
       return true;
@@ -183,13 +189,14 @@ export default function LoginModal({ open, onClose }: Props) {
         // name only sent for new users; server ignores it for existing users
         body: JSON.stringify({ email, code, name: name.trim() || undefined }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; isAdmin?: boolean };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; isAdmin?: boolean; requiresMfa?: boolean };
       if (!res.ok) {
         setError(data.error || "Verification failed.");
         return;
       }
       onClose();
-      router.replace(data.isAdmin ? "/admin" : "/dashboard");
+      const finalDest = data.isAdmin ? "/admin" : "/dashboard";
+      router.replace(data.requiresMfa ? `/mfa?next=${encodeURIComponent(finalDest)}` : finalDest);
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
@@ -321,16 +328,16 @@ export default function LoginModal({ open, onClose }: Props) {
                 ref={codeRef}
                 className={styles.codeInput}
                 type="text"
-                inputMode="numeric"
-                maxLength={6}
-                pattern="[0-9]{6}"
-                placeholder="- - - - - -"
+                inputMode="text"
+                maxLength={10}
+                autoCapitalize="characters"
+                placeholder="XXXXXXXXXX"
                 value={code}
                 onChange={(e) =>
-                  setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 10))
                 }
                 onPaste={(e) => {
-                  const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+                  const pasted = e.clipboardData.getData("text").toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 10);
                   if (pasted) { e.preventDefault(); setCode(pasted); }
                 }}
                 autoComplete="one-time-code"
@@ -339,7 +346,7 @@ export default function LoginModal({ open, onClose }: Props) {
               <button
                 type="submit"
                 className={styles.verifyBtn}
-                disabled={loading || code.length !== 6}
+                disabled={loading || code.length !== 10}
               >
                 {loading ? "…" : "Verify"}
               </button>

@@ -43,7 +43,9 @@ export default function ImportFlow({ initialPerson, embedded, onClose }: ImportF
   const [file, setFile] = useState<File | null>(pendingImportFile);
   const [dragOver, setDragOver] = useState(false);
   const [parsing, setParsing] = useState(false);
+  const [committing, setCommitting] = useState(false);
   const [result, setResult] = useState<ParseResponse | null>(null);
+  const [commitStatus, setCommitStatus] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -91,6 +93,46 @@ export default function ImportFlow({ initialPerson, embedded, onClose }: ImportF
     }
   }
 
+  async function handleCommit() {
+    if (!file || !result?.transactions) return;
+    setCommitting(true);
+    setCommitStatus(null);
+    try {
+      console.log(`[ImportFlow] committing ${result.transactions.length} transactions`);
+      const res = await fetch("/api/import/commit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          person,
+          filename: file.name,
+          mime: file.type || "application/octet-stream",
+          transactions: result.transactions,
+          kind: "statement",
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; inserted?: number; skipped?: number; error?: string };
+      if (!res.ok || !data.ok) {
+        setErrorMsg(data.error ?? `Save failed (${res.status})`);
+        setCommitStatus(null);
+      } else {
+        const total = result.transactions.length;
+        setCommitStatus(
+          `✓ Saved ${data.inserted ?? 0} transaction${data.inserted === 1 ? "" : "s"}` +
+          `${data.skipped ? ` (${data.skipped} duplicate${data.skipped === 1 ? "" : "s"} skipped)` : ""}`
+        );
+        setFile(null);
+        setResult(null);
+        setTimeout(() => setCommitStatus(null), 5000);
+      }
+    } catch (e) {
+      const msg = (e as Error).message;
+      console.error(`[ImportFlow] commit error`, msg);
+      setErrorMsg(`Network error: ${msg}`);
+    } finally {
+      setCommitting(false);
+    }
+  }
+
   return (
     <div className={styles.page}>
       <header className={styles.topHeader}>
@@ -112,7 +154,7 @@ export default function ImportFlow({ initialPerson, embedded, onClose }: ImportF
         )}
         <h1 className={styles.title}>Import statement</h1>
         <p className={styles.subtitle}>
-          {process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true" ? "Upload a bank statement (PDF, CSV, or TXT)." : "Upload a bank statement in CSV format."}
+          Upload a bank statement — PDF, CSV, or Excel. PDFs are limited to {Number(process.env.NEXT_PUBLIC_MAX_PDF_KB) || 500} KB.
           {" · "}
           <Link href="/banks" style={{ color: "var(--brand, #047857)", textDecoration: "underline" }}>
             Not sure how to download? See bank guide ↗
@@ -181,9 +223,7 @@ export default function ImportFlow({ initialPerson, embedded, onClose }: ImportF
               ref={inputRef}
               type="file"
               hidden
-              accept={process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
-                ? ".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-                : ".csv,text/csv"}
+              accept=".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
               onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
             />
           </div>
@@ -313,6 +353,60 @@ export default function ImportFlow({ initialPerson, embedded, onClose }: ImportF
                   {result.debug.join("\n")}
                 </pre>
               </details>
+            )}
+
+            <div style={{ marginTop: 20, display: "flex", gap: 12 }}>
+              <button
+                type="button"
+                onClick={() => { setResult(null); setFile(null); }}
+                style={{
+                  flex: 1,
+                  padding: 12,
+                  background: "#f1f5f9",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 6,
+                  cursor: "pointer",
+                  fontSize: 14,
+                  fontWeight: 500,
+                  color: "#334155",
+                }}
+              >
+                Pick another file
+              </button>
+              <button
+                type="button"
+                onClick={handleCommit}
+                disabled={committing}
+                style={{
+                  flex: 1,
+                  padding: 12,
+                  background: committing ? "#d1d5db" : "var(--brand, #047857)",
+                  border: "none",
+                  borderRadius: 6,
+                  cursor: committing ? "not-allowed" : "pointer",
+                  fontSize: 14,
+                  fontWeight: 500,
+                  color: "white",
+                }}
+              >
+                {committing ? "Saving…" : "Save transactions"}
+              </button>
+            </div>
+
+            {commitStatus && (
+              <div
+                style={{
+                  marginTop: 12,
+                  padding: 12,
+                  border: "1px solid #86efac",
+                  background: "#f0fdf4",
+                  color: "#15803d",
+                  borderRadius: 8,
+                  fontSize: 13,
+                }}
+              >
+                {commitStatus}
+              </div>
             )}
           </div>
         )}

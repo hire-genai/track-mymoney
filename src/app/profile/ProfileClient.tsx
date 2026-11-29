@@ -85,17 +85,44 @@ function statusLabel(status: string | null): string {
 export default function ProfileClient({
   user,
   subscription,
+  mfa,
   flashBillingSetup,
   flashBillingSuccess,
 }: {
   user: AuthUser;
   subscription: Subscription;
+  mfa: { enrolled: boolean };
   flashBillingSetup: boolean;
   flashBillingSuccess: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"portal" | "pro_monthly" | "pro_annual" | "logout" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mfaEnrolled, setMfaEnrolled] = useState<boolean>(mfa.enrolled);
+  const [mfaDisableCode, setMfaDisableCode] = useState("");
+  const [mfaDisableErr, setMfaDisableErr] = useState<string | null>(null);
+  const [mfaDisableBusy, setMfaDisableBusy] = useState(false);
+
+  async function disableMfa() {
+    setMfaDisableErr(null);
+    setMfaDisableBusy(true);
+    try {
+      const res = await fetch("/api/mfa/disable", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: mfaDisableCode }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setMfaDisableErr(data.error ?? "Could not disable 2FA");
+        return;
+      }
+      setMfaEnrolled(false);
+      setMfaDisableCode("");
+    } finally {
+      setMfaDisableBusy(false);
+    }
+  }
 
   const isInherited = subscription.inheritedFrom != null;
   const isPaid = subscription.plan !== "free";
@@ -164,8 +191,11 @@ export default function ProfileClient({
     <div className={styles.page}>
       <div className={styles.inner}>
         <div className={styles.topLinks}>
-          <Link href="/dashboard" className={styles.topLink}>
-            ← Back to dashboard
+          <Link href="/dashboard" className={styles.backBtn} aria-label="Back to Track-MyMoney portal">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span>Back to Track-MyMoney Portal</span>
           </Link>
         </div>
 
@@ -362,6 +392,51 @@ export default function ProfileClient({
               </button>
             </div>
           )}
+        </section>
+
+        {/* Two-factor authentication */}
+        <section className={styles.card}>
+          <h2 className={styles.cardTitle}>Two-factor authentication</h2>
+          <div className={styles.row}>
+            <div className={styles.rowLabel}>Status</div>
+            <div className={styles.rowValue}>
+              {mfaEnrolled ? (
+                <span style={{ color: "#059669", fontWeight: 600 }}>✓ Enabled</span>
+              ) : (
+                <span style={{ color: "#b45309", fontWeight: 600 }}>Not enabled</span>
+              )}
+            </div>
+          </div>
+          <p style={{ fontSize: 13, color: "var(--fg-muted)", margin: "8px 0 14px", lineHeight: 1.5 }}>
+            {mfaEnrolled
+              ? "You'll be asked for a 6-digit code from your authenticator app on every sign-in."
+              : "Protect your account with Google Authenticator, 1Password, Authy, or any TOTP app. Takes about a minute."}
+          </p>
+          {mfaEnrolled ? (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
+              <input
+                value={mfaDisableCode}
+                onChange={(e) => setMfaDisableCode(e.target.value)}
+                placeholder="Current 6-digit code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                style={{ padding: "10px 12px", border: "1px solid var(--border-soft)", borderRadius: 8, fontSize: 14, letterSpacing: 3, width: 180 }}
+              />
+              <button
+                type="button"
+                className={styles.btnOutline}
+                onClick={() => void disableMfa()}
+                disabled={mfaDisableBusy || !/^\d{6}$/.test(mfaDisableCode)}
+              >
+                {mfaDisableBusy ? "Disabling…" : "Disable 2FA"}
+              </button>
+            </div>
+          ) : (
+            <Link href="/mfa?mode=enroll" className={styles.btnPrimary} style={{ display: "inline-block", textDecoration: "none" }}>
+              Enable 2FA
+            </Link>
+          )}
+          {mfaDisableErr && <div className={styles.error} style={{ marginTop: 10 }}>{mfaDisableErr}</div>}
         </section>
 
         {/* Account */}

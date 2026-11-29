@@ -170,8 +170,9 @@ export default function Landing() {
             </h1>
 
             <p className={styles.heroSub}>
-              Drop a bank statement. We parse every transaction, categorize it with AI,
-              and turn months of noise into a clear, honest picture you can act on today.
+              Life is fragile. The spreadsheet in your head isn&apos;t a plan.
+              Drop a statement, snap a receipt, and turn months of noise into a
+              clear, honest picture — for you, your partner, and the people you love.
             </p>
 
             <div className={styles.heroCtas}>
@@ -552,6 +553,42 @@ function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symb
               <div><span>Joint income</span><strong>{money(30622)}</strong></div>
               <div><span>Household savings rate</span><strong>3%</strong></div>
               <div><span>Months available</span><strong>2</strong></div>
+            </div>
+          </div>
+
+          {/* ───────── Asset Details — Family Emergency Vault ───────── */}
+          <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
+            <div className={styles.scHeadRow}>
+              <div className={styles.scBadge} style={{ background: "#dcfce7", color: "#065f46" }}>Asset Details</div>
+              <div className={styles.scMonthChip}>Family Emergency Vault</div>
+            </div>
+            <div className={styles.scTitle}>Take control of your life — a MUST-have step for every family.</div>
+            <div className={styles.scSub}>
+              Assets, liabilities, documents, every access and emergency contact — organised so you and your partner
+              can act in minutes when it matters most. Be prepared for any unforeseen circumstance.
+            </div>
+
+            <ul style={{ listStyle: "none", padding: 0, margin: "14px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+              {[
+                { icon: "💰", t: "Assets", s: "Life insurance, mutual funds, gold, bank accounts, property, money given — with current value" },
+                { icon: "📉", t: "Liabilities", s: "Loans — home, car, personal, credit card — with outstanding balance" },
+                { icon: "📂", t: "Documents", s: "Education, marriage, birth, passport — organised per family member" },
+                { icon: "🔐", t: "Access", s: "Will, POA, digital logins, 2FA, recovery codes" },
+                { icon: "☎️", t: "Contacts", s: "Spouse, lawyer, CA — in the order to call" },
+                { icon: "📊", t: "Net Worth", s: "Live Assets − Liabilities snapshot at the top" },
+              ].map((it) => (
+                <li key={it.t} style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "10px 12px" }}>
+                  <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--fg)" }}>
+                    <span aria-hidden style={{ marginRight: 6 }}>{it.icon}</span>{it.t}
+                  </div>
+                  <div style={{ fontSize: "0.74rem", color: "var(--fg-muted)", marginTop: 2 }}>{it.s}</div>
+                </li>
+              ))}
+            </ul>
+
+            <div style={{ marginTop: 12, padding: "10px 12px", background: "var(--bg-subtle)", border: "1px dashed var(--border)", borderRadius: 10, fontSize: "0.78rem", color: "var(--fg-muted)", lineHeight: 1.55 }}>
+              <strong style={{ color: "var(--fg)" }}>Prepared for anything.</strong> Share with your partner on consent.
+              Let Gemini pre-fill the vault from your documents. One tap away from everything — insurance to passports to loans.
             </div>
           </div>
         </div>
@@ -1051,15 +1088,15 @@ function LatestFeaturesSection({ symbol }: { symbol: string }) {
 /*  PRICING — Free / Pro Monthly / Pro Annual                  */
 /* ──────────────────────────────────────────────────────────── */
 
-function SeePricingCta({ symbol = "$" }: { symbol?: string }) {
+function SeePricingCta(_props: { symbol?: string } = {}) {
   return (
     <div className={styles.seePricingRow}>
       <a href="#pricing" className={styles.seePricingBtn}>
-        Start free — upload 1 statement
+        Start free — see your first month in 60 seconds
         <IconArrowRight size={14} />
       </a>
       <span className={styles.seePricingNote}>
-        Less than <b>{symbol}5/mo</b> to go Pro. Cancel in one click.
+        For you, your partner, and the people you love. Cancel in one click.
       </span>
     </div>
   );
@@ -1117,12 +1154,13 @@ function PricingSection() {
               <span className={styles.pricePeriod}>/forever</span>
             </div>
             <ul className={styles.priceFeatures}>
-              <li><IconCheck size={14} /> <b>1 bank statement</b> upload (one-time)</li>
+              <li><IconCheck size={14} /> Bank statement upload (CSV / PDF)</li>
               <li><IconCheck size={14} /> Smart Budget view</li>
               <li><IconCheck size={14} /> AI-powered categorization</li>
               <li><IconCheck size={14} /> Mobile + desktop access</li>
+              <li><IconCheck size={14} /> Two-factor authentication</li>
               <li><IconCheck size={14} /> Delete your data anytime</li>
-              <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>—</span> AI Adviser (Pro Annual only)</li>
+              <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>—</span> Asset Vault, Household, Receipts, Adviser (Pro)</li>
             </ul>
             <Link href="/subscribe?plan=free" className={styles.priceCta}>
               Start free →
@@ -1142,18 +1180,21 @@ function PricingSection() {
               <span className={styles.pricePeriod}>/month</span>
             </div>
             <ul className={styles.priceFeatures}>
-              <li><IconCheck size={14} /> <b>5 bank statements</b> per month</li>
+              <li><IconCheck size={14} /> Bank statements — PDF, CSV, Excel</li>
+              <li><IconCheck size={14} /> <b>Receipts</b> — snap a photo, we read it</li>
               <li><IconCheck size={14} /> Action Plan — 6-month planning</li>
               <li><IconCheck size={14} /> Unlimited Goals + monthly reminders</li>
               <li><IconCheck size={14} /> Manual transactions</li>
               <li>
                 <IconCheck size={14} />
                 <span>
-                  <b>Household:</b> invite your partner — each of you keeps your own login, uploads your own statements,
-                  and sees a merged view (<a href="#latest" className={styles.priceInlineLink}>how it works ↑</a>).
+                  <b>Household:</b> invite your partner — each of you keeps your own login,
+                  sees a merged view, and chooses View / Edit access to the shared Asset Vault.
                 </span>
               </li>
+              <li><IconCheck size={14} /> <b>Asset Vault</b> — the file your family will thank you for</li>
               <li><IconCheck size={14} /> Multi-currency + Hide amounts</li>
+              <li><IconCheck size={14} /> Two-factor authentication</li>
               <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>—</span> AI Adviser (Pro Annual only)</li>
             </ul>
             <button
@@ -1184,10 +1225,11 @@ function PricingSection() {
               <s>$60/year</s> <span className={styles.priceSave}>Save 50%</span>
             </div>
             <ul className={styles.priceFeatures}>
-              <li><IconCheck size={14} /> <b>Unlimited</b> bank statement uploads</li>
+              <li><IconCheck size={14} /> Bank statements + Receipts</li>
               <li><IconCheck size={14} /> <b>AI Adviser</b> — chat with your money</li>
               <li><IconCheck size={14} /> Everything in Pro Monthly</li>
-              <li><IconCheck size={14} /> Only $2.50 / month effectively</li>
+              <li><IconCheck size={14} /> Asset Vault — for the people you love</li>
+              <li><IconCheck size={14} /> Household with partner access controls</li>
               <li><IconCheck size={14} /> Priority support</li>
               <li><IconCheck size={14} /> Grandfathered pricing — forever</li>
               <li><IconCheck size={14} /> Early access to new features</li>

@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useFinance } from "@/context/FinanceContext";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useHideAmounts } from "@/context/HideAmountsContext";
-import { BUCKET_LABELS, type BucketKey } from "@/lib/finance-data";
-import { buildInsights, type InsightsModel, type CategoryCut } from "@/lib/insights";
+import { BUCKET_LABELS, BUCKET_RATIOS, CURRENT_MONTH, type BucketKey } from "@/lib/finance-data";
+import { buildInsights, type InsightsModel, type CategoryCut, type MultiMonthInsights } from "@/lib/insights";
 import styles from "./insights.module.css";
 
 const BAND_CLASS: Record<string, string> = {
@@ -214,5 +214,97 @@ export function CutsPair({ model }: { model: InsightsModel }) {
         <CutList cuts={wants.topCuts.slice(0, 6)} bucket="wants" fmt={fmt} statusClass={wantsStatus} total={wants.actual} />
       </div>
     </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * ActionPlanDiagnosis — Step 1 of the Plan & Progress flow.
+ *
+ * Opens the tab with a plain-language statement of the user's current savings
+ * rate, the healthy target, and the monthly gap. Reframes planning as the
+ * answer to a measurable problem instead of a blank canvas of sliders.
+ * ───────────────────────────────────────────────────────────────────────────── */
+export function ActionPlanDiagnosis({ multi }: { multi: MultiMonthInsights }) {
+  const currency = useCurrency();
+  const { mask } = useHideAmounts();
+  const fmt = (v: number) => mask(currency.format(v, CURRENT_MONTH));
+
+  if (multi.months.length === 0 || multi.avgIncome <= 0) {
+    return (
+      <section className={styles.diagnosisCard} aria-label="Plan status">
+        <div className={styles.diagnosisEyebrow}>Step 1 · Diagnose</div>
+        <h3 className={styles.diagnosisTitle}>Upload a statement to see where your money goes.</h3>
+        <p className={styles.diagnosisBody}>
+          The plan builds itself from <b>your</b> last 6 months — not a textbook budget.
+          Drop a bank statement on the Monthly View tab and come back here.
+        </p>
+      </section>
+    );
+  }
+
+  const rate = multi.avgSavingsRate ?? 0;
+  const target = BUCKET_RATIOS.savings; // e.g. 0.20
+  const gapMonthly = Math.max(0, multi.avgIncome * target - multi.avgSavings);
+  const onTrack = rate >= target;
+  const closeEnough = rate >= target - 0.03 && rate < target;
+  const severity: "good" | "near" | "far" = onTrack ? "good" : closeEnough ? "near" : "far";
+  const severityClass =
+    severity === "good" ? styles.diagnosisGood
+    : severity === "near" ? styles.diagnosisNear
+    : styles.diagnosisFar;
+
+  const pct = Math.round(rate * 100);
+  const targetPct = Math.round(target * 100);
+
+  return (
+    <section className={`${styles.diagnosisCard} ${severityClass}`} aria-label="Plan status">
+      <div className={styles.diagnosisHeadRow}>
+        <div>
+          <div className={styles.diagnosisEyebrow}>Step 1 · Diagnose</div>
+          <h3 className={styles.diagnosisTitle}>
+            {onTrack ? (
+              <>You&apos;re saving <b>{pct}%</b> of income — above the {targetPct}% healthy line. Nice.</>
+            ) : closeEnough ? (
+              <>You&apos;re saving <b>{pct}%</b> — almost at the {targetPct}% target. Gap is just <b>{fmt(gapMonthly)}/mo</b>.</>
+            ) : (
+              <>You&apos;re saving <b>{pct}%</b> of income. Target is {targetPct}% — gap of <b>{fmt(gapMonthly)}/mo</b>.</>
+            )}
+          </h3>
+          <p className={styles.diagnosisBody}>
+            Baseline: last <b>{multi.months.length} months</b> of statements —
+            income <b>{fmt(multi.avgIncome)}</b>/mo, spending <b>{fmt(multi.avgNeeds + multi.avgWants)}</b>/mo,
+            saving <b>{fmt(multi.avgSavings)}</b>/mo.
+          </p>
+        </div>
+        <div className={styles.diagnosisRateBadge} aria-hidden="true">
+          <span className={styles.diagnosisRateNum}>{pct}%</span>
+          <span className={styles.diagnosisRateHint}>vs {targetPct}%</span>
+        </div>
+      </div>
+
+      {/* Visual flow: income → spent → saved. Widths are proportional. */}
+      <div className={styles.diagnosisFlow} aria-hidden="true">
+        <div className={styles.diagnosisFlowCol} style={{ flex: 1 }}>
+          <span className={styles.diagnosisFlowLabel}>Income</span>
+          <span className={styles.diagnosisFlowValue}>{fmt(multi.avgIncome)}</span>
+        </div>
+        <div className={styles.diagnosisFlowArrow}>→</div>
+        <div
+          className={`${styles.diagnosisFlowCol} ${styles.diagnosisSpent}`}
+          style={{ flex: Math.max(0.3, (multi.avgNeeds + multi.avgWants) / multi.avgIncome) }}
+        >
+          <span className={styles.diagnosisFlowLabel}>Spent</span>
+          <span className={styles.diagnosisFlowValue}>{fmt(multi.avgNeeds + multi.avgWants)}</span>
+        </div>
+        <div className={styles.diagnosisFlowArrow}>→</div>
+        <div
+          className={`${styles.diagnosisFlowCol} ${onTrack ? styles.diagnosisSaved : styles.diagnosisSavedShort}`}
+          style={{ flex: Math.max(0.2, multi.avgSavings / multi.avgIncome) }}
+        >
+          <span className={styles.diagnosisFlowLabel}>Saved</span>
+          <span className={styles.diagnosisFlowValue}>{fmt(multi.avgSavings)}</span>
+        </div>
+      </div>
+    </section>
   );
 }

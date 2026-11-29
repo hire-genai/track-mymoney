@@ -14,6 +14,7 @@ import type { Goal, GoalStatus } from "@/lib/types";
 import styles from "./dashboard.module.css";
 import GoalStatusMenu from "./GoalStatusMenu";
 import NewGoalModal from "./NewGoalModal";
+import ConfirmModal from "./ConfirmModal";
 
 const STATUS_LABELS: Record<GoalStatus, string> = {
   inprogress: "In Progress",
@@ -36,6 +37,7 @@ export default function GoalsTab() {
     goalHistory,
     goalPartnerSplit,
     updateGoalStatus,
+    removeGoal,
     currentMonth,
     planFeatures,
   } = useFinance();
@@ -44,6 +46,8 @@ export default function GoalsTab() {
   const [prefill, setPrefill] = useState<{ name: string; target: number; monthly: number } | null>(null);
   const [menuGoalId, setMenuGoalId] = useState<string | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteGoalId, setDeleteGoalId] = useState<string | null>(null);
   const menuBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   // Detect pre-fill query from Insights simulation and auto-open modal.
@@ -120,7 +124,7 @@ export default function GoalsTab() {
       {computed.length === 0 ? (
         <div className={styles.infoNote} style={{ justifyContent: "center", padding: "1.5rem" }}>
           <Icon name="target" size={16} />
-          <span>No goals yet. Click <strong>New goal</strong> to create your first one.</span>
+          <span>No goals yet. Set one from <strong>Plan & Progress</strong>, or press <strong>+ New goal</strong>.</span>
         </div>
       ) : (
         <div className={styles.goalsGrid}>
@@ -149,6 +153,11 @@ export default function GoalsTab() {
           anchor={menuAnchor}
           current={goals.find((g) => g.id === menuGoalId)?.status ?? "inprogress"}
           onPick={(s) => updateGoalStatus(menuGoalId, s)}
+          onDelete={() => {
+            setDeleteGoalId(menuGoalId);
+            setDeleteConfirmOpen(true);
+            closeMenu();
+          }}
           onClose={closeMenu}
         />
       )}
@@ -159,6 +168,20 @@ export default function GoalsTab() {
           prefill={prefill}
         />
       )}
+
+      <ConfirmModal
+        open={deleteConfirmOpen}
+        tone="danger"
+        title="Delete goal?"
+        body="All history and progress will be lost. This action cannot be undone."
+        confirmLabel="Delete"
+        onConfirm={() => {
+          setDeleteConfirmOpen(false);
+          if (deleteGoalId) removeGoal(deleteGoalId);
+          setDeleteGoalId(null);
+        }}
+        onClose={() => setDeleteConfirmOpen(false)}
+      />
     </div>
   );
 }
@@ -337,6 +360,29 @@ function GoalCard({ goal, funded, currentMonth, onMenu, registerRef, historyFor 
         </div>
       </div>
       <h3>{goal.name}</h3>
+      {goal.sourcePlanId && (
+        <div style={{ marginBottom: "8px" }}>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("tour:switch-tab", { detail: { tab: "comparison" } }))}
+            style={{
+              background: "var(--brand-light)",
+              color: "var(--brand-dark)",
+              border: "none",
+              padding: "4px 8px",
+              borderRadius: "4px",
+              fontSize: "12px",
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            🔗 Linked to your Plan
+          </button>
+        </div>
+      )}
       <div className={styles.goalDeadline}>
         <Icon name="calendar" size={11} /> Target: {goal.deadline}
       </div>

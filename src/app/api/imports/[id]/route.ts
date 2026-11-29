@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { ensureSchema, sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
@@ -34,11 +35,13 @@ export async function DELETE(
   }
 
   const q = sql();
-  // All transactions for a statement live in imports.transactions JSONB on the
-  // same row — deleting the row removes every related transaction atomically.
+  // Soft-delete: flag the row so quota counters still see it. All data-plane
+  // reads filter on deleted_at IS NULL so the transactions disappear from the
+  // user's dashboard, but the user can't cheat the quota by deleting & reuploading.
   const rows = (await q`
-    DELETE FROM imports
-    WHERE id = ${importId} AND user_id = ${user.id}
+    UPDATE imports
+    SET deleted_at = NOW()
+    WHERE id = ${importId} AND user_id = ${user.id} AND deleted_at IS NULL
     RETURNING id
   `) as unknown as Array<{ id: number }>;
 
@@ -49,5 +52,6 @@ export async function DELETE(
     );
   }
 
+  revalidatePath("/dashboard", "layout");
   return NextResponse.json({ ok: true, deletedId: importId });
 }

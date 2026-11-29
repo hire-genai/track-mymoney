@@ -84,6 +84,7 @@ export default function StatementsSection() {
         throw new Error(data.error ?? `Delete failed (${res.status})`);
       }
       setStatements((prev) => (prev ? prev.filter((s) => s.id !== id) : prev));
+      try { window.dispatchEvent(new CustomEvent("tmm:imports-changed")); } catch { /* noop */ }
       router.refresh();
     } catch (e) {
       setError((e as Error).message);

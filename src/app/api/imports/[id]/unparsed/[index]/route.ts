@@ -50,7 +50,7 @@ export async function POST(
 
   const rows = (await q`
     SELECT transactions, unparsed FROM imports
-    WHERE id = ${importId} AND user_id = ${user.id}
+    WHERE id = ${importId} AND user_id = ${user.id} AND deleted_at IS NULL
   `) as unknown as Array<{ transactions: unknown; unparsed: unknown }>;
   if (rows.length === 0) {
     return NextResponse.json({ error: "Import not found", code: "NOT_FOUND" }, { status: 404 });
@@ -77,7 +77,7 @@ export async function POST(
     SET transactions = ${JSON.stringify(txns)}::jsonb,
         unparsed     = ${JSON.stringify(unparsed)}::jsonb,
         row_count    = ${txns.length}
-    WHERE id = ${importId} AND user_id = ${user.id}
+    WHERE id = ${importId} AND user_id = ${user.id} AND deleted_at IS NULL
   `;
 
   return NextResponse.json({

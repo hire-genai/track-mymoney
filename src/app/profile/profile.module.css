@@ -25,6 +25,35 @@
 }
 .topLink:hover { color: #0f172a; }
 
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px 9px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ecfdf5, #ffffff);
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 1px 2px rgba(5, 150, 105, 0.08), 0 6px 18px -8px rgba(5, 150, 105, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.backBtn:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+  color: #065f46;
+  box-shadow: 0 2px 4px rgba(5, 150, 105, 0.12), 0 10px 22px -8px rgba(5, 150, 105, 0.35);
+}
+.backBtn:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+.backBtn svg { transition: transform 0.15s ease; }
+.backBtn:hover svg { transform: translateX(-2px); }
+
 .flash {
   display: flex;
   align-items: center;

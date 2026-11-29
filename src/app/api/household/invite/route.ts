@@ -8,7 +8,10 @@ import { sendPartnerInviteEmail } from "@/lib/mailer";
 import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
 import { requireFeature } from "@/lib/plans";
 
-const bodySchema = z.object({ email: z.string().email() });
+const bodySchema = z.object({
+  email: z.string().email(),
+  assetAccess: z.enum(["view", "edit", "none"]).optional(),
+});
 
 function appOrigin(request: Request): string {
   const env = process.env.APP_ORIGIN;
@@ -24,18 +27,24 @@ export async function GET(request: Request) {
   const q = sql();
 
   const [me] = (await q`
-    SELECT u.partner_user_id, p.name AS partner_name, p.email AS partner_email
+    SELECT u.partner_user_id, u.partner_asset_access, p.name AS partner_name, p.email AS partner_email, p.partner_asset_access AS partner_side_access
     FROM users u LEFT JOIN users p ON p.id = u.partner_user_id
     WHERE u.id = ${user.id}
-  `) as unknown as Array<{ partner_user_id: number | null; partner_name: string | null; partner_email: string | null }>;
+  `) as unknown as Array<{
+    partner_user_id: number | null;
+    partner_name: string | null;
+    partner_email: string | null;
+    partner_asset_access: string | null;
+    partner_side_access: string | null;
+  }>;
 
   const invites = (await q`
-    SELECT id, to_email, token, created_at, expires_at, accepted_at, revoked_at
+    SELECT id, to_email, token, created_at, expires_at, accepted_at, revoked_at, asset_access
     FROM partner_invites
     WHERE from_user_id = ${user.id}
     ORDER BY created_at DESC
     LIMIT 10
-  `) as unknown as Array<{ id: number; to_email: string; token: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null }>;
+  `) as unknown as Array<{ id: number; to_email: string; token: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null; asset_access: string | null }>;
 
   const pending = invites.find((i) => !i.accepted_at && !i.revoked_at && new Date(i.expires_at).getTime() > Date.now());
   const pendingAcceptUrl = pending ? `${appOrigin(request)}/join?token=${pending.token}` : null;
@@ -64,8 +73,23 @@ export async function GET(request: Request) {
       : "solo";
   const canInvite = role !== "partner" && !incomingPending;
 
+  // The Initiator-side column governs what the Partner can do with shared
+  // assets. If the current user is the Partner, their effective access is
+  // the Initiator's `partner_asset_access` value (read through p.*).
+  const effectiveAssetAccess = role === "partner"
+    ? (me?.partner_side_access ?? "view")
+    : (me?.partner_asset_access ?? "view");
+
+  // Prefer the pending invite's asset_access (reflects the initiator's latest
+  // choice before acceptance); fall back to the users row once accepted.
+  const resolvedPartnerAccess = pending?.asset_access
+    ? (pending.asset_access === "view" || pending.asset_access === "edit" || pending.asset_access === "none" ? pending.asset_access : "view")
+    : (me?.partner_asset_access ?? "view");
+
   return NextResponse.json({
     partner: me?.partner_user_id ? { id: me.partner_user_id, name: me.partner_name, email: me.partner_email } : null,
+    assetAccess: effectiveAssetAccess,
+    partnerAssetAccess: resolvedPartnerAccess,
     pendingInvite: pending ? { id: pending.id, email: pending.to_email, createdAt: pending.created_at, expiresAt: pending.expires_at, acceptUrl: pendingAcceptUrl } : null,
     role,
     canInvite,
@@ -112,6 +136,7 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(payload);
   if (!parsed.success) return NextResponse.json({ error: "Invalid email", code: "BAD_PAYLOAD" }, { status: 400 });
   const email = normalizeEmail(parsed.data.email);
+  const assetAccess = parsed.data.assetAccess ?? "view";
   if (!isValidEmail(email)) return NextResponse.json({ error: "Invalid email", code: "BAD_EMAIL" }, { status: 400 });
 
   await ensureSchema();
@@ -155,8 +180,8 @@ export async function POST(request: Request) {
 
   const token = randomBytes(24).toString("hex");
   const rows = (await q`
-    INSERT INTO partner_invites (from_user_id, to_email, token, expires_at)
-    VALUES (${user.id}, ${email}, ${token}, NOW() + INTERVAL '7 days')
+    INSERT INTO partner_invites (from_user_id, to_email, token, expires_at, asset_access)
+    VALUES (${user.id}, ${email}, ${token}, NOW() + INTERVAL '7 days', ${assetAccess})
     RETURNING id, expires_at
   `) as unknown as Array<{ id: number; expires_at: string }>;
 

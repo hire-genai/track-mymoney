@@ -1,6 +1,7 @@
 import "server-only";
 import type { TxType } from "@/lib/types";
-import { callClaude, claudeConfigured, extractJson } from "@/lib/ai/claude";
+import { callClaude, claudeConfigured, extractJson, type ClaudeUsage } from "@/lib/ai/claude";
+import { logLlmUsage } from "@/lib/ai/usage-log";
 
 const VALIDATE_TIMEOUT_MS = 25_000;
 const EXTRACT_TIMEOUT_MS = 55_000;
@@ -24,7 +25,7 @@ export interface ValidateResult {
  * block valid uploads on infrastructure trouble — downstream parsers will
  * still error out if the text is garbage.
  */
-export async function validateBankStatement(text: string): Promise<ValidateResult> {
+export async function validateBankStatement(text: string, userId: number | null = null): Promise<ValidateResult> {
   if (!claudeConfigured()) return { ok: true, reason: "validation skipped (LLM not configured)" };
   const sample = text.slice(0, 4000);
   const system =
@@ -35,6 +36,7 @@ export async function validateBankStatement(text: string): Promise<ValidateResul
     "Respond with JSON only, no prose.";
   const raw = await callClaude(`Document text (first ~4000 chars):\n\n${sample}`, {
     system, maxTokens: 300, timeoutMs: VALIDATE_TIMEOUT_MS, jsonResponse: true,
+    onUsage: (u, model) => void logLlmUsage({ userId, feature: "import.validate", model, usage: u }),
   });
   const parsed = extractJson<{ isStatement?: boolean; reason?: string }>(raw);
   if (!parsed) return { ok: true, reason: "validation skipped" };
@@ -75,8 +77,13 @@ function normalizeTxn(r: RawTxn): ExtractedTxn | null {
  * Returns an empty array on any failure — callers should keep whatever the
  * regex parser produced instead.
  */
-export async function aiExtractTransactions(text: string): Promise<ExtractedTxn[]> {
+export async function aiExtractTransactions(text: string, userId: number | null = null): Promise<ExtractedTxn[]> {
   if (!claudeConfigured()) return [];
+  let promptTokens = 0, completionTokens = 0, calls = 0, modelUsed = "";
+  const onUsage = (u: ClaudeUsage, model: string): void => {
+    promptTokens += u.prompt_tokens; completionTokens += u.completion_tokens; calls++;
+    if (!modelUsed) modelUsed = model;
+  };
   const chunks: string[] = [];
   for (let i = 0; i < text.length; i += EXTRACT_CHUNK_CHARS) {
     chunks.push(text.slice(i, i + EXTRACT_CHUNK_CHARS));
@@ -93,7 +100,7 @@ export async function aiExtractTransactions(text: string): Promise<ExtractedTxn[
   for (let i = 0; i < chunks.length; i++) {
     const raw = await callClaude(
       `Segment ${i + 1}/${chunks.length}:\n\n${chunks[i]}`,
-      { system, maxTokens: 8000, timeoutMs: EXTRACT_TIMEOUT_MS, jsonResponse: true },
+      { system, maxTokens: 8000, timeoutMs: EXTRACT_TIMEOUT_MS, jsonResponse: true, onUsage },
     );
     const parsed = extractJson<ExtractionResp>(raw);
     if (!parsed?.transactions) continue;
@@ -101,6 +108,15 @@ export async function aiExtractTransactions(text: string): Promise<ExtractedTxn[
       const n = normalizeTxn(r);
       if (n) out.push(n);
     }
+  }
+  if (calls > 0) {
+    void logLlmUsage({
+      userId,
+      feature: "import.extract",
+      model: modelUsed || "unknown",
+      usage: { prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: promptTokens + completionTokens },
+      calls,
+    });
   }
   return out;
 }

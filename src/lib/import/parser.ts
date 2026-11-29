@@ -1,5 +1,16 @@
 import type { TxType } from "@/lib/types";
 import { categorize } from "./categorize";
+import { allowedCategories } from "./utils";
+
+const ALLOWED_CATEGORY_LOWER = new Map<string, string>(
+  allowedCategories().map((c) => [c.toLowerCase(), c]),
+);
+function normalizeCategory(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const key = raw.trim().toLowerCase();
+  if (!key) return null;
+  return ALLOWED_CATEGORY_LOWER.get(key) ?? null;
+}
 
 export interface ParsedTransaction {
   isoDate: string;
@@ -24,7 +35,30 @@ export interface ParseResult {
 }
 
 const DATE_RX = /\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/;
+const MONTH_NAMES: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
+  january: 1, february: 2, march: 3, april: 4, june: 6, july: 7,
+  august: 8, september: 9, october: 10, november: 11, december: 12,
+};
+const DATE_NAMED_RX = /\b(\d{1,2})[-/\s]([A-Za-z]{3,9})[-/\s](\d{2,4})\b/;
 const NUMBER_RX = /-?\d{1,3}(?:,\d{2,3})*(?:\.\d{1,2})?|-?\d+(?:\.\d{1,2})?/g;
+
+function parseAnyDate(input: string): string | null {
+  const s = (input ?? "").trim();
+  if (!s) return null;
+  const numMatch = DATE_RX.exec(s);
+  if (numMatch) return toIsoDate(numMatch[1], numMatch[2], numMatch[3]);
+  const namedMatch = DATE_NAMED_RX.exec(s);
+  if (namedMatch) {
+    const mo = MONTH_NAMES[namedMatch[2].toLowerCase()];
+    if (mo) return toIsoDate(namedMatch[1], String(mo), namedMatch[3]);
+  }
+  // ISO: YYYY-MM-DD
+  const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s);
+  if (iso) return toIsoDate(iso[3], iso[2], iso[1]);
+  return null;
+}
 
 function parseAmount(raw: string): number | null {
   const cleaned = raw.replace(/,/g, "").trim();
@@ -289,6 +323,7 @@ export function parseCsvText(raw: string): ParseResult {
   const withdrawalCol = find(headerIdx, ["withdrawal", "debit", "dr "]);
   const depositCol = find(headerIdx, ["deposit", "credit", "cr "]);
   const amountCol = find(headerIdx, ["amount"]);
+  const categoryCol = find(headerIdx, ["category", "bucket", "tag"]);
 
   debug.push(`[csv] header at line ${headerLineNo}; columns: date=${dateCol}, particulars=${particularsCol}, wd=${withdrawalCol}, dep=${depositCol}, amount=${amountCol}`);
 
@@ -306,9 +341,7 @@ export function parseCsvText(raw: string): ParseResult {
     if (peekSig === headerSig) continue;
     const cols = peek;
     const dateStr = cols[dateCol] ?? "";
-    const dateMatch = DATE_RX.exec(dateStr);
-    if (!dateMatch) continue;
-    const iso = toIsoDate(dateMatch[1], dateMatch[2], dateMatch[3]);
+    const iso = parseAnyDate(dateStr);
     if (!iso) continue;
 
     const particulars = (particularsCol >= 0 ? cols[particularsCol] : "")?.trim() || `Txn ${iso}`;
@@ -335,13 +368,14 @@ export function parseCsvText(raw: string): ParseResult {
 
     if (amount === null || amount <= 0) continue;
 
+    const providedCat = categoryCol >= 0 ? normalizeCategory(cols[categoryCol]) : null;
     transactions.push({
       isoDate: iso,
       date: shortDate(iso),
       particulars: particulars.slice(0, 280),
       amount: Math.round(amount * 100) / 100,
       type,
-      category: categorize(particulars, type),
+      category: providedCat ?? categorize(particulars, type),
     });
   }
 

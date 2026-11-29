@@ -85,3 +85,7 @@ aws-credentials
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Security audit output — lists weaknesses; never commit.
+security-audit-report.html
+AUDIT.md

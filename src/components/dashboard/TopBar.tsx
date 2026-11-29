@@ -118,6 +118,8 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
       </div>
 
       <div className={styles.topbarRight}>
+        <span data-tour="currency" style={{ display: "inline-flex" }}><GlobalCurrencyPicker /></span>
+        <span data-tour="hide-amounts" style={{ display: "inline-flex" }}><HideAmountsToggle /></span>
         {user && (
           <button
             type="button"
@@ -130,8 +132,6 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
             ?
           </button>
         )}
-        <span data-tour="currency" style={{ display: "inline-flex" }}><GlobalCurrencyPicker /></span>
-        <span data-tour="hide-amounts" style={{ display: "inline-flex" }}><HideAmountsToggle /></span>
         {user && <NotificationsBell />}
 
         {user ? (
@@ -158,6 +158,10 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
                 <Link href="/profile" className={styles.userMenuItem} role="menuitem" onClick={() => setMenuOpen(false)}>
                   <Icon name="target" size={14} />
                   <span>Profile & subscription</span>
+                </Link>
+                <Link href="/dashboard?tab=documents" className={styles.userMenuItem} role="menuitem" onClick={() => setMenuOpen(false)}>
+                  <Icon name="file" size={14} />
+                  <span>Documents</span>
                 </Link>
                 <button type="button" className={styles.userMenuItem} onClick={doShare} role="menuitem">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

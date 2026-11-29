@@ -6,6 +6,9 @@ import {
   isValidEmail,
   nameFromEmail,
   normalizeEmail,
+  normalizeOtp,
+  OTP_LENGTH,
+  OTP_PATTERN,
 } from "@/lib/auth";
 import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
@@ -37,10 +40,13 @@ export async function POST(request: Request) {
   }
 
   const email = normalizeEmail(b.email);
-  const code = b.code.trim();
+  const code = normalizeOtp(b.code);
   const providedName = typeof b.name === "string" ? b.name.trim() : "";
-  if (!isValidEmail(email) || !/^\d{6}$/.test(code)) {
-    return NextResponse.json({ error: "Enter a valid email and 6-digit code" }, { status: 400 });
+  if (!isValidEmail(email) || !OTP_PATTERN.test(code)) {
+    return NextResponse.json(
+      { error: `Enter a valid email and ${OTP_LENGTH}-character code` },
+      { status: 400 },
+    );
   }
 
   // Brute-force guard: 10 attempts/min per IP AND per email.
@@ -109,5 +115,8 @@ export async function POST(request: Request) {
 
   await createSession(user);
   const { isAdmin } = await import("@/lib/admin");
-  return NextResponse.json({ ok: true, user, isAdmin: isAdmin(user) });
+  // Inform client whether a TOTP step is still required.
+  const mfaRows = (await q`SELECT totp_enabled_at FROM users WHERE id = ${user.id}`) as unknown as Array<{ totp_enabled_at: string | null }>;
+  const requiresMfa = mfaRows[0]?.totp_enabled_at != null;
+  return NextResponse.json({ ok: true, user, isAdmin: isAdmin(user), requiresMfa });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useHideAmounts } from "@/context/HideAmountsContext";
@@ -52,7 +52,7 @@ function keyOf(h: SubCategoryHistory): string { return `${h.bucket}::${h.sub}`; 
  */
 export default function InsightsSimulation({ multi }: Props) {
   const currency = useCurrency();
-  const { addGoal, goals, planFeatures } = useFinance();
+  const { addGoal, updateGoal, removeGoal, goals, updateGoalStatus, planFeatures } = useFinance();
   // Action Plan always anchors to the real current month — independent of the
   // month the user is browsing in Smart Budget. Switching months there
   // shouldn't retroactively change which month a plan is applied to.
@@ -72,6 +72,8 @@ export default function InsightsSimulation({ multi }: Props) {
   const [scope, setScope] = useState<Scope>("next6");
   const [confettiKey, setConfettiKey] = useState(0);
   const [summaryCollapsed, setSummaryCollapsed] = useState(false);
+  // Step 2 — which goal-mode card was last clicked (just for the active pill).
+  const [goalMode, setGoalMode] = useState<"catchup" | "stretch" | "custom" | null>(null);
 
   // Only reset on person switch (different `multi.months` key) — NOT on history
   // length changes that happen naturally during re-renders. We want the sliders
@@ -97,6 +99,35 @@ export default function InsightsSimulation({ multi }: Props) {
   const setOne = (key: string, pct: number) => setTrims((prev) => ({ ...prev, [key]: pct }));
   const resetAll = () => setTrims({});
   const anyTrim = projected.monthlyCut > 0;
+
+  // Validation warnings
+  const warnings = useMemo(() => {
+    const warns: Array<{ type: "unrealistic" | "savings-exceeds-income"; detail: string }> = [];
+
+    // Check if any sub-category target would be < 90% of historical average (too aggressive)
+    for (const { h, pct, monthly } of projected.perSub) {
+      if (pct > 0 && monthly > 0) {
+        const newTarget = monthly * (1 - pct / 100);
+        const minTarget = monthly * 0.9; // Allow 10% reduction max as "realistic"
+        if (newTarget < minTarget) {
+          warns.push({
+            type: "unrealistic",
+            detail: `${h.sub} target is ${Math.round((newTarget / monthly) * 100)}% of your average — may be hard to maintain.`,
+          });
+        }
+      }
+    }
+
+    // Check if savings target exceeds income
+    if (projected.monthlyNewSavings > multi.avgIncome) {
+      warns.push({
+        type: "savings-exceeds-income",
+        detail: `Projected savings (${fmt(projected.monthlyNewSavings)}) exceeds average income (${fmt(multi.avgIncome)}) — plan is unrealistic.`,
+      });
+    }
+
+    return warns;
+  }, [projected, multi.avgIncome, fmt]);
 
   const months = useMemo(() => scopeMonths(scope, currentMonth), [scope, currentMonth]);
 
@@ -135,19 +166,26 @@ export default function InsightsSimulation({ multi }: Props) {
 
     if (projected.monthlyCut > 0) {
       const monthly = Math.round(projected.monthlyCut);
-      const goalId = `goal-plan-${Date.now()}`;
+      const existingPlanGoal = goals.find((g) => g.sourcePlanId);
+      const goalId = existingPlanGoal?.id ?? `goal-plan-${Date.now()}`;
       const goal: Goal = {
         id: goalId,
         name: `Spending-plan savings (${monthly}/mo · ${months.length} mo)`,
-        subCat: "Goal: Spending-plan savings",
+        subCat: "Expected plan savings",
         icon: "piggy",
         color: `linear-gradient(135deg, var(--brand), var(--brand-dark))`,
         target: monthly * months.length,
         deadline: months[months.length - 1],
         status: "inprogress",
         monthlyContribution: monthly,
+        sourcePlanId: `plan-${currentMonth}`,
+        sourceMonths: months,
       };
-      addGoal(goal);
+      if (existingPlanGoal) {
+        updateGoal(goalId, goal);
+      } else {
+        addGoal(goal);
+      }
       // NOTE: do NOT auto-credit via recordGoalContributions here — the goal
       // should start at 0 so the user actively tops it up at month-end with
       // whatever they actually saved. Auto-crediting makes it look complete.
@@ -155,10 +193,11 @@ export default function InsightsSimulation({ multi }: Props) {
     setConfettiKey((k) => k + 1); // single-burst celebration
   };
 
-  // --- Auto-simulate: distribute cuts across subs to close the gap to 20% ---
-  function simulateFromGap() {
+  // --- Auto-simulate: distribute cuts across subs to close the gap to the target rate.
+  // `targetRate` lets Step-2 goal cards request 20% (catch up) vs 25% (stretch). ---
+  function simulateFromGap(targetRate: number = BUCKET_RATIOS.savings) {
     if (!hasData) return;
-    const gapMonthly = Math.max(0, multi.avgIncome * BUCKET_RATIOS.savings - multi.avgSavings);
+    const gapMonthly = Math.max(0, multi.avgIncome * targetRate - multi.avgSavings);
     if (gapMonthly <= 0) {
       // Already on target — nudge 10% off wants anyway so user sees the effect.
       const nextTrims: Record<string, number> = {};
@@ -200,6 +239,7 @@ export default function InsightsSimulation({ multi }: Props) {
 
   const [unlockConfirmOpen, setUnlockConfirmOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [resetGoalChoice, setResetGoalChoice] = useState<"keep" | "delete">("keep");
   const unlockScope = () => { if (anyLocked) setUnlockConfirmOpen(true); };
   const resetScope = () => { if (anyLocked) setResetConfirmOpen(true); };
   const doUnlock = () => {
@@ -210,6 +250,15 @@ export default function InsightsSimulation({ multi }: Props) {
     setResetConfirmOpen(false);
     for (const m of allLockedMonths) clearMonth(m);
     setTrims({});
+    // Handle the linked plan goal based on user choice.
+    const planGoal = goals.find((g) => g.sourcePlanId);
+    if (planGoal) {
+      if (resetGoalChoice === "delete") {
+        removeGoal(planGoal.id);
+      } else {
+        updateGoalStatus(planGoal.id, "cancelled");
+      }
+    }
   };
 
   // Build per-bucket data for the BucketCard-shaped simulation cards.
@@ -225,11 +274,14 @@ export default function InsightsSimulation({ multi }: Props) {
     <section className={styles.planBlock} data-tour="plan-block">
       <header className={styles.planBlockHead}>
         <div>
+          <div className={styles.diagnosisEyebrow}>
+            {anyLocked ? "Step 4 · Plan locked" : "Steps 2–4 · Pick a goal, tune, commit"}
+          </div>
           <h2 className={styles.planBlockTitle}>Plan next 6 months</h2>
           <p className={styles.planBlockSub}>
             {hasData
-              ? <>Baseline is your <b>last {multi.months.length} months</b>. Slide any sub-category — Savings live-updates. Save to lock the plan into Monthly View targets.</>
-              : <>No spend history yet — upload a statement to plan ahead.</>}
+              ? <>Pick a goal below — the sliders will auto-fill a realistic cut per sub-category. Tweak any line, then lock it in.</>
+              : <>No spend history yet. <a href="/dashboard?tab=months" style={{ color: "var(--brand-dark)", textDecoration: "underline", fontWeight: 600 }}>Upload a statement</a> first and we&apos;ll build the plan from your actual spending.</>}
           </p>
           {hasData && (
             <BaselineStrip
@@ -263,6 +315,35 @@ export default function InsightsSimulation({ multi }: Props) {
         </div>
       </header>
 
+      {hasData && !anyLocked && (
+        <GoalModeCards
+          avgIncome={multi.avgIncome}
+          avgSavings={multi.avgSavings}
+          newRate={projected.newRate}
+          activeMode={goalMode}
+          fmt={fmt}
+          onPick={(mode) => {
+            setGoalMode(mode);
+            if (mode === "catchup") simulateFromGap(BUCKET_RATIOS.savings);
+            else if (mode === "stretch") simulateFromGap(BUCKET_RATIOS.savings + 0.05);
+            else setTrims({}); // freestyle: start clean
+          }}
+        />
+      )}
+
+      {hasData && warnings.length > 0 && anyTrim && (
+        <div style={{ padding: "12px 14px", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 12, fontSize: 13, color: "#92400e" }}>
+          <div style={{ fontWeight: 600, marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}>
+            ⚠ Plan validation
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {warnings.map((w, i) => (
+              <div key={i}>• {w.detail}</div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {hasData && (
         <>
           <div className={budget.buckets}>
@@ -284,6 +365,15 @@ export default function InsightsSimulation({ multi }: Props) {
               locked={anyLocked}
             />
           </div>
+
+          {!anyLocked && anyTrim && (
+            <WhatHappensNext
+              months={months}
+              monthlyCut={projected.monthlyCut}
+              newRate={projected.newRate}
+              fmt={fmt}
+            />
+          )}
 
           <div className={styles.planHeadActions}>
             {anyLocked ? (
@@ -308,7 +398,7 @@ export default function InsightsSimulation({ multi }: Props) {
               </>
             ) : (
               <>
-                <button type="button" className={styles.simSecondaryBtn} onClick={simulateFromGap} disabled={!hasData} data-tour="simulate" title="Auto-distribute cuts across every sub-category to close the gap to your 20% savings target">
+                <button type="button" className={styles.simSecondaryBtn} onClick={() => simulateFromGap()} disabled={!hasData} data-tour="simulate" title="Auto-distribute cuts across every sub-category to close the gap to your 20% savings target">
                   ✨ Simulate savings
                 </button>
                 <button type="button" className={styles.simSecondaryBtn} onClick={resetAll} disabled={!anyTrim} data-tour="reset-sliders" title="Zero out every slider">
@@ -326,7 +416,11 @@ export default function InsightsSimulation({ multi }: Props) {
                       : `Lock plan for ${months.length} month${months.length === 1 ? "" : "s"} and create a matching Savings goal`
                   }
                 >
-                  {canLockPlan ? "🔒 Lock plan & create Goal" : "🔒 Lock plan (Pro)"}
+                  {canLockPlan
+                    ? (anyTrim
+                        ? <>🔒 Lock plan · save {fmt(projected.monthlyCut * months.length)} total</>
+                        : <>🔒 Lock plan & create Goal</>)
+                    : "🔒 Lock plan (Pro)"}
                 </button>
               </>
             )}
@@ -380,7 +474,34 @@ export default function InsightsSimulation({ multi }: Props) {
         open={resetConfirmOpen}
         tone="danger"
         title={`Reset plan for ${allLockedMonths.join(", ")}?`}
-        body={<>All Monthly-View target chips for those months will be removed and the sliders will zero out. The goal in your Goals tab is kept — delete it manually if you no longer want it.</>}
+        body={
+          <>
+            <p>All Monthly-View target chips for those months will be removed and the sliders will zero out.</p>
+            <div style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid var(--border)" }}>
+              <p style={{ fontSize: "13px", fontWeight: 600, marginBottom: "8px" }}>What about your Savings goal?</p>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px", cursor: "pointer" }}>
+                <input
+                  type="radio"
+                  name="reset-goal"
+                  value="keep"
+                  checked={resetGoalChoice === "keep"}
+                  onChange={(e) => setResetGoalChoice(e.target.value as "keep" | "delete")}
+                />
+                <span><b>Keep it</b> (mark as cancelled) — history stays in Goals</span>
+              </label>
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
+                <input
+                  type="radio"
+                  name="reset-goal"
+                  value="delete"
+                  checked={resetGoalChoice === "delete"}
+                  onChange={(e) => setResetGoalChoice(e.target.value as "keep" | "delete")}
+                />
+                <span><b>Delete it</b> entirely — clean slate</span>
+              </label>
+            </div>
+          </>
+        }
         confirmLabel="Reset plan"
         onConfirm={doReset}
         onClose={() => setResetConfirmOpen(false)}
@@ -675,5 +796,135 @@ function PlanSubRow({ row, fmt, onChange, locked }: {
         <span className={styles.planSliderPct}>{row.pct}%</span>
       </div>
     </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Step 2 — GoalModeCards
+ *
+ * Three big choice cards that replace the "Simulate savings" button as the
+ * primary first interaction. Picking a card auto-fills the sliders via
+ * simulateFromGap() using the target rate implied by that mode.
+ * ───────────────────────────────────────────────────────────────────────────── */
+function GoalModeCards({
+  avgIncome,
+  avgSavings,
+  newRate,
+  activeMode,
+  fmt,
+  onPick,
+}: {
+  avgIncome: number;
+  avgSavings: number;
+  newRate: number;
+  activeMode: "catchup" | "stretch" | "custom" | null;
+  fmt: (v: number) => string;
+  onPick: (mode: "catchup" | "stretch" | "custom") => void;
+}) {
+  const target20 = Math.max(0, avgIncome * BUCKET_RATIOS.savings - avgSavings);
+  const target25 = Math.max(0, avgIncome * (BUCKET_RATIOS.savings + 0.05) - avgSavings);
+  const already20 = target20 <= 0;
+  const cards: Array<{
+    mode: "catchup" | "stretch" | "custom";
+    kicker: string;
+    name: string;
+    hint: string;
+    impact: ReactNode;
+    disabled?: boolean;
+  }> = [
+    {
+      mode: "catchup",
+      kicker: "Recommended",
+      name: "Catch up",
+      hint: `Hit the ${Math.round(BUCKET_RATIOS.savings * 100)}% savings target.`,
+      impact: already20 ? <span className={styles.goalCardImpactMuted}>Already on target</span> : <>+{fmt(target20)}/mo</>,
+      disabled: already20,
+    },
+    {
+      mode: "stretch",
+      kicker: "Push harder",
+      name: "Stretch",
+      hint: `Push for ${Math.round((BUCKET_RATIOS.savings + 0.05) * 100)}% in 6 months.`,
+      impact: <>+{fmt(target25)}/mo</>,
+    },
+    {
+      mode: "custom",
+      kicker: "Your call",
+      name: "Freestyle",
+      hint: "Clear the sliders and pick the cuts yourself.",
+      impact: activeMode === "custom" && newRate > 0 ? <>at <b>{Math.round(newRate * 100)}%</b></> : <span className={styles.goalCardImpactMuted}>—</span>,
+    },
+  ];
+
+  return (
+    <div className={styles.goalCards} role="radiogroup" aria-label="Plan goal mode">
+      {cards.map((c) => (
+        <button
+          key={c.mode}
+          type="button"
+          role="radio"
+          aria-checked={activeMode === c.mode}
+          disabled={c.disabled}
+          className={`${styles.goalCard} ${activeMode === c.mode ? styles.goalCardActive : ""}`}
+          onClick={() => onPick(c.mode)}
+        >
+          <span className={styles.goalCardKicker}>{c.kicker}</span>
+          <span className={styles.goalCardName}>{c.name}</span>
+          <span className={styles.goalCardHint}>{c.hint}</span>
+          <span className={typeof c.impact === "string" ? styles.goalCardImpactMuted : styles.goalCardImpact}>
+            {c.impact}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Step 4 — WhatHappensNext
+ *
+ * Shows BEFORE the user clicks Lock. Makes the three non-obvious consequences
+ * explicit: Monthly View will inherit the targets, a goal will appear, and
+ * the goal starts at $0 by design (user tops up at month-end with actual).
+ * ───────────────────────────────────────────────────────────────────────────── */
+function WhatHappensNext({
+  months,
+  monthlyCut,
+  newRate,
+  fmt,
+}: {
+  months: string[];
+  monthlyCut: number;
+  newRate: number;
+  fmt: (v: number) => string;
+}) {
+  const monthRange = months.length === 1 ? months[0] : `${months[0]} → ${months[months.length - 1]}`;
+  const total = monthlyCut * months.length;
+  const monthly = Math.round(monthlyCut);
+  return (
+    <aside className={styles.whatNext} aria-label="What locking this plan will do">
+      <div className={styles.whatNextHead}>
+        <span aria-hidden="true">👉</span>
+        <span>Here&apos;s what happens when you lock:</span>
+      </div>
+      <ul className={styles.whatNextList}>
+        <li className={styles.whatNextItem}>
+          <span className={`${styles.whatNextIcon} ${styles.whatNextOk}`} aria-hidden="true">✓</span>
+          <span>Your <b>Monthly View targets</b> update for <b>{monthRange}</b> ({months.length} month{months.length === 1 ? "" : "s"}) — every sub-category you trimmed above gets a cap.</span>
+        </li>
+        <li className={styles.whatNextItem}>
+          <span className={`${styles.whatNextIcon} ${styles.whatNextOk}`} aria-hidden="true">✓</span>
+          <span>A new <b>Savings goal</b> appears under Goals worth <b>{fmt(total)}</b> (<b>{fmt(monthly)}</b>/mo × {months.length}). New rate: <b>{Math.round(newRate * 100)}%</b>.</span>
+        </li>
+        <li className={styles.whatNextItem}>
+          <span className={`${styles.whatNextIcon} ${styles.whatNextWarn}`} aria-hidden="true">!</span>
+          <span>The goal <b>starts at ₹0 on purpose</b>. At each month-end, open Goals and top it up with what you <i>actually</i> saved — not the plan target. Keeps your savings rate honest.</span>
+        </li>
+        <li className={styles.whatNextItem}>
+          <span className={`${styles.whatNextIcon} ${styles.whatNextInfo}`} aria-hidden="true">i</span>
+          <span>You can <b>unlock any time</b> to re-plan — actual savings stay credited.</span>
+        </li>
+      </ul>
+    </aside>
   );
 }

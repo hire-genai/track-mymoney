@@ -76,11 +76,11 @@ export async function POST(request: Request) {
   const rows = (importId
     ? ((await q`
         SELECT id, transactions FROM imports
-        WHERE user_id = ${user.id} AND id = ${importId}
+        WHERE user_id = ${user.id} AND id = ${importId} AND deleted_at IS NULL
       `) as unknown as Array<{ id: number; transactions: unknown }>)
     : ((await q`
         SELECT id, transactions FROM imports
-        WHERE user_id = ${user.id}
+        WHERE user_id = ${user.id} AND deleted_at IS NULL
         ORDER BY id ASC
       `) as unknown as Array<{ id: number; transactions: unknown }>));
 
@@ -142,7 +142,7 @@ export async function POST(request: Request) {
     await q`
       UPDATE imports
       SET transactions = ${JSON.stringify(updated)}::jsonb
-      WHERE id = ${row.id} AND user_id = ${user.id}
+      WHERE id = ${row.id} AND user_id = ${user.id} AND deleted_at IS NULL
     `;
   }
 

@@ -51,11 +51,11 @@ test("nameFromEmail returns 'User' for empty local part", () => {
 
 // ─── generateOtp ────────────────────────────────────────────────────────────
 
-test("generateOtp returns a 6-digit string", () => {
+test("generateOtp returns a 10-character alphanumeric string", () => {
   for (let i = 0; i < 20; i++) {
     const otp = generateOtp();
-    assert.equal(otp.length, 6);
-    assert.match(otp, /^\d{6}$/);
+    assert.equal(otp.length, 10);
+    assert.match(otp, /^[A-HJ-KM-NP-Z2-9]{10}$/);
   }
 });
 
@@ -67,16 +67,21 @@ test("generateOtp output is not always the same", () => {
 // ─── hashOtp ────────────────────────────────────────────────────────────────
 
 test("hashOtp is stable for the same input", () => {
-  assert.equal(hashOtp("123456"), hashOtp("123456"));
+  assert.equal(hashOtp("ABCDEF2345"), hashOtp("ABCDEF2345"));
+});
+
+test("hashOtp normalizes case and whitespace", () => {
+  assert.equal(hashOtp("abcdef2345"), hashOtp("ABCDEF2345"));
+  assert.equal(hashOtp(" ABCDEF2345 "), hashOtp("ABCDEF2345"));
 });
 
 test("hashOtp produces different hashes for different codes", () => {
-  assert.notEqual(hashOtp("000000"), hashOtp("000001"));
-  assert.notEqual(hashOtp("123456"), hashOtp("654321"));
+  assert.notEqual(hashOtp("ABCDEF2345"), hashOtp("ABCDEF2346"));
+  assert.notEqual(hashOtp("AAAAAAAAAA"), hashOtp("BBBBBBBBBB"));
 });
 
 test("hashOtp returns a 64-char hex string (SHA-256)", () => {
-  const h = hashOtp("999999");
+  const h = hashOtp("ABCDEF2345");
   assert.equal(h.length, 64);
   assert.match(h, /^[0-9a-f]{64}$/);
 });
@@ -85,7 +90,7 @@ test("hashOtp returns a 64-char hex string (SHA-256)", () => {
 
 test("wrong OTP code never matches correct hash", () => {
   const correct = generateOtp();
-  const wrong = correct === "000000" ? "000001" : "000000";
+  const wrong = correct === "AAAAAAAAAA" ? "BBBBBBBBBB" : "AAAAAAAAAA";
   assert.notEqual(hashOtp(wrong), hashOtp(correct));
 });
 

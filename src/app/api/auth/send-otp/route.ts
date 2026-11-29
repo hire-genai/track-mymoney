@@ -77,10 +77,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Could not store verification code" }, { status: 500 });
   }
 
+  const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const isDev = process.env.NODE_ENV !== "production";
+
+  if (!smtpConfigured) {
+    console.warn(`[send-otp] SMTP not configured. Code for ${email}: ${code}`);
+    if (isDev) {
+      return NextResponse.json({ ok: true, devCode: code, devReason: "SMTP not configured" });
+    }
+    return NextResponse.json(
+      { error: "Email delivery is not configured. Set SMTP_HOST / SMTP_USER / SMTP_PASS." },
+      { status: 500 },
+    );
+  }
+
   try {
     await sendOtpEmail(email, code);
   } catch (e) {
     console.error("SMTP error", e);
+    console.warn(`[send-otp] Falling back — code for ${email}: ${code}`);
+    if (isDev) {
+      return NextResponse.json({
+        ok: true,
+        devCode: code,
+        devReason: `SMTP send failed: ${(e as Error).message}`,
+      });
+    }
     return NextResponse.json(
       { error: "Could not send verification email. Check SMTP settings." },
       { status: 500 },

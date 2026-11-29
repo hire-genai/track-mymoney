@@ -63,7 +63,7 @@ export async function loadUserData(userId: number): Promise<UserDataResult> {
   const imports = (await q`
     SELECT id, person, transactions, unparsed
     FROM imports
-    WHERE user_id = ${userId}
+    WHERE user_id = ${userId} AND deleted_at IS NULL
     ORDER BY created_at ASC, id ASC
   `) as unknown as ImportRow[];
 
