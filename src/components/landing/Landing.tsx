@@ -78,6 +78,7 @@ const DEMO_MONTHS = ["Jun", "Jul", "Aug", "Sep", "Oct"];
 export default function Landing() {
   const [scrolled, setScrolled] = useState(false);
   const [mouse, setMouse] = useState({ x: 50, y: 50 });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
   const money = useLocaleCurrency();
 
@@ -126,13 +127,13 @@ export default function Landing() {
             <span className={styles.brandName}>Track<em>-MyMoney</em></span>
           </Link>
 
-          <nav className={styles.navLinks}>
-            <a href="#control">Why now</a>
-            <a href="#showcase">Dashboards</a>
-            <a href="#vault">Vault</a>
-            <a href="#how">How</a>
-            <a href="#latest">Features</a>
-            <a href="#pricing">Pricing</a>
+          <nav className={`${styles.navLinks} ${mobileMenuOpen ? styles.navLinksOpen : ""}`}>
+            <a href="#control" onClick={() => setMobileMenuOpen(false)}>Why now</a>
+            <a href="#showcase" onClick={() => setMobileMenuOpen(false)}>Dashboards</a>
+            <a href="#vault" onClick={() => setMobileMenuOpen(false)}>Vault</a>
+            <a href="#how" onClick={() => setMobileMenuOpen(false)}>How</a>
+            <a href="#latest" onClick={() => setMobileMenuOpen(false)}>Features</a>
+            <a href="#pricing" onClick={() => setMobileMenuOpen(false)}>Pricing</a>
           </nav>
 
           <div className={styles.navActions}>
@@ -145,6 +146,17 @@ export default function Landing() {
               </svg>
               <span>Login</span>
             </Link>
+            <button
+              type="button"
+              className={styles.navHamburger}
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle menu"
+              aria-expanded={mobileMenuOpen}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
           </div>
         </div>
       </header>

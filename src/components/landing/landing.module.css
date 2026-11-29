@@ -145,6 +145,7 @@
   height: 72px;
   display: flex;
   align-items: center;
+  position: relative;
   justify-content: space-between;
   gap: 24px;
 }
@@ -912,6 +913,7 @@
   text-decoration: none;
   overflow: hidden;
   isolation: isolate;
+  white-space: nowrap;
 }
 .ctaHeroSignIn::after {
   content: "";
@@ -4040,11 +4042,20 @@
   border: none;
   cursor: pointer;
   transition: all 200ms ease;
+  white-space: nowrap;
 }
 
 .vaultCtaBtn:hover {
   background: #059669 !important;
   transform: translateY(-2px);
+}
+
+@media (max-width: 480px) {
+  .vaultCtaBtn {
+    padding: 10px 16px !important;
+    font-size: 13px !important;
+    gap: 6px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -4071,5 +4082,81 @@
   }
   .vaultSub {
     font-size: 14px;
+  }
+
+  /* Mobile button sizing */
+  .ctaHeroSignIn {
+    padding: 11px 18px !important;
+    font-size: 13px !important;
+    gap: 6px;
+  }
+  .ctaPrimary {
+    padding: 11px 18px !important;
+    font-size: 13px !important;
+  }
+
+  /* Mobile nav menu */
+  .navLinks {
+    display: none;
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    flex-direction: column;
+    padding: 12px 0;
+    gap: 0;
+    z-index: 999;
+  }
+  .navLinks.navLinksOpen {
+    display: flex;
+  }
+  .navLinks a {
+    padding: 12px 24px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .navLinks a:last-child {
+    border-bottom: none;
+  }
+
+  .navHamburger {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    margin: 0 -8px 0 8px;
+  }
+  .navHamburger span {
+    width: 20px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 1px;
+    transition: all 200ms ease;
+  }
+}
+
+/* Show nav on larger screens */
+@media (min-width: 769px) {
+  .navHamburger {
+    display: none !important;
+  }
+  .navLinks {
+    display: flex !important;
+    position: static !important;
+    background: none !important;
+    border: none !important;
+    flex-direction: row;
+    padding: 0 !important;
+    gap: 32px;
+  }
+  .navLinks a {
+    padding: 0 !important;
+    border: none !important;
+    font-size: 15px;
   }
 }
