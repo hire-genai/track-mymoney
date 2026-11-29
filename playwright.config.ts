@@ -31,7 +31,12 @@ export default defineConfig({
     /* Record videos on failure */
     video: "retain-on-failure",
     /* Allow Playwright to connect to a running server */
+    /* Increased timeouts for slower operations */
+    navigationTimeout: 30000,
+    actionTimeout: 10000,
   },
+  /* Global test timeout */
+  timeout: 60000,
 
   /* Configure projects for major browsers */
   projects: [
