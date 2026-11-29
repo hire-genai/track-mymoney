@@ -16,6 +16,7 @@ import {
   IconCheck,
   IconUpload,
   IconChart,
+  IconFile,
 } from "./icons";
 import InstallButton from "@/components/pwa/InstallButton";
 
@@ -128,6 +129,7 @@ export default function Landing() {
           <nav className={styles.navLinks}>
             <a href="#control">Why now</a>
             <a href="#showcase">Dashboards</a>
+            <a href="#vault">Vault</a>
             <a href="#how">How</a>
             <a href="#latest">Features</a>
             <a href="#pricing">Pricing</a>
@@ -290,6 +292,9 @@ export default function Landing() {
       {/* ═══ SHOWCASE — Smart Budget / Action Plan / Goals / Household ═══ */}
       <ShowcaseSection money={money.format} symbol={money.symbol} />
 
+      {/* ═══ VAULT — Family Emergency Vault (new section) ═══ */}
+      <VaultSection />
+
       {/* ═══ HOW — Three steps. One honest view. ═══ */}
       <HowSection symbol={money.symbol} />
 
@@ -395,6 +400,54 @@ function WhySection({ symbol }: { symbol: string }) {
   );
 }
 
+function VaultSection() {
+  return (
+    <section id="vault" className={styles.vaultSection}>
+      <div className={styles.vaultInner}>
+        <div className={styles.vaultBadge}>🔐 Family Emergency Vault</div>
+        <div className={styles.sectionEyebrow}>Before you need it</div>
+
+        <h2 className={styles.vaultTitle}>One place. Everything your family needs in a crisis.</h2>
+
+        <p className={styles.vaultSub}>
+          Most families discover what's missing only after the worst has happened. Life insurance,
+          investment logins, the will, the lawyer's number — all scattered. We change that.
+        </p>
+
+        <p className={styles.vaultUrgency}>Secure it before you need it.</p>
+
+        <div className={styles.vaultGrid}>
+          {[
+            { icon: "💰", t: "Assets", s: "Life insurance, mutual funds, gold, bank accounts, property, money given — with current value" },
+            { icon: "📉", t: "Liabilities", s: "Loans — home, car, personal, credit card — with outstanding balance" },
+            { icon: "📂", t: "Documents", s: "Education, marriage, birth, passport — organised per family member" },
+            { icon: "🔐", t: "Access", s: "Will, POA, digital logins, 2FA, recovery codes" },
+            { icon: "☎️", t: "Contacts", s: "Spouse, lawyer, CA — in the order to call" },
+            { icon: "📊", t: "Net Worth", s: "Live Assets − Liabilities snapshot at the top" },
+          ].map((it) => (
+            <div key={it.t} className={styles.vaultItem}>
+              <div className={styles.vaultItemIcon}>{it.icon}</div>
+              <div className={styles.vaultItemTitle}>{it.t}</div>
+              <div className={styles.vaultItemDesc}>{it.s}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className={styles.vaultFootNote}>
+          <strong>Share with your partner on consent.</strong> Access in seconds from any device.
+        </div>
+
+        <div className={styles.vaultCta}>
+          <Link href="/login" className={`${styles.ctaHeroSignIn} ${styles.vaultCtaBtn}`}>
+            Start your vault — it's free
+            <IconArrowRight size={14} />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symbol: string }) {
   // Values mirror the real in-app screens so new visitors see a faithful preview.
   return (
@@ -410,6 +463,46 @@ function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symb
         </div>
 
         <div className={styles.showcaseGrid}>
+          {/* ───────── Asset Details — Family Emergency Vault (MOVED TO FIRST) ───────── */}
+          <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
+            <div className={styles.scHeadRow}>
+              <div className={styles.scBadge} style={{ background: "#fef3c7", color: "#92400e" }}>⚡ Do this first</div>
+              <div className={styles.scMonthChip}>Family Emergency Vault</div>
+            </div>
+            <div className={styles.scTitle}>Take control of your life — a MUST-have step for every family.</div>
+            <div className={styles.scSub}>
+              Assets, liabilities, documents, every access and emergency contact — organised so you and your partner
+              can act in minutes when it matters most. Be prepared for any unforeseen circumstance.
+            </div>
+
+            <p style={{ fontSize: "0.82rem", color: "#ef4444", fontWeight: 600, margin: "8px 0 0" }}>
+              Most families only realise what's missing when it's too late.
+            </p>
+
+            <ul style={{ listStyle: "none", padding: 0, margin: "14px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+              {[
+                { icon: "💰", t: "Assets", s: "Life insurance, mutual funds, gold, bank accounts, property, money given — with current value" },
+                { icon: "📉", t: "Liabilities", s: "Loans — home, car, personal, credit card — with outstanding balance" },
+                { icon: "📂", t: "Documents", s: "Education, marriage, birth, passport — organised per family member" },
+                { icon: "🔐", t: "Access", s: "Will, POA, digital logins, 2FA, recovery codes" },
+                { icon: "☎️", t: "Contacts", s: "Spouse, lawyer, CA — in the order to call" },
+                { icon: "📊", t: "Net Worth", s: "Live Assets − Liabilities snapshot at the top" },
+              ].map((it) => (
+                <li key={it.t} style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "10px 12px" }}>
+                  <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--fg)" }}>
+                    <span aria-hidden style={{ marginRight: 6 }}>{it.icon}</span>{it.t}
+                  </div>
+                  <div style={{ fontSize: "0.74rem", color: "var(--fg-muted)", marginTop: 2 }}>{it.s}</div>
+                </li>
+              ))}
+            </ul>
+
+            <div style={{ marginTop: 12, padding: "10px 12px", background: "var(--bg-subtle)", border: "1px dashed var(--border)", borderRadius: 10, fontSize: "0.78rem", color: "var(--fg-muted)", lineHeight: 1.55 }}>
+              <strong style={{ color: "var(--fg)" }}>Prepared for anything.</strong> Share with your partner on consent.
+              Let Gemini pre-fill the vault from your documents. One tap away from everything — insurance to passports to loans.
+            </div>
+          </div>
+
           {/* ───────── Smart Budget ───────── */}
           <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
             <div className={styles.scHeadRow}>
@@ -556,41 +649,6 @@ function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symb
             </div>
           </div>
 
-          {/* ───────── Asset Details — Family Emergency Vault ───────── */}
-          <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
-            <div className={styles.scHeadRow}>
-              <div className={styles.scBadge} style={{ background: "#dcfce7", color: "#065f46" }}>Asset Details</div>
-              <div className={styles.scMonthChip}>Family Emergency Vault</div>
-            </div>
-            <div className={styles.scTitle}>Take control of your life — a MUST-have step for every family.</div>
-            <div className={styles.scSub}>
-              Assets, liabilities, documents, every access and emergency contact — organised so you and your partner
-              can act in minutes when it matters most. Be prepared for any unforeseen circumstance.
-            </div>
-
-            <ul style={{ listStyle: "none", padding: 0, margin: "14px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
-              {[
-                { icon: "💰", t: "Assets", s: "Life insurance, mutual funds, gold, bank accounts, property, money given — with current value" },
-                { icon: "📉", t: "Liabilities", s: "Loans — home, car, personal, credit card — with outstanding balance" },
-                { icon: "📂", t: "Documents", s: "Education, marriage, birth, passport — organised per family member" },
-                { icon: "🔐", t: "Access", s: "Will, POA, digital logins, 2FA, recovery codes" },
-                { icon: "☎️", t: "Contacts", s: "Spouse, lawyer, CA — in the order to call" },
-                { icon: "📊", t: "Net Worth", s: "Live Assets − Liabilities snapshot at the top" },
-              ].map((it) => (
-                <li key={it.t} style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "10px 12px" }}>
-                  <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--fg)" }}>
-                    <span aria-hidden style={{ marginRight: 6 }}>{it.icon}</span>{it.t}
-                  </div>
-                  <div style={{ fontSize: "0.74rem", color: "var(--fg-muted)", marginTop: 2 }}>{it.s}</div>
-                </li>
-              ))}
-            </ul>
-
-            <div style={{ marginTop: 12, padding: "10px 12px", background: "var(--bg-subtle)", border: "1px dashed var(--border)", borderRadius: 10, fontSize: "0.78rem", color: "var(--fg-muted)", lineHeight: 1.55 }}>
-              <strong style={{ color: "var(--fg)" }}>Prepared for anything.</strong> Share with your partner on consent.
-              Let Gemini pre-fill the vault from your documents. One tap away from everything — insurance to passports to loans.
-            </div>
-          </div>
         </div>
 
         <SeePricingCta symbol={symbol} />
@@ -638,11 +696,11 @@ function HowSection({ symbol }: { symbol: string }) {
             tagColor="#10b981"
             title="Drop your statement"
             body={process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
-              ? "PDF or CSV from 50+ banks. We parse it on your device — your data never leaves."
-              : "CSV statement from 50+ banks. We parse it on your device — your data never leaves."}
+              ? "PDF or CSV from 50+ banks, or snap a receipt directly from your phone. We parse it on your device — your data never leaves."
+              : "CSV statement from 50+ banks, or snap a receipt directly from your phone. We parse it on your device — your data never leaves."}
             bullets={process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
-              ? ["Drag-and-drop PDF or CSV", "50+ banks supported", "Duplicates auto-detected"]
-              : ["Drag-and-drop CSV", "50+ banks supported", "Duplicates auto-detected"]}
+              ? ["Drag-and-drop PDF or CSV", "Snap receipts from your phone camera", "50+ banks supported", "Duplicates auto-detected"]
+              : ["Drag-and-drop CSV", "Snap receipts from your phone camera", "50+ banks supported", "Duplicates auto-detected"]}
             visual={<UploadVisual />}
             reverse={false}
           />
@@ -954,6 +1012,14 @@ const LATEST_FEATURES: Array<{
     title: "Upload Statement — or update manually",
     body:
       "Drop a PDF/CSV and we extract every row with AI. Or add a cash purchase, forgotten expense, or out-of-band credit by hand in seconds. Your month stays honest either way.",
+  },
+  {
+    icon: IconFile,
+    color: "#06b6d4",
+    tag: "SHIPPED",
+    title: "Snap a Receipt — it enters itself",
+    body:
+      "Point your phone at any receipt — grocery run, dinner split, petrol. We read the merchant, amount and date and drop it straight into your month. No forgotten cash spend. No manual row.",
   },
   {
     icon: IconTrendingUp,
