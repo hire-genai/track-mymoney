@@ -20,7 +20,7 @@ import {
 } from "./icons";
 import InstallButton from "@/components/pwa/InstallButton";
 
-/* ─── Reveal-on-scroll (ENHANCEMENT only — content is visible by default) ─── */
+/* ─── Reveal-on-scroll (ENHANCEMENT only - content is visible by default) ─── */
 function useReveal() {
   const [visible, setVisible] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -186,12 +186,12 @@ export default function Landing() {
             <p className={styles.heroSub}>
               Life is fragile. The spreadsheet in your head isn&apos;t a plan.
               Drop a statement, snap a receipt, and turn months of noise into a
-              clear, honest picture — for you, your partner, and the people you love.
+              clear, honest picture - for you, your partner, and the people you love.
             </p>
 
             <div className={styles.heroCtas}>
               <Link href="#pricing" className={styles.ctaHeroSignIn}>
-                See plans — start free
+                See plans - start free
                 <IconArrowRight size={14} />
               </Link>
             </div>
@@ -292,25 +292,25 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ═══ TAKE CONTROL — primary manifesto, moved to the top ═══ */}
+      {/* ═══ TAKE CONTROL - primary manifesto, moved to the top ═══ */}
       <TakeControlSection money={money} />
 
-      {/* ═══ FINAL CTA — section 3 per product decision ═══ */}
+      {/* ═══ FINAL CTA - section 3 per product decision ═══ */}
       <FinalCta />
 
-      {/* ═══ WHY — compact "whole story" framing ═══ */}
+      {/* ═══ WHY - compact "whole story" framing ═══ */}
       <WhySection symbol={money.symbol} />
 
-      {/* ═══ SHOWCASE — Smart Budget / Action Plan / Goals / Household ═══ */}
+      {/* ═══ SHOWCASE - Smart Budget / Action Plan / Goals / Household ═══ */}
       <ShowcaseSection money={money.format} symbol={money.symbol} />
 
-      {/* ═══ VAULT — Family Emergency Vault (new section) ═══ */}
+      {/* ═══ VAULT - Family Emergency Vault (new section) ═══ */}
       <VaultSection />
 
-      {/* ═══ HOW — Three steps. One honest view. ═══ */}
+      {/* ═══ HOW - Three steps. One honest view. ═══ */}
       <HowSection symbol={money.symbol} />
 
-      {/* ═══ WHAT'S NEW — reframed as "built from your asks" ═══ */}
+      {/* ═══ WHAT'S NEW - reframed as "built from your asks" ═══ */}
       <LatestFeaturesSection symbol={money.symbol} />
 
       {/* ═══ PRICING ═══ */}
@@ -376,7 +376,7 @@ function StatsBar() {
         {[
           { value: 60, suffix: "s", label: "From statement to insights", color: "#10b981" },
           { value: 47, suffix: "+", label: "Smart categories detected", color: "#4f46e5" },
-          { value: 100, suffix: "%", label: "Private — your data stays yours", color: "#9333ea" },
+          { value: 100, suffix: "%", label: "Private - your data stays yours", color: "#9333ea" },
           { value: 0, suffix: "", label: "Manual entry required", color: "#f59e0b" },
         ].map((s) => (
           <div key={s.label} className={styles.statCell}>
@@ -403,7 +403,7 @@ function WhySection({ symbol }: { symbol: string }) {
         </h2>
         <p className={styles.whyCompactBody}>
           Money slips through small purchases, forgotten subscriptions, and &ldquo;just this once&rdquo;
-          dinners. You feel it — you can&apos;t name it. We turn a raw bank statement into a clear,
+          dinners. You feel it - you can&apos;t name it. We turn a raw bank statement into a clear,
           categorized picture in under a minute so you stop guessing and start deciding.
         </p>
         <SeePricingCta symbol={symbol} />
@@ -423,18 +423,18 @@ function VaultSection() {
 
         <p className={styles.vaultSub}>
           Most families discover what's missing only after the worst has happened. Life insurance,
-          investment logins, the will, the lawyer's number — all scattered. We change that.
+          investment logins, the will, the lawyer's number - all scattered. We change that.
         </p>
 
         <p className={styles.vaultUrgency}>Secure it before you need it.</p>
 
         <div className={styles.vaultGrid}>
           {[
-            { icon: "💰", t: "Assets", s: "Life insurance, mutual funds, gold, bank accounts, property, money given — with current value" },
-            { icon: "📉", t: "Liabilities", s: "Loans — home, car, personal, credit card — with outstanding balance" },
-            { icon: "📂", t: "Documents", s: "Education, marriage, birth, passport — organised per family member" },
+            { icon: "💰", t: "Assets", s: "Life insurance, mutual funds, gold, bank accounts, property, money given - with current value" },
+            { icon: "📉", t: "Liabilities", s: "Loans - home, car, personal, credit card - with outstanding balance" },
+            { icon: "📂", t: "Documents", s: "Education, marriage, birth, passport - organised per family member" },
             { icon: "🔐", t: "Access", s: "Will, POA, digital logins, 2FA, recovery codes" },
-            { icon: "☎️", t: "Contacts", s: "Spouse, lawyer, CA — in the order to call" },
+            { icon: "☎️", t: "Contacts", s: "Spouse, lawyer, CA - in the order to call" },
             { icon: "📊", t: "Net Worth", s: "Live Assets − Liabilities snapshot at the top" },
           ].map((it) => (
             <div key={it.t} className={styles.vaultItem}>
@@ -451,7 +451,7 @@ function VaultSection() {
 
         <div className={styles.vaultCta}>
           <Link href="/login" className={`${styles.ctaHeroSignIn} ${styles.vaultCtaBtn}`}>
-            Start your vault — it's free
+            Start your vault - it's free
             <IconArrowRight size={14} />
           </Link>
         </div>
@@ -470,20 +470,20 @@ function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symb
           <h2 className={styles.sectionTitle}>Four tabs. One honest<br />picture of your money.</h2>
           <p className={styles.showcaseLead}>
             From today&apos;s spend to your six-month plan, from solo goals to a shared
-            household view — every number comes from your own statements.
+            household view - every number comes from your own statements.
           </p>
         </div>
 
         <div className={styles.showcaseGrid}>
-          {/* ───────── Asset Details — Family Emergency Vault (MOVED TO FIRST) ───────── */}
+          {/* ───────── Asset Details - Family Emergency Vault (MOVED TO FIRST) ───────── */}
           <div className={`${styles.showcaseCard} ${styles.showcaseWide}`}>
             <div className={styles.scHeadRow}>
               <div className={styles.scBadge} style={{ background: "#fef3c7", color: "#92400e" }}>⚡ Do this first</div>
               <div className={styles.scMonthChip}>Family Emergency Vault</div>
             </div>
-            <div className={styles.scTitle}>Take control of your life — a MUST-have step for every family.</div>
+            <div className={styles.scTitle}>Take control of your life - a MUST-have step for every family.</div>
             <div className={styles.scSub}>
-              Assets, liabilities, documents, every access and emergency contact — organised so you and your partner
+              Assets, liabilities, documents, every access and emergency contact - organised so you and your partner
               can act in minutes when it matters most. Be prepared for any unforeseen circumstance.
             </div>
 
@@ -493,11 +493,11 @@ function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symb
 
             <ul style={{ listStyle: "none", padding: 0, margin: "14px 0 0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
               {[
-                { icon: "💰", t: "Assets", s: "Life insurance, mutual funds, gold, bank accounts, property, money given — with current value" },
-                { icon: "📉", t: "Liabilities", s: "Loans — home, car, personal, credit card — with outstanding balance" },
-                { icon: "📂", t: "Documents", s: "Education, marriage, birth, passport — organised per family member" },
+                { icon: "💰", t: "Assets", s: "Life insurance, mutual funds, gold, bank accounts, property, money given - with current value" },
+                { icon: "📉", t: "Liabilities", s: "Loans - home, car, personal, credit card - with outstanding balance" },
+                { icon: "📂", t: "Documents", s: "Education, marriage, birth, passport - organised per family member" },
                 { icon: "🔐", t: "Access", s: "Will, POA, digital logins, 2FA, recovery codes" },
-                { icon: "☎️", t: "Contacts", s: "Spouse, lawyer, CA — in the order to call" },
+                { icon: "☎️", t: "Contacts", s: "Spouse, lawyer, CA - in the order to call" },
                 { icon: "📊", t: "Net Worth", s: "Live Assets − Liabilities snapshot at the top" },
               ].map((it) => (
                 <li key={it.t} style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "10px 12px" }}>
@@ -511,7 +511,7 @@ function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symb
 
             <div style={{ marginTop: 12, padding: "10px 12px", background: "var(--bg-subtle)", border: "1px dashed var(--border)", borderRadius: 10, fontSize: "0.78rem", color: "var(--fg-muted)", lineHeight: 1.55 }}>
               <strong style={{ color: "var(--fg)" }}>Prepared for anything.</strong> Share with your partner on consent.
-              Let Gemini pre-fill the vault from your documents. One tap away from everything — insurance to passports to loans.
+              Let Gemini pre-fill the vault from your documents. One tap away from everything - insurance to passports to loans.
             </div>
           </div>
 
@@ -522,7 +522,7 @@ function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symb
               <div className={styles.scMonthChip}>Oct 2026</div>
             </div>
             <div className={styles.scTitle}>Save first. Cover essentials. Enjoy the rest.</div>
-            <div className={styles.scSub}>Every transaction lands in Income, Savings, Needs or Wants — with a live chip vs target.</div>
+            <div className={styles.scSub}>Every transaction lands in Income, Savings, Needs or Wants - with a live chip vs target.</div>
 
             <div className={styles.scBudgetCols}>
               {[
@@ -553,7 +553,7 @@ function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symb
               <div className={styles.scMonthChip}>Nov 2026 → Apr 2027</div>
             </div>
             <div className={styles.scTitle}>Plan the next 6 months</div>
-            <div className={styles.scSub}>Slide Needs &amp; Wants — Savings live-updates. Lock it to Monthly View.</div>
+            <div className={styles.scSub}>Slide Needs &amp; Wants - Savings live-updates. Lock it to Monthly View.</div>
 
             <div className={styles.scPlanBaseline}>
               <div className={styles.scPlanLbl}>6-month baseline · May → Oct 2026</div>
@@ -625,7 +625,7 @@ function ShowcaseSection({ money, symbol }: { money: (n: number) => string; symb
               <div className={styles.scMonthChip}>You vs Sandeep · Oct 2026</div>
             </div>
             <div className={styles.scTitle}>Compare month-by-month without sharing transactions</div>
-            <div className={styles.scSub}>Only monthly bucket totals are shared — merchants and lines stay private on both sides.</div>
+            <div className={styles.scSub}>Only monthly bucket totals are shared - merchants and lines stay private on both sides.</div>
 
             <div className={styles.scHhGrid}>
               {[
@@ -679,7 +679,7 @@ function HowSection({ symbol }: { symbol: string }) {
       <div className={styles.howModernInner}>
         <div className={styles.sectionEyebrow} style={{ textAlign: "center" }}>How it works</div>
         <h2 className={styles.howModernTitle}>
-          From statement to clarity — <span className={styles.howModernGrad}>in 60 seconds.</span>
+          From statement to clarity -<span className={styles.howModernGrad}>in 60 seconds.</span>
         </h2>
         <p className={styles.howModernSub}>
           No bank linking. No manual entry. Three steps, zero spreadsheets.
@@ -694,7 +694,7 @@ function HowSection({ symbol }: { symbol: string }) {
               </svg>
             </div>
             <div className={styles.howPreStepText}>
-              <div className={styles.howPreStepTag}>First — grab your statement</div>
+              <div className={styles.howPreStepTag}>First - grab your statement</div>
               <div className={styles.howPreStepTitle}>Download bank statement</div>
               <div className={styles.howPreStepBody}>
                 Step-by-step guides for HDFC, DBS, Chase, Barclays and more. We route you to your country automatically.
@@ -708,8 +708,8 @@ function HowSection({ symbol }: { symbol: string }) {
             tagColor="#10b981"
             title="Drop your statement"
             body={process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
-              ? "PDF or CSV from 50+ banks, or snap a receipt directly from your phone. We parse it on your device — your data never leaves."
-              : "CSV statement from 50+ banks, or snap a receipt directly from your phone. We parse it on your device — your data never leaves."}
+              ? "PDF or CSV from 50+ banks, or snap a receipt directly from your phone. We parse it on your device - your data never leaves."
+              : "CSV statement from 50+ banks, or snap a receipt directly from your phone. We parse it on your device - your data never leaves."}
             bullets={process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true"
               ? ["Drag-and-drop PDF or CSV", "Snap receipts from your phone camera", "50+ banks supported", "Duplicates auto-detected"]
               : ["Drag-and-drop CSV", "Snap receipts from your phone camera", "50+ banks supported", "Duplicates auto-detected"]}
@@ -722,7 +722,7 @@ function HowSection({ symbol }: { symbol: string }) {
             tagColor="#4f46e5"
             title="Every transaction labelled, automatically"
             body="Our AI reads merchant names and tags each line into Needs, Wants, Savings. One-click fixes anything it missed."
-            bullets={["Groceries, rent, dining, EMI — all tagged", "Learns your overrides", "Works across currencies"]}
+            bullets={["Groceries, rent, dining, EMI - all tagged", "Learns your overrides", "Works across currencies"]}
             visual={<CategorizeVisual />}
             reverse={true}
           />
@@ -809,7 +809,7 @@ function UploadVisual() {
           </svg>
         </div>
         <div className={styles.uploadTitle}>{process.env.NEXT_PUBLIC_ENABLE_PDF_UPLOAD === "true" ? "Drop PDF or CSV here" : "Drop a CSV here"}</div>
-        <div className={styles.uploadSub}>or click to browse — HDFC, ICICI, Chase, DBS…</div>
+        <div className={styles.uploadSub}>or click to browse - HDFC, ICICI, Chase, DBS…</div>
         <div className={styles.uploadFiles}>
           <div className={styles.uploadFile}>
             <span>📄</span>
@@ -912,7 +912,7 @@ function FinalCta() {
       <div className={styles.ctaInner}>
         <div className={styles.ctaBadge}>
           <IconSparkles size={13} />
-          Start today — free forever
+          Start today - free forever
         </div>
         <h2 className={styles.ctaTitle}>
           Your future self will thank you<br />
@@ -920,12 +920,12 @@ function FinalCta() {
         </h2>
         <p className={styles.ctaSub}>
           Every month you wait is another month of blind spending.
-          Take 60 seconds — see the real picture.
+          Take 60 seconds - see the real picture.
         </p>
 
         <div className={styles.ctaButtons}>
           <a href="#pricing" className={styles.ctaPrimaryDark}>
-            Pick your plan — start free
+            Pick your plan - start free
             <IconArrowRight size={14} />
           </a>
         </div>
@@ -940,7 +940,7 @@ function FinalCta() {
 }
 
 /* ──────────────────────────────────────────────────────────── */
-/*  TAKE CONTROL — manifesto: coffee cup, see-to-improve, bravery */
+/*  TAKE CONTROL - manifesto: coffee cup, see-to-improve, bravery */
 /* ──────────────────────────────────────────────────────────── */
 
 function TakeControlSection({ money }: { money: { symbol: string } }) {
@@ -956,7 +956,7 @@ function TakeControlSection({ money }: { money: { symbol: string } }) {
           For the price of <span className={styles.controlCoffeeEmoji} aria-hidden>☕</span>{" "}
           <span className={styles.controlCoffee}>one cup of coffee</span>,
           <br />
-          <span className={styles.controlHeadlineGrad}>take control of your money — and your life.</span>
+          <span className={styles.controlHeadlineGrad}>take control of your money - and your life.</span>
         </h2>
 
         <div className={styles.controlGrid}>
@@ -975,7 +975,7 @@ function TakeControlSection({ money }: { money: { symbol: string } }) {
             <h3>The truth can be uncomfortable.</h3>
             <p>
               Facing the number is the bravest thing you&apos;ll do this year.
-              Not the biggest, not the hardest — the <i>bravest</i>. Once you look it in the eye,
+              Not the biggest, not the hardest - the <i>bravest</i>. Once you look it in the eye,
               it stops controlling you.
             </p>
           </div>
@@ -985,7 +985,7 @@ function TakeControlSection({ money }: { money: { symbol: string } }) {
             <h3>Set a goal. Watch it grow. Finish it.</h3>
             <p>
               A real goal tracker that sits with you every month, nudging you quietly.
-              You&apos;ll watch the bar climb and the finish line move closer — and you&apos;ll know
+              You&apos;ll watch the bar climb and the finish line move closer - and you&apos;ll know
               exactly which habits got you there.
             </p>
           </div>
@@ -993,11 +993,11 @@ function TakeControlSection({ money }: { money: { symbol: string } }) {
 
         <div className={styles.controlQuote}>
           <p>
-            Banks won&apos;t tell you where your money goes — a financially literate customer is
+            Banks won&apos;t tell you where your money goes - a financially literate customer is
             their least profitable one. Schools skip it too. Our entire life depends on this skill
             no one teaches us. It&apos;s time to teach yourself. We&apos;re here to help.
           </p>
-          <div className={styles.controlQuoteFoot}>— The reason we built Track-MyMoney</div>
+          <div className={styles.controlQuoteFoot}>- The reason we built Track-MyMoney</div>
         </div>
 
         <SeePricingCta symbol={money.symbol} />
@@ -1007,7 +1007,7 @@ function TakeControlSection({ money }: { money: { symbol: string } }) {
 }
 
 /* ──────────────────────────────────────────────────────────── */
-/*  LATEST FEATURES — showcases what we shipped                */
+/*  LATEST FEATURES - showcases what we shipped                */
 /* ──────────────────────────────────────────────────────────── */
 
 const LATEST_FEATURES: Array<{
@@ -1021,7 +1021,7 @@ const LATEST_FEATURES: Array<{
     icon: IconUpload,
     color: "#10b981",
     tag: "SHIPPED",
-    title: "Upload Statement — or update manually",
+    title: "Upload Statement - or update manually",
     body:
       "Drop a PDF/CSV and we extract every row with AI. Or add a cash purchase, forgotten expense, or out-of-band credit by hand in seconds. Your month stays honest either way.",
   },
@@ -1029,15 +1029,15 @@ const LATEST_FEATURES: Array<{
     icon: IconFile,
     color: "#06b6d4",
     tag: "SHIPPED",
-    title: "Snap a Receipt — it enters itself",
+    title: "Snap a Receipt - it enters itself",
     body:
-      "Point your phone at any receipt — grocery run, dinner split, petrol. We read the merchant, amount and date and drop it straight into your month. No forgotten cash spend. No manual row.",
+      "Point your phone at any receipt - grocery run, dinner split, petrol. We read the merchant, amount and date and drop it straight into your month. No forgotten cash spend. No manual row.",
   },
   {
     icon: IconTrendingUp,
     color: "#4f46e5",
     tag: "SHIPPED",
-    title: "Action Plan — a 6-month plan, not a wish",
+    title: "Action Plan - a 6-month plan, not a wish",
     body:
       "Slide your Needs and Wants down, watch your Savings rate climb live, then lock it into real monthly targets. No spreadsheet, no yearly budget rituals.",
   },
@@ -1047,7 +1047,7 @@ const LATEST_FEATURES: Array<{
     tag: "SHIPPED",
     title: "Goals that remind you every month",
     body:
-      "Create a goal — vacation, laptop, emergency fund — and a soft reminder appears in your Savings bucket every month until the deadline. You see it, you fund it.",
+      "Create a goal - vacation, laptop, emergency fund - and a soft reminder appears in your Savings bucket every month until the deadline. You see it, you fund it.",
   },
   {
     icon: IconUsers,
@@ -1055,7 +1055,7 @@ const LATEST_FEATURES: Array<{
     tag: "SHIPPED",
     title: "Invite your partner, decide together",
     body:
-      "Send an email invite, your partner joins with one click, and from then on both of you log in to the same household view — see each person's income, spending by bucket, and shared goal progress on one screen. No sharing passwords, no spreadsheets passed back and forth.",
+      "Send an email invite, your partner joins with one click, and from then on both of you log in to the same household view - see each person's income, spending by bucket, and shared goal progress on one screen. No sharing passwords, no spreadsheets passed back and forth.",
   },
 ];
 
@@ -1069,7 +1069,7 @@ function LatestFeaturesSection({ symbol }: { symbol: string }) {
         </h2>
         <p className={styles.latestLead}>
           These are not &ldquo;new app&rdquo; features. Each one came from the overwhelming
-          ask of real people — hundreds of survey responses from around the world kept
+          ask of real people - hundreds of survey responses from around the world kept
           repeating the same four pains. We listened, and we shipped.
         </p>
 
@@ -1092,14 +1092,14 @@ function LatestFeaturesSection({ symbol }: { symbol: string }) {
           })}
         </div>
 
-        {/* Deep-dive explainer for Household — the feature people ask about most */}
+        {/* Deep-dive explainer for Household - the feature people ask about most */}
         <div className={styles.householdExplainer}>
           <div className={styles.householdHead}>
             <div className={styles.householdBadge}><IconUsers size={16} /> How Household works</div>
             <h3 className={styles.householdTitle}>One account, two people, zero drama.</h3>
             <p className={styles.householdLead}>
               Most money fights start with <i>&ldquo;wait, who spent what?&rdquo;</i>.
-              Household makes that question disappear — both partners log in to the <b>same shared view</b>,
+              Household makes that question disappear - both partners log in to the <b>same shared view</b>,
               with each person&apos;s own bank data merged on one screen.
             </p>
           </div>
@@ -1138,14 +1138,14 @@ function LatestFeaturesSection({ symbol }: { symbol: string }) {
               <p>
                 Side-by-side monthly income, Needs vs Wants vs Savings per person, shared goals
                 with partner split, and household-level insights. You both see the same truth
-                — now you can decide what to do about it.
+                - now you can decide what to do about it.
               </p>
             </div>
           </div>
 
           <div className={styles.householdPerks}>
             <div className={styles.householdPerk}>
-              <IconLock size={14} /> Revoke access anytime — their view empties instantly.
+              <IconLock size={14} /> Revoke access anytime - their view empties instantly.
             </div>
             <div className={styles.householdPerk}>
               <IconShield size={14} /> Each person&apos;s raw transactions stay private to them by default; the Household tab aggregates to totals.
@@ -1163,14 +1163,14 @@ function LatestFeaturesSection({ symbol }: { symbol: string }) {
 }
 
 /* ──────────────────────────────────────────────────────────── */
-/*  PRICING — Free / Pro Monthly / Pro Annual                  */
+/*  PRICING - Free / Pro Monthly / Pro Annual                  */
 /* ──────────────────────────────────────────────────────────── */
 
 function SeePricingCta(_props: { symbol?: string } = {}) {
   return (
     <div className={styles.seePricingRow}>
       <a href="#pricing" className={styles.seePricingBtn}>
-        Start free — see your first month in 60 seconds
+        Start free - see your first month in 60 seconds
         <IconArrowRight size={14} />
       </a>
       <span className={styles.seePricingNote}>
@@ -1201,7 +1201,7 @@ async function startCheckout(plan: "pro_monthly" | "pro_annual"): Promise<void> 
       window.location.href = data.url;
       return;
     }
-    alert(`Could not start checkout: ${data.error ?? "unknown"}${data.detail ? ` — ${data.detail}` : ""}`);
+    alert(`Could not start checkout: ${data.error ?? "unknown"}${data.detail ? ` -${data.detail}` : ""}`);
   } catch (e) {
     alert(`Could not start checkout: ${(e as Error).message}`);
   }
@@ -1238,14 +1238,14 @@ function PricingSection() {
               <li><IconCheck size={14} /> Mobile + desktop access</li>
               <li><IconCheck size={14} /> Two-factor authentication</li>
               <li><IconCheck size={14} /> Delete your data anytime</li>
-              <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>—</span> Asset Vault, Household, Receipts, Adviser (Pro)</li>
+              <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>-</span> Asset Vault, Household, Receipts, Adviser (Pro)</li>
             </ul>
             <Link href="/subscribe?plan=free" className={styles.priceCta}>
               Start free →
             </Link>
           </div>
 
-          {/* Pro Monthly — recommended */}
+          {/* Pro Monthly - recommended */}
           <div className={`${styles.priceCard} ${styles.priceCardFeatured}`}>
             <div className={styles.priceBadge}>MOST POPULAR</div>
             <div className={styles.priceCardHead}>
@@ -1258,36 +1258,36 @@ function PricingSection() {
               <span className={styles.pricePeriod}>/month</span>
             </div>
             <ul className={styles.priceFeatures}>
-              <li><IconCheck size={14} /> Bank statements — PDF, CSV, Excel</li>
-              <li><IconCheck size={14} /> <b>Receipts</b> — snap a photo, we read it</li>
-              <li><IconCheck size={14} /> Action Plan — 6-month planning</li>
+              <li><IconCheck size={14} /> Bank statements - PDF, CSV, Excel</li>
+              <li><IconCheck size={14} /> <b>Receipts</b> - snap a photo, we read it</li>
+              <li><IconCheck size={14} /> Action Plan -6-month planning</li>
               <li><IconCheck size={14} /> Unlimited Goals + monthly reminders</li>
               <li><IconCheck size={14} /> Manual transactions</li>
               <li>
                 <IconCheck size={14} />
                 <span>
-                  <b>Household:</b> invite your partner — each of you keeps your own login,
+                  <b>Household:</b> invite your partner - each of you keeps your own login,
                   sees a merged view, and chooses View / Edit access to the shared Asset Vault.
                 </span>
               </li>
-              <li><IconCheck size={14} /> <b>Asset Vault</b> — the file your family will thank you for</li>
+              <li><IconCheck size={14} /> <b>Asset Vault</b> - the file your family will thank you for</li>
               <li><IconCheck size={14} /> Multi-currency + Hide amounts</li>
               <li><IconCheck size={14} /> Two-factor authentication</li>
-              <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>—</span> AI Adviser (Pro Annual only)</li>
+              <li className={styles.priceFeatureMuted}><span className={styles.priceDash}>-</span> AI Adviser (Pro Annual only)</li>
             </ul>
             <button
               type="button"
               className={`${styles.priceCta} ${styles.priceCtaFeatured}`}
               onClick={() => void startCheckout("pro_monthly")}
             >
-              Go Pro — $5 / month →
+              Go Pro -$5 / month →
             </button>
             <div className={styles.priceFinePrint}>
               Less than a coffee a week. Cancel anytime.
             </div>
           </div>
 
-          {/* Pro Annual — launch offer */}
+          {/* Pro Annual - launch offer */}
           <div className={`${styles.priceCard} ${styles.priceCardAnnual}`}>
             <div className={`${styles.priceBadge} ${styles.priceBadgeOffer}`}>LAUNCH OFFER · FIRST 1,000</div>
             <div className={styles.priceCardHead}>
@@ -1304,12 +1304,12 @@ function PricingSection() {
             </div>
             <ul className={styles.priceFeatures}>
               <li><IconCheck size={14} /> Bank statements + Receipts</li>
-              <li><IconCheck size={14} /> <b>AI Adviser</b> — chat with your money</li>
+              <li><IconCheck size={14} /> <b>AI Adviser</b> - chat with your money</li>
               <li><IconCheck size={14} /> Everything in Pro Monthly</li>
-              <li><IconCheck size={14} /> Asset Vault — for the people you love</li>
+              <li><IconCheck size={14} /> Asset Vault - for the people you love</li>
               <li><IconCheck size={14} /> Household with partner access controls</li>
               <li><IconCheck size={14} /> Priority support</li>
-              <li><IconCheck size={14} /> Grandfathered pricing — forever</li>
+              <li><IconCheck size={14} /> Grandfathered pricing - forever</li>
               <li><IconCheck size={14} /> Early access to new features</li>
             </ul>
             <button
@@ -1326,7 +1326,7 @@ function PricingSection() {
         </div>
 
         <p className={styles.pricingFooter}>
-          All plans include bank-grade encryption, zero ads, and no selling of your data —
+          All plans include bank-grade encryption, zero ads, and no selling of your data -
           that&apos;s the whole point.
         </p>
       </div>

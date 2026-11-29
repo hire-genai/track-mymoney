@@ -897,6 +897,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
   color: #fff;
@@ -914,6 +915,7 @@
   overflow: hidden;
   isolation: isolate;
   white-space: nowrap;
+  text-align: center;
 }
 .ctaHeroSignIn::after {
   content: "";
@@ -944,6 +946,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   font-size: 15px;
   font-weight: 700;
   padding: 16px 28px;
@@ -954,6 +957,8 @@
   background: #0d1117;
   box-shadow: 0 8px 24px -6px rgba(13, 17, 23, 0.4);
   isolation: isolate;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .ctaPrimaryBg {
@@ -4037,12 +4042,14 @@
   font-size: 14px !important;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   text-decoration: none;
   border: none;
   cursor: pointer;
   transition: all 200ms ease;
   white-space: nowrap;
+  text-align: center;
 }
 
 .vaultCtaBtn:hover {
