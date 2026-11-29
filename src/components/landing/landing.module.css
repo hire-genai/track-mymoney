@@ -4086,13 +4086,31 @@
 
   /* Mobile button sizing */
   .ctaHeroSignIn {
-    padding: 11px 18px !important;
-    font-size: 13px !important;
-    gap: 6px;
+    padding: 10px 14px !important;
+    font-size: 12px !important;
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .ctaPrimary {
-    padding: 11px 18px !important;
-    font-size: 13px !important;
+    padding: 10px 14px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .vaultCtaBtn {
+    padding: 10px 14px !important;
+    font-size: 12px !important;
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .ctaHeroSignIn svg,
+  .ctaPrimary svg,
+  .vaultCtaBtn svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
   }
 
   /* Mobile nav menu */
