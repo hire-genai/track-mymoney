@@ -305,7 +305,7 @@ test.describe("Notification Preferences", () => {
 
 test.describe("Profile Mobile Responsiveness", () => {
   test("should render profile on mobile", async ({ browser }) => {
-    const context = await browser.createContext({
+    const context = await browser.newContext({
       viewport: { width: 375, height: 667 },
     });
     const page = await context.newPage();
@@ -318,7 +318,7 @@ test.describe("Profile Mobile Responsiveness", () => {
   });
 
   test("should render profile on tablet", async ({ browser }) => {
-    const context = await browser.createContext({
+    const context = await browser.newContext({
       viewport: { width: 768, height: 1024 },
     });
     const page = await context.newPage();

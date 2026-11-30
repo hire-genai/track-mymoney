@@ -260,7 +260,7 @@ test.describe("Dashboard Actions", () => {
 
 test.describe("Dashboard Mobile Responsiveness", () => {
   test("should render on mobile viewport", async ({ browser }) => {
-    const context = await browser.createContext({
+    const context = await browser.newContext({
       viewport: { width: 375, height: 667 },
     });
     const page = await context.newPage();
@@ -273,7 +273,7 @@ test.describe("Dashboard Mobile Responsiveness", () => {
   });
 
   test("should render on tablet viewport", async ({ browser }) => {
-    const context = await browser.createContext({
+    const context = await browser.newContext({
       viewport: { width: 768, height: 1024 },
     });
     const page = await context.newPage();
@@ -286,7 +286,7 @@ test.describe("Dashboard Mobile Responsiveness", () => {
   });
 
   test("should render on desktop viewport", async ({ browser }) => {
-    const context = await browser.createContext({
+    const context = await browser.newContext({
       viewport: { width: 1920, height: 1080 },
     });
     const page = await context.newPage();
