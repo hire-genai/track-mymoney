@@ -14,6 +14,7 @@ import { parseStatementText, parseCsvText, type ParsedTransaction } from "@/lib/
 import { aiCategorize } from "@/lib/import/ai-categorize";
 import { validateBankStatement, aiExtractTransactions } from "@/lib/import/ai-extract";
 import { aiExtractReceiptCsv } from "@/lib/import/ai-receipt";
+import { preprocessReceiptImage } from "@/lib/import/image-preprocess";
 import { categorize as keywordCategorize } from "@/lib/import/categorize";
 import { INCOME_SUBS } from "@/lib/finance-data";
 
@@ -170,8 +171,24 @@ export async function POST(request: Request) {
   // becomes 10 transactions instead of a single grand-total row.
   let visionCsvText: string | null = null;
   if (kind === "receipt" && (isImage || isPdf)) {
-    const buf = new Uint8Array(await file.arrayBuffer());
-    visionCsvText = await aiExtractReceiptCsv(buf, mime || "image/jpeg", user.id);
+    let buf = new Uint8Array(await file.arrayBuffer());
+    let visionMime = mime || "image/jpeg";
+    // Deterministic local pre-processing for image receipts: auto-crop,
+    // deskew (if a quad is found), normalize, sharpen. PDFs skip this — the
+    // vision model handles them directly. Never fails the upload.
+    if (isImage) {
+      try {
+        const pre = await preprocessReceiptImage(buf, visionMime);
+        buf = pre.buf;
+        visionMime = pre.mime;
+        debug.push(
+          `[route] preprocess decode=${Math.round(pre.stages.decodeMs)}ms warp=${Math.round(pre.stages.warpMs)}ms enhance=${Math.round(pre.stages.enhanceMs)}ms warped=${pre.stages.warped} outBytes=${buf.byteLength}`,
+        );
+      } catch (e) {
+        debug.push(`[route] preprocess failed (continuing with original): ${(e as Error).message}`);
+      }
+    }
+    visionCsvText = await aiExtractReceiptCsv(buf, visionMime, user.id);
     if (!visionCsvText) {
       return NextResponse.json(
         {

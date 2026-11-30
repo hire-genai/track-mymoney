@@ -48,8 +48,11 @@ function numEnv(name: string, fallback: number): number {
  */
 export const MAX_PDF_BYTES =
   Math.round(numEnv("NEXT_PUBLIC_MAX_PDF_KB", 500)) * KB;
+// Receipt images are server-side downsized to ≤1000 KB by
+// `preprocessReceiptImage` before the vision call, so we accept generous
+// phone-camera originals here (default 20 MB). Env still overridable.
 export const MAX_IMAGE_BYTES =
-  Math.round(numEnv("NEXT_PUBLIC_MAX_IMAGE_KB", 250)) * KB;
+  Math.round(numEnv("NEXT_PUBLIC_MAX_IMAGE_KB", 20480)) * KB;
 
 /**
  * Plan limits — overridable via env. Any env var left unset falls back to the

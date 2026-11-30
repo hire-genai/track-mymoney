@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   },
   // unpdf bundles a serverless pdfjs-dist build. Mark it external so Next doesn't
   // try to re-bundle it and so Node resolves it from node_modules at runtime.
-  serverExternalPackages: ["unpdf", "exceljs", "stripe"],
+  serverExternalPackages: ["unpdf", "exceljs", "stripe", "sharp", "opencv-wasm"],
   async headers() {
     // Applied globally. Baseline defences against clickjacking, MIME sniffing,
     // mixed content, aggressive referrer leaks, and over-permissive browser

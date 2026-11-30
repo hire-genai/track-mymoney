@@ -84,7 +84,7 @@ export default function UploadSection({ wizardOnly = false, onDone }: UploadSect
       // Client-side size pre-check — reads the SAME env knobs as the server
       // (src/lib/plans.ts) via NEXT_PUBLIC_*. Avoids a wasted round-trip.
       const pdfCapKb = Number(process.env.NEXT_PUBLIC_MAX_PDF_KB) || 500;
-      const imgCapKb = Number(process.env.NEXT_PUBLIC_MAX_IMAGE_KB) || 250;
+      const imgCapKb = Number(process.env.NEXT_PUBLIC_MAX_IMAGE_KB) || 20480;
       const nameLower = picked.name.toLowerCase();
       const mimeLower = (picked.type || "").toLowerCase();
       const isPdfClient = nameLower.endsWith(".pdf") || mimeLower === "application/pdf";
