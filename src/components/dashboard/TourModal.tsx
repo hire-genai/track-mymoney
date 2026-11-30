@@ -251,10 +251,18 @@ interface Props {
 
 interface Rect { top: number; left: number; width: number; height: number; }
 
+interface BubblePos {
+  top: number;
+  placement: "above" | "below";
+}
+
+const BUBBLE_GAP = 16;
+
 export default function TourModal({ open, onClose, onDismissPermanently }: Props) {
   const [idx, setIdx] = useState(0);
   const [dontShow, setDontShow] = useState(false);
   const [spot, setSpot] = useState<Rect | null>(null);
+  const [bubble, setBubble] = useState<BubblePos | null>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -281,31 +289,61 @@ export default function TourModal({ open, onClose, onDismissPermanently }: Props
     }
   }, [open, idx]);
 
-  // Measure the target so we can spotlight it. Bubble is always centered.
+  // Measure the target + place the bubble above or below so the spotlight
+  // is never covered. If there's not enough room on either side we scroll
+  // the target up so the bubble can sit below it.
   useLayoutEffect(() => {
-    if (!open) { setSpot(null); return; }
+    if (!open) { setSpot(null); setBubble(null); return; }
     const step = STEPS[idx];
-    if (!step.target) { setSpot(null); return; }
+    if (!step.target) { setSpot(null); setBubble(null); return; }
 
     function place() {
       const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
-      if (!el) { setSpot(null); return; }
-      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (!el) { setSpot(null); setBubble(null); return; }
+
+      const vh = window.innerHeight;
+      const bh = bubbleRef.current?.offsetHeight ?? 260;
+      const r0 = el.getBoundingClientRect();
+
+      // Target the element to sit in the upper quarter so the bubble has room below.
+      const desiredTop = Math.max(90, Math.min(vh * 0.22, vh - r0.height - bh - BUBBLE_GAP * 2 - 24));
+      const delta = r0.top - desiredTop;
+      if (Math.abs(delta) > 40) {
+        window.scrollBy({ top: delta, behavior: "smooth" });
+      }
+
       const r = el.getBoundingClientRect();
       const pad = 6;
-      setSpot({
+      const rect: Rect = {
         top: r.top - pad,
         left: r.left - pad,
         width: r.width + pad * 2,
         height: r.height + pad * 2,
-      });
+      };
+      setSpot(rect);
+
+      const spaceBelow = vh - (rect.top + rect.height);
+      const spaceAbove = rect.top;
+      let placement: BubblePos["placement"] = "below";
+      let top = rect.top + rect.height + BUBBLE_GAP;
+      if (spaceBelow < bh + BUBBLE_GAP + 16 && spaceAbove > spaceBelow) {
+        placement = "above";
+        top = Math.max(12, rect.top - bh - BUBBLE_GAP);
+      } else {
+        top = Math.min(top, vh - bh - 16);
+      }
+      setBubble({ top, placement });
     }
-    const t = window.setTimeout(place, 140);
+
+    const t = window.setTimeout(place, 160);
+    // Re-measure after the smooth scroll settles.
+    const t2 = window.setTimeout(place, 480);
     const onResize = () => place();
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onResize, true);
     return () => {
       window.clearTimeout(t);
+      window.clearTimeout(t2);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onResize, true);
     };
@@ -341,17 +379,27 @@ export default function TourModal({ open, onClose, onDismissPermanently }: Props
     <div className={styles.overlay} onClick={finish} role="presentation" />
   );
 
+  const bubbleClass = hasTarget && bubble
+    ? `${styles.bubble} ${bubble.placement === "above" ? styles.bubbleAbove : styles.bubbleBelow}`
+    : `${styles.bubble} ${styles.bubbleCentered}`;
+  const bubbleStyle = hasTarget && bubble ? { top: bubble.top } : undefined;
+
   return (
     <>
       {dimPanels}
       <div
         ref={bubbleRef}
-        className={`${styles.bubble} ${styles.bubbleCentered}`}
+        className={bubbleClass}
+        style={bubbleStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tourTitle"
       >
+        <div className={styles.bubbleAccent} aria-hidden />
+        <div className={styles.progressTrack} aria-hidden>
+          <div className={styles.progressFill} style={{ width: `${((idx + 1) / STEPS.length) * 100}%` }} />
+        </div>
         <div className={styles.bubbleHead}>
           <span className={styles.bubbleCounter}>{idx + 1} of {STEPS.length}</span>
           <button type="button" className={styles.closeBtn} onClick={finish} aria-label="Close tour">×</button>
