@@ -438,9 +438,9 @@ function IncomeCard({ month, income, rows, subs, authenticated, fmt, selected, o
   }, [customSubs, subs]);
   const rowCount = rows.length;
   return (
-    <div className={styles.bucket} data-bucket="income" data-tour="bucket-income">
+    <div className={styles.bucket} data-bucket="income">
       <div className={styles.bucketHead}>
-        <div className={styles.bucketTitle}>
+        <div className={styles.bucketTitle} data-tour="bucket-income">
           <span className={styles.bucketEmoji}>💰</span>
           <h2>Income <span className={styles.pct}>in</span></h2>
         </div>
@@ -521,9 +521,9 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
     `UNDER ${fmtMoney(data.target - data.actual)}`;
 
   return (
-    <div className={styles.bucket} data-bucket={bucket} data-tour={`bucket-${bucket}`}>
+    <div className={styles.bucket} data-bucket={bucket}>
       <div className={styles.bucketHead}>
-        <div className={styles.bucketTitle}>
+        <div className={styles.bucketTitle} data-tour={`bucket-${bucket}`}>
           <span className={styles.bucketEmoji}>{BUCKET_LABELS[bucket].emoji}</span>
           <h2>{BUCKET_LABELS[bucket].label} <span className={styles.pct}>{BUCKET_LABELS[bucket].pct}</span></h2>
         </div>

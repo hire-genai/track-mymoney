@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./tour-modal.module.css";
 
-type TabKey = "months" | "comparison" | "goals" | "couple" | "statements" | "assets" | "documents";
+type TabKey = "months" | "comparison" | "goals" | "couple" | "assets" | "documents";
 
 interface Step {
   /** Optional tab to switch to before measuring the target. */
@@ -185,15 +185,6 @@ const STEPS: Step[] = [
     why: "You can revoke access any time — the partnership isn't locked in.",
   },
 
-  // ── Documents ──
-  {
-    tab: "statements",
-    target: "tab-statements",
-    title: "Documents",
-    body: "Every statement you've ever uploaded lives here. Re-download, delete, or re-process any time.",
-    why: "Your data is never locked in — export it or wipe it whenever you want.",
-  },
-
   // ── Asset Vault ──
   {
     tab: "assets",
@@ -260,20 +251,10 @@ interface Props {
 
 interface Rect { top: number; left: number; width: number; height: number; }
 
-interface Bubble {
-  top: number;
-  left: number;
-  placement: "below" | "above" | "centered";
-}
-
-const BUBBLE_MAX_WIDTH = 340;
-const BUBBLE_GAP = 14;
-
 export default function TourModal({ open, onClose, onDismissPermanently }: Props) {
   const [idx, setIdx] = useState(0);
   const [dontShow, setDontShow] = useState(false);
   const [spot, setSpot] = useState<Rect | null>(null);
-  const [bubble, setBubble] = useState<Bubble | null>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -300,47 +281,23 @@ export default function TourModal({ open, onClose, onDismissPermanently }: Props
     }
   }, [open, idx]);
 
-  // Measure the target + place the bubble next to it.
+  // Measure the target so we can spotlight it. Bubble is always centered.
   useLayoutEffect(() => {
-    if (!open) { setSpot(null); setBubble(null); return; }
+    if (!open) { setSpot(null); return; }
     const step = STEPS[idx];
-    if (!step.target) { setSpot(null); setBubble(null); return; }
+    if (!step.target) { setSpot(null); return; }
 
-    let raf = 0;
     function place() {
       const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
-      if (!el) { setSpot(null); setBubble(null); return; }
+      if (!el) { setSpot(null); return; }
       el.scrollIntoView({ block: "center", behavior: "smooth" });
-      raf = window.requestAnimationFrame(() => {
-        const r = el.getBoundingClientRect();
-        const pad = 6;
-        const rect: Rect = {
-          top: r.top - pad,
-          left: r.left - pad,
-          width: r.width + pad * 2,
-          height: r.height + pad * 2,
-        };
-        setSpot(rect);
-
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const bw = Math.min(BUBBLE_MAX_WIDTH, vw - 24);
-        const bh = bubbleRef.current?.offsetHeight ?? 220;
-
-        const spaceBelow = vh - (rect.top + rect.height);
-        const spaceAbove = rect.top;
-        let placement: Bubble["placement"] = "below";
-        let top = rect.top + rect.height + BUBBLE_GAP;
-        if (spaceBelow < bh + BUBBLE_GAP && spaceAbove > spaceBelow) {
-          placement = "above";
-          top = Math.max(12, rect.top - bh - BUBBLE_GAP);
-        }
-        // Horizontal: center on target, clamp to viewport.
-        let left = rect.left + rect.width / 2 - bw / 2;
-        if (left < 12) left = 12;
-        if (left + bw > vw - 12) left = vw - 12 - bw;
-
-        setBubble({ top, left, placement });
+      const r = el.getBoundingClientRect();
+      const pad = 6;
+      setSpot({
+        top: r.top - pad,
+        left: r.left - pad,
+        width: r.width + pad * 2,
+        height: r.height + pad * 2,
       });
     }
     const t = window.setTimeout(place, 140);
@@ -349,7 +306,6 @@ export default function TourModal({ open, onClose, onDismissPermanently }: Props
     window.addEventListener("scroll", onResize, true);
     return () => {
       window.clearTimeout(t);
-      window.cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onResize, true);
     };
@@ -366,7 +322,7 @@ export default function TourModal({ open, onClose, onDismissPermanently }: Props
 
   const step = STEPS[idx];
   const isLast = idx === STEPS.length - 1;
-  const hasTarget = spot !== null && bubble !== null;
+  const hasTarget = spot !== null;
 
   // Dim panels around the spotlight (or a single dim overlay when centered).
   const dimPanels = hasTarget ? (
@@ -385,23 +341,17 @@ export default function TourModal({ open, onClose, onDismissPermanently }: Props
     <div className={styles.overlay} onClick={finish} role="presentation" />
   );
 
-  const bubbleStyle = hasTarget
-    ? { top: bubble!.top, left: bubble!.left, maxWidth: BUBBLE_MAX_WIDTH }
-    : undefined;
-
   return (
     <>
       {dimPanels}
       <div
         ref={bubbleRef}
-        className={`${styles.bubble} ${hasTarget ? (bubble!.placement === "above" ? styles.bubbleAbove : styles.bubbleBelow) : styles.bubbleCentered}`}
-        style={bubbleStyle}
+        className={`${styles.bubble} ${styles.bubbleCentered}`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tourTitle"
       >
-        {hasTarget && <span className={styles.bubbleArrow} aria-hidden />}
         <div className={styles.bubbleHead}>
           <span className={styles.bubbleCounter}>{idx + 1} of {STEPS.length}</span>
           <button type="button" className={styles.closeBtn} onClick={finish} aria-label="Close tour">×</button>
@@ -438,19 +388,27 @@ export default function TourModal({ open, onClose, onDismissPermanently }: Props
             </button>
             <button
               type="button"
-              className={styles.btnGhost}
+              className={styles.btnArrow}
               onClick={() => setIdx(idx - 1)}
               disabled={idx === 0}
+              aria-label="Previous step"
+              title="Previous"
             >
-              Back
+              ←
             </button>
             {isLast ? (
               <button type="button" className={styles.btnPrimary} onClick={finish}>
                 Finish
               </button>
             ) : (
-              <button type="button" className={styles.btnPrimary} onClick={() => setIdx(idx + 1)}>
-                Next →
+              <button
+                type="button"
+                className={styles.btnArrow}
+                onClick={() => setIdx(idx + 1)}
+                aria-label="Next step"
+                title="Next"
+              >
+                →
               </button>
             )}
           </div>
