@@ -143,6 +143,7 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
               aria-expanded={menuOpen}
               aria-haspopup="menu"
               title={user.name}
+              data-tour="user-menu"
             >
               {initials(user.name)}
             </button>

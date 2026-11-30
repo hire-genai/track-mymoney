@@ -185,7 +185,7 @@ const STEPS: Step[] = [
     why: "You can revoke access any time — the partnership isn't locked in.",
   },
 
-  // ── Asset Vault ──
+  // ── Asset Vault — safeguard your family ──
   {
     tab: "assets",
     target: "tab-assets",
@@ -195,10 +195,38 @@ const STEPS: Step[] = [
   },
   {
     tab: "assets",
-    target: "assets-intro",
-    title: "Grouped the way claims work",
-    body: "Assets, Liabilities, Documents, Access (legal/digital), Contacts. Fill in what you have — leave the rest for later.",
-    why: "A nominee registered is worth ten wills un-filed.",
+    target: "asset-group-assets",
+    title: "Assets — what you own",
+    body: "Six kinds live here: Investments (mutual funds, stocks, FDs), Gold (SGB, GMS, physical), Bank accounts, Property (home, land, plot), Vehicles, and Money given (informal loans you've made).",
+    why: "Each entry captures nominee, holding type and the exact claim path so your partner never has to hunt.",
+  },
+  {
+    tab: "assets",
+    target: "asset-group-liabilities",
+    title: "Liabilities — what you owe & what covers you",
+    body: "Loans (home, auto, personal) and Insurance (term, health, vehicle, home). Every policy tracks sum assured, premium, renewal date and nominee.",
+    why: "If something happens, loans must be settled fast and insurance must be claimed on time — both need to be documented today.",
+  },
+  {
+    tab: "assets",
+    target: "asset-group-documents",
+    title: "Documents — the papers that unlock everything",
+    body: "Personal docs: PAN, Aadhaar, passport, birth certificate, marriage certificate, nominee IDs, will — with Drive links and physical locations.",
+    why: "Half of all claim delays are missing documents. Sort them once, not in a crisis.",
+  },
+  {
+    tab: "assets",
+    target: "asset-group-access",
+    title: "Access — legal & digital keys",
+    body: "Legal: will, power of attorney, locker access, executor contact. Digital: password manager master key, email recovery codes, 2FA backup phones, cloud account recovery.",
+    why: "Modern estates fail at digital access — a frozen phone can lock out every bank app. Document the recovery path.",
+  },
+  {
+    tab: "assets",
+    target: "asset-group-contacts",
+    title: "Contacts — the humans who help",
+    body: "CA, lawyer, insurance agent, banker, doctor, family elders. Names, phone numbers, and what they help with.",
+    why: "Your family shouldn't have to guess who to call first.",
   },
 
   // ── Documents ──
@@ -219,12 +247,30 @@ const STEPS: Step[] = [
     why: "Daily tracking is where budgeting actually works.",
   },
 
-  // ── 2FA setup ──
+  // ── Account menu: Profile, Subscription, 2FA ──
   {
-    target: "help",
-    title: "Turn on 2-factor authentication",
-    body: "Your money data deserves a second lock. Enable Google Authenticator (or 1Password / Authy) from your Profile — takes 60 seconds.",
-    why: "If someone gets your email password, they still can't get in.",
+    target: "user-menu",
+    title: "Your account menu",
+    body: "Tap your avatar here to reach Profile, Subscription, and security settings. Everything personal lives behind this one button.",
+    why: "Keeps the top bar uncluttered while every setting is one tap away.",
+  },
+  {
+    target: "user-menu",
+    title: "Profile — who you are",
+    body: "From the menu → Profile: edit your name, email, display currency defaults, and manage your email login. Delete-account is here too if you ever want out.",
+    why: "Everything we store about you lives in one page — easy to review, easy to leave.",
+  },
+  {
+    target: "user-menu",
+    title: "Subscription — Free vs. Pro",
+    body: "Menu → Profile → Subscription. Free covers budgeting and import for one person. Pro unlocks manual transactions, Asset Vault write access, Household merge, and priority AI categorization.",
+    why: "No feature pressure — Free is genuinely useful. Pro is for when you're ready to go deeper.",
+  },
+  {
+    target: "user-menu",
+    title: "2-factor authentication",
+    body: "Menu → Profile → Security → Enable 2FA. Scan the QR with Google Authenticator / 1Password / Authy. ~60 seconds. Save the backup codes somewhere safe.",
+    why: "If someone gets your email password, they still can't get in. Your money data deserves a second lock.",
   },
 
   // ── End ──
@@ -328,10 +374,12 @@ export default function TourModal({ open, onClose, onDismissPermanently }: Props
       let top = rect.top + rect.height + BUBBLE_GAP;
       if (spaceBelow < bh + BUBBLE_GAP + 16 && spaceAbove > spaceBelow) {
         placement = "above";
-        top = Math.max(12, rect.top - bh - BUBBLE_GAP);
-      } else {
-        top = Math.min(top, vh - bh - 16);
+        top = rect.top - bh - BUBBLE_GAP;
       }
+      // Hard clamp so the bubble always stays fully in the viewport.
+      const minTop = 12;
+      const maxTop = vh - bh - 12;
+      top = Math.max(minTop, Math.min(top, Math.max(minTop, maxTop)));
       setBubble({ top, placement });
     }
 

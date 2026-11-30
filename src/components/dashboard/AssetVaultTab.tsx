@@ -1202,6 +1202,7 @@ export default function AssetVaultTab() {
               type="button"
               className={`${styles.groupTab} ${isActive ? styles.groupTabActive : ""}`}
               onClick={() => switchGroup(g.key)}
+              data-tour={`asset-group-${g.key}`}
             >
               <Icon name={g.icon} size={14} />
               <span>{g.label}</span>

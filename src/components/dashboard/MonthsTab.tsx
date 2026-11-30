@@ -439,17 +439,19 @@ function IncomeCard({ month, income, rows, subs, authenticated, fmt, selected, o
   const rowCount = rows.length;
   return (
     <div className={styles.bucket} data-bucket="income">
-      <div className={styles.bucketHead}>
-        <div className={styles.bucketTitle} data-tour="bucket-income">
-          <span className={styles.bucketEmoji}>💰</span>
-          <h2>Income <span className={styles.pct}>in</span></h2>
+      <div className={styles.bucketLabel} data-tour="bucket-income">
+        <div className={styles.bucketHead}>
+          <div className={styles.bucketTitle}>
+            <span className={styles.bucketEmoji}>💰</span>
+            <h2>Income <span className={styles.pct}>in</span></h2>
+          </div>
         </div>
-      </div>
-      <div className={styles.bucketTagline}>Credits — move any that aren&apos;t income to another bucket.</div>
-      <div className={styles.bucketActual}>{fmt(income)}</div>
-      <div className={styles.bucketSubline}>
-        <span className={styles.bucketTargetInline}>{rowCount} row{rowCount === 1 ? "" : "s"}</span>
-        <span className={`${styles.bucketChip} ${styles.chipOk}`}>RECEIVED</span>
+        <div className={styles.bucketTagline}>Credits — move any that aren&apos;t income to another bucket.</div>
+        <div className={styles.bucketActual}>{fmt(income)}</div>
+        <div className={styles.bucketSubline}>
+          <span className={styles.bucketTargetInline}>{rowCount} row{rowCount === 1 ? "" : "s"}</span>
+          <span className={`${styles.bucketChip} ${styles.chipOk}`}>RECEIVED</span>
+        </div>
       </div>
       <div className={styles.subitems}>
         {subNames.map((sub) => {
@@ -522,17 +524,19 @@ function BucketCard({ bucket, month, data, authenticated, fmt, selected, onToggl
 
   return (
     <div className={styles.bucket} data-bucket={bucket}>
-      <div className={styles.bucketHead}>
-        <div className={styles.bucketTitle} data-tour={`bucket-${bucket}`}>
-          <span className={styles.bucketEmoji}>{BUCKET_LABELS[bucket].emoji}</span>
-          <h2>{BUCKET_LABELS[bucket].label} <span className={styles.pct}>{BUCKET_LABELS[bucket].pct}</span></h2>
+      <div className={styles.bucketLabel} data-tour={`bucket-${bucket}`}>
+        <div className={styles.bucketHead}>
+          <div className={styles.bucketTitle}>
+            <span className={styles.bucketEmoji}>{BUCKET_LABELS[bucket].emoji}</span>
+            <h2>{BUCKET_LABELS[bucket].label} <span className={styles.pct}>{BUCKET_LABELS[bucket].pct}</span></h2>
+          </div>
         </div>
-      </div>
-      <div className={styles.bucketTagline}>{BUCKET_LABELS[bucket].tagline}</div>
-      <div className={styles.bucketActual}>{fmtMoney(data.actual)}</div>
-      <div className={styles.bucketSubline}>
-        <span className={styles.bucketTargetInline}>Target <b>{fmtMoney(data.target)}</b></span>
-        <span className={`${styles.bucketChip} ${chipClass}`}>{chipText}</span>
+        <div className={styles.bucketTagline}>{BUCKET_LABELS[bucket].tagline}</div>
+        <div className={styles.bucketActual}>{fmtMoney(data.actual)}</div>
+        <div className={styles.bucketSubline}>
+          <span className={styles.bucketTargetInline}>Target <b>{fmtMoney(data.target)}</b></span>
+          <span className={`${styles.bucketChip} ${chipClass}`}>{chipText}</span>
+        </div>
       </div>
       <div className={styles.subitems}>
         {subNames.map((sub) => {

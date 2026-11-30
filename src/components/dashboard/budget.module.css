@@ -86,6 +86,7 @@
 .bucket[data-bucket="savings"] { border-top: 3px solid var(--savings-c); }
 .bucket[data-bucket="needs"] { border-top: 3px solid var(--needs-c); }
 .bucket[data-bucket="wants"] { border-top: 3px solid var(--wants-c); }
+.bucketLabel { display: flex; flex-direction: column; gap: 10px; }
 .bucketHead { display: flex; align-items: center; justify-content: space-between; }
 .bucketTitle { display: flex; align-items: center; gap: 10px; }
 .bucketEmoji { font-size: 1.3rem; }
