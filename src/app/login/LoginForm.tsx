@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import styles from "./login.module.css";
 
-type Step = "email" | "name" | "code";
+type Step = "email" | "name" | "code" | "restricted";
 
 // Only allow same-origin relative paths in `next` to prevent open-redirect.
 function safeNext(raw: string | null): string {
@@ -16,7 +16,8 @@ function safeNext(raw: string | null): string {
 export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = safeNext(searchParams.get("next"));
+  const rawNext = searchParams.get("next");
+  const next = safeNext(rawNext);
   // When the join flow bounces here, it passes the invited email + lock=1 so
   // the field is pre-filled and immutable — partner must sign in as that
   // exact address, not as another account they also own.
@@ -45,9 +46,17 @@ export default function LoginForm() {
       const res = await fetch("/api/auth/lookup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, next: rawNext ?? undefined }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; exists?: boolean };
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        exists?: boolean;
+        restricted?: boolean;
+      };
+      if (data.restricted) {
+        setStep("restricted");
+        return;
+      }
       if (!res.ok) {
         setError(data.error || "Could not check this email. Try again.");
         return;
@@ -73,9 +82,18 @@ export default function LoginForm() {
       const res = await fetch("/api/auth/send-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, next: rawNext ?? undefined }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; devCode?: string; devReason?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        devCode?: string;
+        devReason?: string;
+        restricted?: boolean;
+      };
+      if (data.restricted) {
+        setStep("restricted");
+        return;
+      }
       if (!res.ok) {
         setError(data.error || "Could not send code. Try again.");
         return;
@@ -123,6 +141,28 @@ export default function LoginForm() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (step === "restricted") {
+    return (
+      <div className={styles.form}>
+        <div className={styles.error} role="alert" style={{ textAlign: "center", padding: "14px 12px" }}>
+          This page is restricted for you.
+        </div>
+        <button
+          type="button"
+          className={styles.linkBtn}
+          onClick={() => {
+            setStep("email");
+            setEmail("");
+            setError(null);
+            setInfo(null);
+          }}
+        >
+          Try another email
+        </button>
+      </div>
+    );
   }
 
   if (step === "email") {

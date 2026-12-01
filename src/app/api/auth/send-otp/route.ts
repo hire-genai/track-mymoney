@@ -6,6 +6,7 @@ import {
   isValidEmail,
   normalizeEmail,
 } from "@/lib/auth";
+import { ADMIN_RESTRICTED_MESSAGE, isAdminEmail, isAdminIntent } from "@/lib/admin";
 import { sendOtpEmail } from "@/lib/mailer";
 import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
@@ -17,13 +18,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const rawEmail = (body as { email?: unknown } | null)?.email;
+  const b = body as { email?: unknown; next?: unknown } | null;
+  const rawEmail = b?.email;
   if (typeof rawEmail !== "string") {
     return NextResponse.json({ error: "Email is required" }, { status: 400 });
   }
   const email = normalizeEmail(rawEmail);
   if (!isValidEmail(email)) {
     return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
+  }
+
+  // Admin-intent guard: never issue an OTP for an /admin login unless the
+  // email is on the ADMIN_EMAILS allow-list. Defence in depth — the lookup
+  // route already rejects this, but a direct send-otp call must also fail.
+  const next = typeof b?.next === "string" ? b.next : null;
+  if (isAdminIntent(next) && !isAdminEmail(email)) {
+    return NextResponse.json(
+      { error: ADMIN_RESTRICTED_MESSAGE, restricted: true },
+      { status: 403 },
+    );
   }
 
   // Per-IP ceiling: stops someone cycling emails from one host to mass-mail
