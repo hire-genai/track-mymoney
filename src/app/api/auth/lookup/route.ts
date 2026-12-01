@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureSchema, sql } from "@/lib/db";
 import { isValidEmail, normalizeEmail } from "@/lib/auth";
+import { ADMIN_RESTRICTED_MESSAGE, isAdminEmail, isAdminIntent } from "@/lib/admin";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -10,13 +11,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const rawEmail = (body as { email?: unknown } | null)?.email;
+  const b = body as { email?: unknown; next?: unknown } | null;
+  const rawEmail = b?.email;
   if (typeof rawEmail !== "string") {
     return NextResponse.json({ error: "Email is required" }, { status: 400 });
   }
   const email = normalizeEmail(rawEmail);
   if (!isValidEmail(email)) {
     return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
+  }
+
+  // When the login is destined for /admin, refuse non-admin emails before
+  // any OTP is generated or emailed. Keeps the admin surface invisible to
+  // ordinary users and prevents OTP spam targeted at admin-only flows.
+  const next = typeof b?.next === "string" ? b.next : null;
+  if (isAdminIntent(next) && !isAdminEmail(email)) {
+    return NextResponse.json(
+      { error: ADMIN_RESTRICTED_MESSAGE, restricted: true },
+      { status: 403 },
+    );
   }
 
   try {

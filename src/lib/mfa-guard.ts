@@ -10,12 +10,24 @@ import type { AuthUser } from "./types";
  * If the user has TOTP enrolled but the current session hasn't passed
  * the second-factor step, redirect to /mfa. Does not force enrollment
  * (that would lock existing users out without warning).
+ *
+ * Pass `nextPath` so the MFA page can land the user back on the page they
+ * were trying to reach (e.g. `/admin`) instead of defaulting to `/dashboard`.
+ * Only same-origin relative paths are honoured, to prevent open redirects.
  */
-export async function requireMfaVerifiedPage(user: AuthUser): Promise<void> {
+export async function requireMfaVerifiedPage(
+  user: AuthUser,
+  nextPath?: string,
+): Promise<void> {
   const state = await getMfaState(user.id);
   if (!state.enrolled) return;
   const verified = await getSessionMfaVerified();
-  if (!verified) redirect("/mfa");
+  if (verified) return;
+  const safeNext =
+    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+      ? nextPath
+      : null;
+  redirect(safeNext ? `/mfa?next=${encodeURIComponent(safeNext)}` : "/mfa");
 }
 
 /**
