@@ -51,6 +51,9 @@ interface VaultUpload {
   uploadedAt: string;
   entryCount: number;
   personCount: number;
+  /** Set when the row came from the server-backed household ledger. */
+  uploadedBy?: number;
+  uploaderEmail?: string;
 }
 
 function formatDate(iso: string): string {
@@ -130,6 +133,7 @@ export default function DocumentsPanel({ authenticated = true, defaultOpen = fal
   const router = useRouter();
   const [statements, setStatements] = useState<Statement[] | null>(null);
   const [vaultUploads, setVaultUploads] = useState<VaultUpload[]>([]);
+  const [viewerId, setViewerId] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -148,20 +152,32 @@ export default function DocumentsPanel({ authenticated = true, defaultOpen = fal
     }
   }, [authenticated]);
 
-  const loadVault = useCallback(() => {
+  const loadVault = useCallback(async () => {
+    // Server is the source of truth so the household partner sees uploads
+    // too. Fall back to the local ledger when offline or unauthenticated.
+    if (!authenticated) { setVaultUploads(readVaultUploads()); return; }
+    try {
+      const res = await fetch("/api/vault/uploads");
+      const data = (await res.json()) as { ok?: boolean; uploads?: VaultUpload[]; viewerId?: number };
+      if (res.ok && data.ok && Array.isArray(data.uploads)) {
+        setVaultUploads(data.uploads);
+        setViewerId(typeof data.viewerId === "number" ? data.viewerId : null);
+        return;
+      }
+    } catch { /* fall through */ }
     setVaultUploads(readVaultUploads());
-  }, []);
+  }, [authenticated]);
 
-  useEffect(() => { void loadStatements(); loadVault(); }, [loadStatements, loadVault, refreshKey]);
+  useEffect(() => { void loadStatements(); void loadVault(); }, [loadStatements, loadVault, refreshKey]);
 
   // Refresh vault refs when the Asset Vault writes back to localStorage.
   // Storage events only fire cross-tab, so AssetVaultTab also dispatches a
   // custom "tmm:vault-uploads-changed" event for same-tab updates.
   useEffect(() => {
     function onStorage(e: StorageEvent) {
-      if (e.key === VAULT_STORAGE_KEY || e.key === VAULT_UPLOADS_KEY || e.key === VAULT_PEOPLE_KEY) loadVault();
+      if (e.key === VAULT_STORAGE_KEY || e.key === VAULT_UPLOADS_KEY || e.key === VAULT_PEOPLE_KEY) void loadVault();
     }
-    function onVault() { loadVault(); }
+    function onVault() { void loadVault(); }
     function onImports() { void loadStatements(); }
     window.addEventListener("storage", onStorage);
     window.addEventListener("tmm:vault-uploads-changed", onVault);
@@ -195,9 +211,22 @@ export default function DocumentsPanel({ authenticated = true, defaultOpen = fal
     } else {
       const key = `u:${target.uploadId}`;
       setDeleting(key);
-      deleteVaultUpload(target.uploadId);
-      loadVault();
-      setDeleting(null);
+      try {
+        // /api/vault/uploads DELETE cascades through asset_entries AND the
+        // upload ledger row, and rejects the call if the viewer isn't the
+        // uploader (403 NOT_UPLOADER).
+        const res = await fetch(`/api/vault/uploads?uploadId=${encodeURIComponent(target.uploadId)}`, { method: "DELETE" });
+        const data = (await res.json()) as { ok?: boolean; error?: string; code?: string };
+        if (!res.ok || !data.ok) throw new Error(data.error ?? `Delete failed (${res.status})`);
+        // Clear the local mirror too so the Documents list updates instantly.
+        deleteVaultUpload(target.uploadId);
+        await loadVault();
+        router.refresh();
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setDeleting(null);
+      }
     }
   }
 
@@ -279,12 +308,24 @@ export default function DocumentsPanel({ authenticated = true, defaultOpen = fal
             <div className={styles.list}>
               {vaultUploads.map((u) => {
                 const key = `u:${u.id}`;
+                // Server-backed rows carry uploadedBy; local-only rows (pre-
+                // server-ledger, or offline) default to deletable since only
+                // the uploader could possibly have them in localStorage.
+                const canDelete = u.uploadedBy == null || viewerId == null || u.uploadedBy === viewerId;
+                const uploaderLabel = u.uploadedBy != null && viewerId != null
+                  ? (u.uploadedBy === viewerId ? "You" : (u.uploaderEmail || "Partner"))
+                  : null;
                 return (
                   <div key={u.id} className={styles.strip}>
                     <div className={styles.fileIcon}><Icon name="file" size={16} /></div>
                     <div className={styles.body}>
                       <div className={styles.filename} title={u.filename}>{u.filename}</div>
                       <div className={styles.meta}>
+                        {uploaderLabel && (
+                          <span className={`${styles.personPill} ${u.uploadedBy !== viewerId ? styles.personPillPartner : ""}`}>
+                            {uploaderLabel}
+                          </span>
+                        )}
                         <span className={styles.metaDot}>Imported {formatDate(u.uploadedAt)}</span>
                         <span className={styles.metaDot}>{u.entryCount} vault entries</span>
                         {u.personCount > 0 && <span className={styles.metaDot}>{u.personCount} people added</span>}
@@ -301,8 +342,10 @@ export default function DocumentsPanel({ authenticated = true, defaultOpen = fal
                         entryCount: u.entryCount,
                         personCount: u.personCount,
                       })}
-                      disabled={deleting === key}
-                      title="Delete this import and every vault entry it created"
+                      disabled={deleting === key || !canDelete}
+                      title={canDelete
+                        ? "Delete this import and every vault entry it created"
+                        : "Only the partner who uploaded this file can delete it"}
                       aria-label="Delete vault import"
                     >
                       <Icon name="x" size={12} />

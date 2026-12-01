@@ -236,6 +236,22 @@ export async function ensureSchema(): Promise<void> {
   `;
   await q`CREATE INDEX IF NOT EXISTS idx_asset_people_owner ON asset_people(household_owner_id)`;
 
+  // Ledger of Asset Vault CSV imports. Shared across the household so both
+  // partners see every imported file, but delete is scoped to the uploader.
+  await q`
+    CREATE TABLE IF NOT EXISTS asset_vault_uploads (
+      id TEXT PRIMARY KEY,
+      household_owner_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      uploaded_by INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      filename TEXT NOT NULL,
+      size INT NOT NULL DEFAULT 0,
+      entry_count INT NOT NULL DEFAULT 0,
+      person_count INT NOT NULL DEFAULT 0,
+      uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+  await q`CREATE INDEX IF NOT EXISTS idx_asset_vault_uploads_owner ON asset_vault_uploads(household_owner_id, uploaded_at DESC)`;
+
   // Admin-triggered email campaigns + one-row-per-recipient send ledger.
   // The ledger de-dupes repeat sends of the same template within 24h.
   await q`

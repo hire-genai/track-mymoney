@@ -1043,8 +1043,9 @@ export default function AssetVaultTab() {
         .map(([k, n]) => `${TABS.find((t) => t.key === k)?.label || k}: ${n}`)
         .join(", ");
 
-      // Record this import in the vault-uploads ledger so it appears in the
-      // Documents list on /profile and can be cascade-deleted from there.
+      // Record this import in the vault-uploads ledger. Written to the
+      // server so both partners see it (and localStorage for same-tab
+      // responsiveness); only the uploader can delete it (enforced server-side).
       try {
         const rawU = localStorage.getItem(VAULT_UPLOADS_KEY);
         const existing = (rawU ? JSON.parse(rawU) : []) as VaultUpload[];
@@ -1058,10 +1059,19 @@ export default function AssetVaultTab() {
         };
         existing.push(record);
         localStorage.setItem(VAULT_UPLOADS_KEY, JSON.stringify(existing));
-        // Nudge any listeners in this tab (DocumentsPanel listens for storage
-        // events, but same-tab writes don't fire them).
-        window.dispatchEvent(new CustomEvent("tmm:vault-uploads-changed"));
       } catch { /* localStorage may be blocked; non-fatal */ }
+      void fetch("/api/vault/uploads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: uploadId,
+          filename: file.name,
+          size: file.size,
+          entryCount: total,
+          personCount: newPersonCount,
+        }),
+      }).catch(() => { /* non-fatal — localStorage copy still visible to uploader */ });
+      try { window.dispatchEvent(new CustomEvent("tmm:vault-uploads-changed")); } catch { /* noop */ }
 
       setAiToast(`Imported ${total} entries. ${breakdown}`);
       setTimeout(() => setAiToast(null), 6000);
