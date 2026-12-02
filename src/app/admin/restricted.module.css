@@ -1,0 +1,262 @@
+/* ═══════════════════════════════════════════
+   /admin · Access Restricted — premium denial screen
+   Shown to signed-in users whose email is not on
+   the ADMIN_EMAILS allow-list. First-impression
+   surface: must read as polished, not erroneous.
+   ═══════════════════════════════════════════ */
+
+.page {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 48px 20px;
+  background:
+    radial-gradient(1200px 600px at 20% -10%, rgba(5, 150, 105, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 100% 100%, rgba(79, 70, 229, 0.06), transparent 55%),
+    linear-gradient(180deg, #f6f8fb 0%, #eef2f7 100%);
+  overflow: hidden;
+  font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+}
+
+/* Faint grid backdrop — gives the page texture without stealing focus. */
+.page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(13, 17, 23, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 17, 23, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, #000 40%, transparent 85%);
+  pointer-events: none;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  padding: 44px 36px 32px;
+  background: #ffffff;
+  border-radius: 24px;
+  border: 1px solid rgba(221, 228, 236, 0.9);
+  box-shadow:
+    0 1px 2px rgba(13, 17, 23, 0.04),
+    0 8px 24px -8px rgba(13, 17, 23, 0.08),
+    0 24px 60px -20px rgba(13, 17, 23, 0.14);
+  text-align: center;
+  animation: cardIn 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
+}
+
+.brandRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  padding: 6px 12px 6px 6px;
+  background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: #475569;
+  font-weight: 600;
+}
+
+.brandLogo {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #059669, #10b981);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35);
+}
+
+.iconWrap {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  margin: 0 auto 22px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  border: 1px solid #fecaca;
+  box-shadow:
+    inset 0 -2px 0 rgba(185, 28, 28, 0.06),
+    0 10px 24px -12px rgba(185, 28, 28, 0.35);
+  animation: iconPulse 2.6s ease-in-out infinite;
+}
+
+@keyframes iconPulse {
+  0%, 100% { transform: scale(1); box-shadow: inset 0 -2px 0 rgba(185, 28, 28, 0.06), 0 10px 24px -12px rgba(185, 28, 28, 0.35); }
+  50%      { transform: scale(1.04); box-shadow: inset 0 -2px 0 rgba(185, 28, 28, 0.08), 0 14px 32px -12px rgba(185, 28, 28, 0.45); }
+}
+
+.iconWrap svg { color: #b91c1c; }
+
+.eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #b91c1c;
+  background: #fee2e2;
+  padding: 5px 10px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
+
+.title {
+  margin: 0 0 10px;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #0d1117;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: 0 0 28px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #5a6a7e;
+  max-width: 34ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-decoration: none;
+  letter-spacing: -0.005em;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.12) inset,
+    0 6px 14px -4px rgba(5, 150, 105, 0.5);
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.btnPrimary:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.18) inset,
+    0 10px 22px -6px rgba(5, 150, 105, 0.55);
+}
+
+.btnPrimary:active { transform: translateY(0); }
+
+.btnGhost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: transparent;
+  color: #5a6a7e;
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.btnGhost:hover {
+  background: #f1f5f9;
+  color: #0d1117;
+  border-color: #e2e8f0;
+}
+
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e2e8f0, transparent);
+  margin: 26px 0 18px;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #8a9ab0;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.foot svg { color: #059669; }
+
+/* Dark mode — respects the app's system theme without overriding brand accents. */
+@media (prefers-color-scheme: dark) {
+  .page {
+    background:
+      radial-gradient(1200px 600px at 20% -10%, rgba(5, 150, 105, 0.12), transparent 60%),
+      radial-gradient(900px 500px at 100% 100%, rgba(79, 70, 229, 0.10), transparent 55%),
+      linear-gradient(180deg, #0b1220 0%, #0a1324 100%);
+  }
+  .page::before {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  }
+  .card {
+    background: #141c2b;
+    border-color: #263148;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.3),
+      0 8px 24px -8px rgba(0, 0, 0, 0.5),
+      0 24px 60px -20px rgba(0, 0, 0, 0.6);
+  }
+  .brandRow {
+    background: linear-gradient(180deg, #1b2338, #141c2b);
+    border-color: #263148;
+    color: #9db0c9;
+  }
+  .title { color: #e6edf7; }
+  .subtitle { color: #9db0c9; }
+  .iconWrap {
+    background: linear-gradient(135deg, rgba(185, 28, 28, 0.18), rgba(185, 28, 28, 0.08));
+    border-color: rgba(185, 28, 28, 0.35);
+  }
+  .btnGhost { color: #9db0c9; }
+  .btnGhost:hover { background: #1b2338; color: #e6edf7; border-color: #263148; }
+  .divider { background: linear-gradient(90deg, transparent, #263148, transparent); }
+  .foot { color: #6c7e97; }
+}
+
+/* Reduced motion — kill the icon pulse and card entry. */
+@media (prefers-reduced-motion: reduce) {
+  .card, .iconWrap { animation: none !important; }
+  .btnPrimary, .btnGhost { transition: none !important; }
+}
+
+/* Small screens — tighten the card. */
+@media (max-width: 480px) {
+  .card { padding: 32px 22px 24px; border-radius: 20px; }
+  .iconWrap { width: 64px; height: 64px; border-radius: 18px; }
+  .title { font-size: 1.3rem; }
+  .subtitle { font-size: 0.9rem; }
+}

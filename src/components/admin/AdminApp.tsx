@@ -37,7 +37,7 @@ export default function AdminApp({ user, overview }: Props) {
   const [dateRange, setDateRange] = useState<"today" | "7d" | "30d" | "all">("30d");
   const [snapshotTime, setSnapshotTime] = useState<string>("");
   useEffect(() => {
-    const tick = () => setSnapshotTime(new Date().toLocaleString());
+    const tick = () => setSnapshotTime(new Date().toLocaleString("en-US"));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
@@ -147,15 +147,15 @@ export default function AdminApp({ user, overview }: Props) {
         <KpiCard label="Total customers" value={kpis.totalUsers} tone="brand" accent={`+${kpis.newUsers7d} this week`} />
         <KpiCard label="Active (7d)" value={kpis.activeUsers7d} tone="accent" accent={`${pct(kpis.activeUsers7d, kpis.totalUsers)} of base`} />
         <KpiCard label="Paid customers" value={kpis.paidUsers} tone="good" accent={`${pct(kpis.paidUsers, kpis.totalUsers)} conversion`} />
-        <KpiCard label="Est. MRR" value={`$${kpis.estMrrUsd.toLocaleString()}`} tone="brand" accent="Monthly recurring" />
+        <KpiCard label="Est. MRR" value={`$${kpis.estMrrUsd.toLocaleString("en-US")}`} tone="brand" accent="Monthly recurring" />
         <KpiCard label="Hot leads" value={hotCount} tone="bad" accent="ready to upsell" />
         <KpiCard label="Warm leads" value={warmCount} tone="accent" accent="nurture queue" />
         <KpiCard label="Cold / onboard" value={coldCount} tone="muted" accent="activation nudge" />
         <KpiCard label="Past-due" value={kpis.pastDueUsers} tone={kpis.pastDueUsers > 0 ? "bad" : "muted"} accent="billing failed" />
         <KpiCard label="Households" value={kpis.partneredUsers} tone="partner" accent="partnered" />
-        <KpiCard label="Imports (30d)" value={kpis.importsLast30d} tone="muted" accent={`${kpis.totalImports.toLocaleString()} all time`} />
-        <KpiCard label="Transactions" value={kpis.totalTransactions.toLocaleString()} tone="muted" accent={`+${kpis.totalManualTxns.toLocaleString()} manual`} />
-        <KpiCard label="Tracked income" value={`$${Math.round(kpis.totalTrackedIncomeUsd).toLocaleString()}`} tone="good" accent="sum of credits" />
+        <KpiCard label="Imports (30d)" value={kpis.importsLast30d} tone="muted" accent={`${kpis.totalImports.toLocaleString("en-US")} all time`} />
+        <KpiCard label="Transactions" value={kpis.totalTransactions.toLocaleString("en-US")} tone="muted" accent={`+${kpis.totalManualTxns.toLocaleString("en-US")} manual`} />
+        <KpiCard label="Tracked income" value={`$${Math.round(kpis.totalTrackedIncomeUsd).toLocaleString("en-US")}`} tone="good" accent="sum of credits" />
       </section>
       </>
       )}
@@ -183,9 +183,9 @@ export default function AdminApp({ user, overview }: Props) {
       <section className={styles.kpiGrid} aria-label="LLM status">
         <KpiCard
           label="LLM calls · today"
-          value={kpis.llmCallsToday.toLocaleString()}
+          value={kpis.llmCallsToday.toLocaleString("en-US")}
           tone="muted"
-          accent={`${kpis.llmTokensToday.toLocaleString()} tokens`}
+          accent={`${kpis.llmTokensToday.toLocaleString("en-US")} tokens`}
         />
         <KpiCard
           label="LLM status"
@@ -222,8 +222,8 @@ export default function AdminApp({ user, overview }: Props) {
                 {llmByFeature.map((r) => (
                   <tr key={r.feature} style={{ borderTop: "1px solid #eef2f7" }}>
                     <td style={{ padding: "6px 8px", fontFamily: "ui-monospace, Menlo, Consolas, monospace" }}>{r.feature}</td>
-                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.calls.toLocaleString()}</td>
-                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.tokens.toLocaleString()}</td>
+                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.calls.toLocaleString("en-US")}</td>
+                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.tokens.toLocaleString("en-US")}</td>
                     <td style={{ padding: "6px 8px", textAlign: "right", fontWeight: 600 }}>${r.costUsd.toFixed(4)}</td>
                   </tr>
                 ))}
@@ -261,8 +261,8 @@ export default function AdminApp({ user, overview }: Props) {
                 {llmTopUsers.map((r, i) => (
                   <tr key={`${r.userId ?? "anon"}-${i}`} style={{ borderTop: "1px solid #eef2f7" }}>
                     <td style={{ padding: "6px 8px" }}>{r.email ?? <em style={{ color: "#94a3b8" }}>unattributed</em>}</td>
-                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.calls.toLocaleString()}</td>
-                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.tokens.toLocaleString()}</td>
+                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.calls.toLocaleString("en-US")}</td>
+                    <td style={{ padding: "6px 8px", textAlign: "right" }}>{r.tokens.toLocaleString("en-US")}</td>
                     <td style={{ padding: "6px 8px", textAlign: "right", fontWeight: 600 }}>${r.costUsd.toFixed(4)}</td>
                   </tr>
                 ))}
@@ -374,9 +374,9 @@ export default function AdminApp({ user, overview }: Props) {
             <div className={styles.bucketSeg} style={{ flexBasis: `${wantsPct}%`, background: "#f59e0b" }} title={`Wants ${wantsPct.toFixed(0)}%`} />
           </div>
           <div className={styles.bucketLegend}>
-            <LegendDot color="var(--brand)" label="Savings" value={`$${Math.round(kpis.totalTrackedSavingsUsd).toLocaleString()} · ${savingsPct.toFixed(0)}%`} />
-            <LegendDot color="var(--accent)" label="Needs" value={`$${Math.round(kpis.totalTrackedNeedsUsd).toLocaleString()} · ${needsPct.toFixed(0)}%`} />
-            <LegendDot color="#f59e0b" label="Wants" value={`$${Math.round(kpis.totalTrackedWantsUsd).toLocaleString()} · ${wantsPct.toFixed(0)}%`} />
+            <LegendDot color="var(--brand)" label="Savings" value={`$${Math.round(kpis.totalTrackedSavingsUsd).toLocaleString("en-US")} · ${savingsPct.toFixed(0)}%`} />
+            <LegendDot color="var(--accent)" label="Needs" value={`$${Math.round(kpis.totalTrackedNeedsUsd).toLocaleString("en-US")} · ${needsPct.toFixed(0)}%`} />
+            <LegendDot color="#f59e0b" label="Wants" value={`$${Math.round(kpis.totalTrackedWantsUsd).toLocaleString("en-US")} · ${wantsPct.toFixed(0)}%`} />
           </div>
         </div>
 
@@ -417,7 +417,7 @@ export default function AdminApp({ user, overview }: Props) {
           <div>
             <div className={styles.cardTitle}>Customers</div>
             <div className={styles.cardSub}>
-              {filtered.length.toLocaleString()} of {customers.length.toLocaleString()} shown
+              {filtered.length.toLocaleString("en-US")} of {customers.length.toLocaleString("en-US")} shown
             </div>
           </div>
           <div className={styles.filters}>
@@ -494,7 +494,7 @@ export default function AdminApp({ user, overview }: Props) {
                   <td className={styles.num}>
                     {c.monthlyIncome > 0 ? (
                       <>
-                        ${Math.round(c.monthlyIncome).toLocaleString()}
+                        ${Math.round(c.monthlyIncome).toLocaleString("en-US")}
                         <div className={`${styles.tierChip} ${styles[`tier_${c.incomeTier}`]}`}>
                           {c.incomeTier}
                         </div>
@@ -518,7 +518,7 @@ export default function AdminApp({ user, overview }: Props) {
                   </td>
                   <td className={styles.num}>
                     {c.importCount}
-                    {c.txnCount > 0 && <div className={styles.subNum}>{c.txnCount.toLocaleString()} txns</div>}
+                    {c.txnCount > 0 && <div className={styles.subNum}>{c.txnCount.toLocaleString("en-US")} txns</div>}
                   </td>
                   <td className={styles.muted}>{fmtDate(c.createdAt)}</td>
                   <td className={styles.muted}>{c.lastLoginAt ? timeAgo(c.lastLoginAt) : "—"}</td>
@@ -544,7 +544,7 @@ export default function AdminApp({ user, overview }: Props) {
                           </span>
                         ))}
                         <div className={styles.productMeta}>
-                          Idle ~${Math.round(c.idleCashEstimate).toLocaleString()} · {c.lifeStage}
+                          Idle ~${Math.round(c.idleCashEstimate).toLocaleString("en-US")} · {c.lifeStage}
                         </div>
                       </div>
                     )}
@@ -855,7 +855,7 @@ function pct(part: number, total: number): string {
 }
 
 function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
