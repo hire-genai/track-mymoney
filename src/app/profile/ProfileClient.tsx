@@ -11,6 +11,7 @@ interface Subscription {
   plan: PlanKey;
   status: string | null;
   periodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
   hasCustomer: boolean;
   hasSubscription: boolean;
   uploads: { used: number; limit: number | null; remaining: number | null };
@@ -58,10 +59,11 @@ function initials(name: string): string {
 function formatDate(iso: string | null): string {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleDateString(undefined, {
+    return new Date(iso).toLocaleDateString("en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",
+      timeZone: "UTC",
     });
   } catch {
     return "—";
@@ -127,13 +129,16 @@ export default function ProfileClient({
   const isInherited = subscription.inheritedFrom != null;
   const isPaid = subscription.plan !== "free";
   const activeStatus = subscription.status != null && ["active", "trialing"].includes(subscription.status);
+  const pendingCancel = isPaid && activeStatus && subscription.cancelAtPeriodEnd;
   const statusVariant = !isPaid
     ? "free"
-    : activeStatus
-      ? "active"
-      : subscription.status === "past_due" || subscription.status === "unpaid"
-        ? "warn"
-        : "inactive";
+    : pendingCancel
+      ? "warn"
+      : activeStatus
+        ? "active"
+        : subscription.status === "past_due" || subscription.status === "unpaid"
+          ? "warn"
+          : "inactive";
 
   async function openPortal() {
     setBusy("portal");
@@ -219,7 +224,7 @@ export default function ProfileClient({
             </div>
             <div className={`${styles.statusBadge} ${styles[`status_${statusVariant}`]}`}>
               <span className={styles.statusDot} />
-              {statusLabel(subscription.status)}
+              {pendingCancel ? "Canceled" : statusLabel(subscription.status)}
             </div>
           </div>
 
@@ -233,9 +238,12 @@ export default function ProfileClient({
             {isPaid && (
               <div className={styles.heroRenew}>
                 <div className={styles.heroRenewLabel}>
-                  {subscription.status === "canceled" ? "Access ends" : "Renews on"}
+                  {pendingCancel || subscription.status === "canceled" ? "Access ends" : "Renews on"}
                 </div>
                 <div className={styles.heroRenewDate}>{formatDate(subscription.periodEnd)}</div>
+                {pendingCancel && (
+                  <div className={styles.heroRenewNote}>Subscription canceled — will not renew</div>
+                )}
               </div>
             )}
           </div>
@@ -270,7 +278,7 @@ export default function ProfileClient({
                     onClick={() => void openPortal()}
                     disabled={busy === "portal"}
                   >
-                    Cancel subscription
+                    {pendingCancel ? "Resume subscription" : "Cancel subscription"}
                   </button>
                 </>
               ) : (

@@ -37,6 +37,7 @@ export default async function ProfilePage({
         plan: plan.plan,
         status: plan.status,
         periodEnd: plan.periodEnd ? plan.periodEnd.toISOString() : null,
+        cancelAtPeriodEnd: plan.cancelAtPeriodEnd,
         hasCustomer: Boolean(plan.stripeCustomerId),
         hasSubscription: Boolean(plan.stripeSubscriptionId),
         uploads: {

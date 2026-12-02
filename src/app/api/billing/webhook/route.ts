@@ -49,6 +49,7 @@ export async function POST(request: Request) {
       : null;
     const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
     const userId = sub.metadata?.user_id ? Number(sub.metadata.user_id) : null;
+    const cancelAtPeriodEnd = Boolean(sub.cancel_at_period_end);
 
     if (userId) {
       await q`
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
           plan = ${plan},
           plan_status = ${sub.status},
           plan_period_end = ${periodEnd?.toISOString() ?? null},
+          plan_cancel_at_period_end = ${cancelAtPeriodEnd},
           stripe_customer_id = ${customerId},
           stripe_subscription_id = ${sub.id}
         WHERE id = ${userId}
@@ -67,6 +69,7 @@ export async function POST(request: Request) {
           plan = ${plan},
           plan_status = ${sub.status},
           plan_period_end = ${periodEnd?.toISOString() ?? null},
+          plan_cancel_at_period_end = ${cancelAtPeriodEnd},
           stripe_subscription_id = ${sub.id}
         WHERE stripe_customer_id = ${customerId}
       `;
@@ -96,6 +99,7 @@ export async function POST(request: Request) {
             plan = 'free',
             plan_status = ${sub.status},
             plan_period_end = NULL,
+            plan_cancel_at_period_end = FALSE,
             stripe_subscription_id = NULL
           WHERE stripe_customer_id = ${customerId}
         `;
