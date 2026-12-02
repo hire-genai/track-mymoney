@@ -62,14 +62,15 @@
 .rowNotifyBtn {
   font-size: 11px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 3px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg-elev);
   color: var(--fg);
   cursor: pointer;
   font-family: inherit;
-  min-height: 28px;
+  min-height: 24px;
+  white-space: nowrap;
   transition: border-color 120ms var(--ease-out), background 120ms var(--ease-out), color 120ms var(--ease-out);
 }
 .rowNotifyBtn:hover { border-color: var(--brand); color: var(--brand-dark); background: var(--brand-soft); }
@@ -144,7 +145,8 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 16px;
+  gap: 20px;
+  flex-wrap: wrap;
   margin-bottom: 28px;
   padding: 28px 28px 24px;
   border-radius: var(--radius-xl);
@@ -156,6 +158,10 @@
   box-shadow: var(--shadow-md);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+@media (max-width: 720px) {
+  .header { padding: 22px 20px 20px; align-items: flex-start; }
+  .title { font-size: 1.5rem !important; }
 }
 .header::before {
   content: "";
@@ -286,6 +292,12 @@
   backdrop-filter: blur(10px);
   overflow-x: auto;
   max-width: 100%;
+  scrollbar-width: none;
+}
+.tabNav::-webkit-scrollbar { display: none; }
+@media (max-width: 720px) {
+  .tabNav { width: 100%; justify-content: flex-start; }
+  .tab { padding: 10px 14px; font-size: 12px; }
 }
 .tab {
   padding: 9px 20px;
@@ -322,11 +334,19 @@
 }
 
 /* ─── KPI grid ─── */
+/* auto-fit with an explicit max so rows with 2 KPIs (billing/settings tabs)
+   don't stretch each card to 50% of the viewport. Keeps every KPI the same
+   visual weight regardless of how many are rendered. */
 .kpiGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 14px;
-  margin-bottom: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 260px));
+  justify-content: start;
+  gap: 16px;
+  margin-bottom: 28px;
+  align-items: stretch;
+}
+@media (max-width: 720px) {
+  .kpiGrid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 }
 .kpi {
   background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.92));
@@ -338,6 +358,10 @@
   overflow: hidden;
   transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 220ms var(--ease-out);
   cursor: default;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 112px;
 }
 .kpi:hover {
   transform: translateY(-3px);
@@ -393,25 +417,35 @@
 }
 
 /* ─── Charts row ─── */
+/* Auto-fit lets a section with 1 card fill the row, 2 cards split 50/50,
+   3 cards split 33/33/33 — so every tab (overview, billing, customers,
+   settings) keeps the same visual grid regardless of how many children
+   it renders. Prior fixed `1.3fr 1fr 1fr` collapsed single-card sections
+   to ~43% width with empty columns on the right. */
 .chartsRow {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
   margin-bottom: 24px;
+  align-items: stretch;
 }
-@media (max-width: 1100px) {
-  .chartsRow { grid-template-columns: 1fr; }
+.chartsRow > .card { margin-bottom: 0; }
+@media (max-width: 720px) {
+  .chartsRow { grid-template-columns: 1fr; gap: 14px; }
 }
 
 .card {
   background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(255,255,255,0.94));
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-lg);
-  padding: 22px;
+  padding: 22px 24px;
   box-shadow: var(--shadow-sm);
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   position: relative;
   transition: box-shadow 220ms var(--ease-out), border-color 220ms var(--ease-out), transform 220ms var(--ease-out);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .card:hover {
   box-shadow: var(--shadow-md);
@@ -421,8 +455,9 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
 }
 .cardTitle {
   font-size: 1.05rem;
@@ -577,9 +612,14 @@
 .filters {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
 }
 .search, .select {
-  padding: 8px 12px;
+  padding: 9px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-elev);
@@ -588,14 +628,27 @@
   font-family: inherit;
   outline: none;
   transition: border 120ms, box-shadow 120ms;
+  min-height: 38px;
 }
 .search:focus, .select:focus {
   border-color: var(--brand);
   box-shadow: 0 0 0 3px var(--brand-glow);
 }
-.search { min-width: 240px; }
+.search { min-width: 220px; flex: 1 1 220px; max-width: 320px; }
+.select { flex: 0 0 auto; }
+@media (max-width: 720px) {
+  .filters { width: 100%; justify-content: stretch; }
+  .search, .select { flex: 1 1 100%; max-width: none; }
+}
 
 /* ─── Table ─── */
+/* Customers table is dense (12 columns, up to 500 rows). Goals:
+   - Compact row height (tight vertical rhythm, no wasted whitespace).
+   - Auto-sized columns so narrow data (plan pill, savings %) stays narrow
+     and text-heavy columns (customer, promote reason) absorb slack.
+   - Numeric columns tabular-nums + right-aligned, so decimals line up.
+   - The whole table scrolls inside .tableWrap on narrow viewports instead
+     of forcing text to wrap and blowing up row heights. */
 .tableWrap {
   overflow-x: auto;
   border-radius: var(--radius-md);
@@ -604,60 +657,83 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  table-layout: auto;
 }
 .table thead {
   background: var(--bg-subtle);
 }
 .table th {
   text-align: left;
-  padding: 12px 14px;
+  padding: 8px 10px;
   font-weight: 600;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--fg-muted);
   border-bottom: 1px solid var(--border-soft);
   white-space: nowrap;
+  vertical-align: middle;
+  line-height: 1.2;
 }
 .thSort { cursor: pointer; user-select: none; }
 .thSort:hover { color: var(--brand); }
 .thActive { color: var(--brand); }
 .thNum, .num { text-align: right; }
 .thPlain { cursor: default; }
-.sortArrow { margin-left: 4px; font-size: 0.7em; }
+.sortArrow { margin-left: 3px; font-size: 0.7em; }
 
 .row td {
-  padding: 12px 14px;
+  padding: 7px 10px;
   border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+  line-height: 1.3;
 }
 .row:hover { background: var(--bg-subtle); }
 .row:last-child td { border-bottom: none; }
 
+/* Keep pill/badge cells tight — they should hug their content. */
+.row td:has(> .planPill),
+.row td:has(> .tierChip),
+.row td:has(> .yesChip),
+.row td:has(> .noChip) { white-space: nowrap; width: 1%; }
+
 .custCell {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
 }
 .avatar {
-  width: 32px; height: 32px;
+  width: 26px; height: 26px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--brand), var(--accent));
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.65rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
+/* Customer cell: let name wrap but email truncate so long addresses don't
+   force the column wider than the viewport. */
+.custCell > div:last-child { min-width: 0; }
 .custName {
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .custEmail {
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   color: var(--fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
 }
 
 .muted { color: var(--fg-muted); white-space: nowrap; }
@@ -666,13 +742,14 @@
 
 .planPill {
   display: inline-block;
-  padding: 3px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: capitalize;
   background: var(--border-soft);
   color: var(--fg-muted);
+  line-height: 1.5;
 }
 .planPill.plan_plus {
   background: var(--accent-soft) !important;
@@ -707,10 +784,11 @@
 
 .yesChip, .noChip {
   display: inline-block;
-  padding: 3px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
+  line-height: 1.5;
 }
 .yesChip {
   background: var(--partner-soft);
@@ -765,13 +843,14 @@
 /* ─── Income tier chip ─── */
 .tierChip {
   display: inline-block;
-  margin-top: 4px;
-  padding: 1px 7px;
+  margin-top: 2px;
+  padding: 0 6px;
   border-radius: 999px;
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  line-height: 1.5;
 }
 .tier_elite { background: linear-gradient(90deg, #facc15, #f59e0b); color: #78350f; }
 .tier_high { background: var(--brand-soft); color: var(--brand-dark); }
@@ -823,8 +902,8 @@
 /* ─── Mini bucket bar in table ─── */
 .miniBucket {
   display: flex;
-  height: 8px;
-  width: 140px;
+  height: 6px;
+  width: 120px;
   border-radius: 999px;
   overflow: hidden;
   background: var(--border-soft);
@@ -838,21 +917,21 @@
 /* ─── Promote cell ─── */
 .promote {
   display: inline-block;
-  padding: 6px 10px;
-  border-radius: 10px;
+  padding: 4px 8px;
+  border-radius: 8px;
   border: 1px solid var(--border);
-  max-width: 220px;
+  max-width: 200px;
 }
 .promoteProduct {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 .promoteReason {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   color: var(--fg-muted);
-  margin-top: 2px;
-  line-height: 1.3;
+  margin-top: 1px;
+  line-height: 1.25;
 }
 .promoteTier_hot {
   background: var(--bad-soft);
@@ -886,21 +965,22 @@
 .productStack {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-width: 220px;
+  gap: 3px;
+  max-width: 200px;
 }
 .productChip {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 3px 9px;
+  padding: 2px 8px;
   background: var(--brand-soft);
   color: var(--brand-dark);
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 600;
   width: fit-content;
+  line-height: 1.5;
   max-width: 100%;
 }
 .productScore {
