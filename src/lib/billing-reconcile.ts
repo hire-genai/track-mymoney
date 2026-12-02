@@ -51,6 +51,7 @@ export async function reconcileUserBilling(userId: number): Promise<ReconcileRes
           plan = 'free',
           plan_status = NULL,
           plan_period_end = NULL,
+          plan_cancel_at_period_end = FALSE,
           stripe_subscription_id = NULL
         WHERE id = ${userId}
       `;
@@ -70,6 +71,7 @@ export async function reconcileUserBilling(userId: number): Promise<ReconcileRes
       plan = ${plan},
       plan_status = ${sub.status},
       plan_period_end = ${periodEnd?.toISOString() ?? null},
+      plan_cancel_at_period_end = ${Boolean(sub.cancel_at_period_end)},
       stripe_subscription_id = ${sub.id}
     WHERE id = ${userId}
   `;

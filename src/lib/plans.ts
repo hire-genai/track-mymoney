@@ -5,6 +5,9 @@ export interface UserPlan {
   plan: PlanKey;
   status: string | null;
   periodEnd: Date | null;
+  /** Stripe `cancel_at_period_end` on the active sub — true when the user has
+   *  cancelled but paid access continues until `periodEnd`. */
+  cancelAtPeriodEnd: boolean;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
   /** Set when the plan is inherited from a household initiator. */
@@ -122,12 +125,13 @@ interface RawPlanRow {
   plan: string;
   plan_status: string | null;
   plan_period_end: string | null;
+  plan_cancel_at_period_end: boolean | null;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
 }
 
-function resolvePlan(r: RawPlanRow | undefined): { plan: PlanKey; status: string | null; periodEnd: Date | null } {
-  if (!r) return { plan: "free", status: null, periodEnd: null };
+function resolvePlan(r: RawPlanRow | undefined): { plan: PlanKey; status: string | null; periodEnd: Date | null; cancelAtPeriodEnd: boolean } {
+  if (!r) return { plan: "free", status: null, periodEnd: null, cancelAtPeriodEnd: false };
   const planIsPaid = r.plan === "pro_monthly" || r.plan === "pro_annual";
   const stillActive = planIsPaid && r.plan_status != null && ACTIVE_STATUSES.has(r.plan_status);
   const effective: PlanKey = stillActive
@@ -137,6 +141,7 @@ function resolvePlan(r: RawPlanRow | undefined): { plan: PlanKey; status: string
     plan: effective,
     status: r.plan_status,
     periodEnd: r.plan_period_end ? new Date(r.plan_period_end) : null,
+    cancelAtPeriodEnd: Boolean(r.plan_cancel_at_period_end),
   };
 }
 
@@ -173,7 +178,7 @@ export async function getUserPlan(userId: number): Promise<UserPlan> {
   await ensureSchema();
   const q = sql();
   const rows = (await q`
-    SELECT plan, plan_status, plan_period_end, stripe_customer_id, stripe_subscription_id
+    SELECT plan, plan_status, plan_period_end, plan_cancel_at_period_end, stripe_customer_id, stripe_subscription_id
     FROM users WHERE id = ${userId}
   `) as unknown as Array<RawPlanRow>;
   const own = rows[0];
@@ -185,6 +190,7 @@ export async function getUserPlan(userId: number): Promise<UserPlan> {
       plan: ownResolved.plan,
       status: ownResolved.status,
       periodEnd: ownResolved.periodEnd,
+      cancelAtPeriodEnd: ownResolved.cancelAtPeriodEnd,
       stripeCustomerId: own?.stripe_customer_id ?? null,
       stripeSubscriptionId: own?.stripe_subscription_id ?? null,
       inheritedFromUserId: null,
@@ -203,6 +209,7 @@ export async function getUserPlan(userId: number): Promise<UserPlan> {
     plan: init.plan,
     status: init.status,
     periodEnd: init.periodEnd,
+    cancelAtPeriodEnd: init.cancelAtPeriodEnd,
     stripeCustomerId: own?.stripe_customer_id ?? null,
     stripeSubscriptionId: own?.stripe_subscription_id ?? null,
     inheritedFromUserId: initiator.id,

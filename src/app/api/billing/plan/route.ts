@@ -49,6 +49,7 @@ export async function GET() {
               plan = ${newPlan},
               plan_status = ${sub.status},
               plan_period_end = ${periodEnd?.toISOString() ?? null},
+              plan_cancel_at_period_end = ${Boolean(sub.cancel_at_period_end)},
               stripe_customer_id = ${customerId},
               stripe_subscription_id = ${sub.id}
             WHERE id = ${user.id}
@@ -68,6 +69,7 @@ export async function GET() {
     plan: plan.plan,
     status: plan.status,
     periodEnd: plan.periodEnd?.toISOString() ?? null,
+    cancelAtPeriodEnd: plan.cancelAtPeriodEnd,
     hasCustomer: Boolean(plan.stripeCustomerId),
     hasSubscription: Boolean(plan.stripeSubscriptionId),
     uploads: { used: quota.used, limit: quota.limit, remaining: quota.limit == null ? null : Math.max(0, quota.limit - quota.used) },

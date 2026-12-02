@@ -240,6 +240,14 @@
   color: #f8fafc;
 }
 
+.heroRenewNote {
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #fbbf24;
+  letter-spacing: 0.02em;
+}
+
 .heroActions {
   display: flex;
   gap: 10px;
