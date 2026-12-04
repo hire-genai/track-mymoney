@@ -14,8 +14,19 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname === "/login" && user) {
+    // Honour `?next=` so admins landing on /login?next=/admin don't get
+    // bounced to /dashboard. Only accept same-origin relative paths to
+    // prevent open-redirect via the login URL.
+    const rawNext = request.nextUrl.searchParams.get("next");
+    const safeNext =
+      rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+        ? rawNext
+        : "/dashboard";
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.search = "";
+    url.pathname = safeNext.split("?")[0];
+    const qIdx = safeNext.indexOf("?");
+    if (qIdx >= 0) url.search = safeNext.slice(qIdx);
     return NextResponse.redirect(url);
   }
 
