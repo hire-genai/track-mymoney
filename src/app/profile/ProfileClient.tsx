@@ -178,8 +178,7 @@ export default function ProfileClient({
   async function logout() {
     setBusy("logout");
     await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/");
-    router.refresh();
+    window.location.replace("/");
   }
 
   const quotaPct =

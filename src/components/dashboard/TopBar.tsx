@@ -65,8 +65,7 @@ export default function TopBar({ user }: { user: AuthUser | null }) {
   async function logout() {
     setMenuOpen(false);
     await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/");
-    router.refresh();
+    window.location.replace("/");
   }
 
   async function doShare() {
