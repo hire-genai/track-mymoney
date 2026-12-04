@@ -107,8 +107,9 @@ export default function AdminApp({ user, overview }: Props) {
             className={styles.logoutBtn}
             onClick={async () => {
               await fetch("/api/auth/logout", { method: "POST" });
-              router.replace("/login");
-              router.refresh();
+              // Hard navigation — bypasses bfcache & stale React state so
+              // the /login form doesn't flash the previous OTP step.
+              window.location.replace("/login");
             }}
             title="Sign out"
             aria-label="Sign out"
