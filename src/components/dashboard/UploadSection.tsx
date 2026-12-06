@@ -8,6 +8,7 @@ import type { PersonId } from "@/lib/types";
 import Icon from "@/components/Icon";
 import styles from "./dashboard.module.css";
 import UploadWizard from "./UploadWizard";
+import { compressImageTo500KB } from "@/lib/import/client-image-compress";
 
 interface UploadSectionProps {
   /** When true, open the wizard immediately on mount and hide all default UI
@@ -81,6 +82,23 @@ export default function UploadSection({ wizardOnly = false, onDone }: UploadSect
       setParseError(null);
       setParseStatus("Extracting text…");
       const t0 = performance.now();
+
+      // Client-side compression for receipt images — keeps the POST small
+      // (≤ 500 KB) and trims vision-token cost before the server ever sees
+      // the bytes. PDFs and HEIC bypass; already-small files fast-path.
+      if (uploadKind === "receipt") {
+        try {
+          setParseStatus("Compressing image…");
+          const { file: compressed, originalBytes, finalBytes, skipped } = await compressImageTo500KB(picked);
+          if (!skipped && compressed !== picked) {
+            picked = compressed;
+            const o = (originalBytes / 1024).toFixed(0);
+            const f = (finalBytes / 1024).toFixed(0);
+            setParseStatus(`Compressed ${o} KB → ${f} KB · uploading…`);
+          }
+        } catch { /* fall through — server will enforce the cap */ }
+      }
+
       // Client-side size pre-check — reads the SAME env knobs as the server
       // (src/lib/plans.ts) via NEXT_PUBLIC_*. Avoids a wasted round-trip.
       const pdfCapKb = Number(process.env.NEXT_PUBLIC_MAX_PDF_KB) || 500;

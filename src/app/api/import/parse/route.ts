@@ -281,7 +281,9 @@ export async function POST(request: Request) {
   console.log(`[import/parse] ${id} 📄 extracted PDF text in ${(tExtract - t0).toFixed(0)}ms (chars=${text.length}, pages=${totalPages ?? "n/a"})`);
   debug.push(`[route] extracted in ${(tExtract - t0).toFixed(0)}ms`);
 
-  if (text.trim().length < 80) {
+  // Receipt vision CSVs can legitimately be short (a café receipt with 2
+  // items is ~90 chars) — skip the statement "too short" guard for them.
+  if (visionCsvText == null && text.trim().length < 80) {
     return NextResponse.json(
       {
         error: "This file doesn't look like a bank statement",

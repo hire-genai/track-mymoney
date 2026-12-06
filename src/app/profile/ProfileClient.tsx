@@ -98,8 +98,10 @@ export default function ProfileClient({
   flashBillingSuccess: boolean;
 }) {
   const router = useRouter();
-  const [busy, setBusy] = useState<"portal" | "pro_monthly" | "pro_annual" | "logout" | null>(null);
+  const [busy, setBusy] = useState<"portal" | "pro_monthly" | "pro_annual" | "logout" | "cancel" | "resume" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [pendingCancelLocal, setPendingCancelLocal] = useState<boolean | null>(null);
   const [mfaEnrolled, setMfaEnrolled] = useState<boolean>(mfa.enrolled);
   const [mfaDisableCode, setMfaDisableCode] = useState("");
   const [mfaDisableErr, setMfaDisableErr] = useState<string | null>(null);
@@ -129,7 +131,9 @@ export default function ProfileClient({
   const isInherited = subscription.inheritedFrom != null;
   const isPaid = subscription.plan !== "free";
   const activeStatus = subscription.status != null && ["active", "trialing"].includes(subscription.status);
-  const pendingCancel = isPaid && activeStatus && subscription.cancelAtPeriodEnd;
+  const effectiveCancelAtPeriodEnd = pendingCancelLocal ?? subscription.cancelAtPeriodEnd;
+  const pendingCancel = isPaid && activeStatus && effectiveCancelAtPeriodEnd;
+  const canceledStatus = subscription.status === "canceled";
   const statusVariant = !isPaid
     ? "free"
     : pendingCancel
@@ -178,6 +182,52 @@ export default function ProfileClient({
     } finally {
       setBusy(null);
     }
+  }
+
+  async function cancelSub() {
+    setBusy("cancel");
+    setError(null);
+    try {
+      const res = await fetch("/api/billing/cancel", { method: "POST" });
+      const data = (await res.json()) as { ok?: boolean; error?: string; detail?: string };
+      if (!res.ok || !data.ok) {
+        setError(`${data.error ?? "Could not cancel"}${data.detail ? ` — ${data.detail}` : ""}`);
+        return;
+      }
+      setPendingCancelLocal(true);
+      setConfirmCancel(false);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function resumeSub() {
+    setBusy("resume");
+    setError(null);
+    try {
+      const res = await fetch("/api/billing/resume", { method: "POST" });
+      const data = (await res.json()) as { ok?: boolean; error?: string; detail?: string };
+      if (!res.ok || !data.ok) {
+        setError(`${data.error ?? "Could not resume"}${data.detail ? ` — ${data.detail}` : ""}`);
+        return;
+      }
+      setPendingCancelLocal(false);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function renewSub() {
+    // Re-subscribe after a full cancellation. Re-uses checkout with the same
+    // plan the user had before.
+    const plan = subscription.plan === "pro_annual" || subscription.plan === "pro_monthly"
+      ? subscription.plan
+      : "pro_annual";
+    await upgrade(plan);
   }
 
   async function logout() {
@@ -272,14 +322,34 @@ export default function ProfileClient({
                   >
                     {busy === "portal" ? "Opening…" : "Manage billing & invoices"}
                   </button>
-                  <button
-                    type="button"
-                    className={styles.btnOutline}
-                    onClick={() => void openPortal()}
-                    disabled={busy === "portal"}
-                  >
-                    {pendingCancel ? "Resume subscription" : "Cancel subscription"}
-                  </button>
+                  {pendingCancel ? (
+                    <button
+                      type="button"
+                      className={styles.btnOutline}
+                      onClick={() => void resumeSub()}
+                      disabled={busy === "resume"}
+                    >
+                      {busy === "resume" ? "Resuming…" : "Resume subscription"}
+                    </button>
+                  ) : canceledStatus ? (
+                    <button
+                      type="button"
+                      className={styles.btnOutline}
+                      onClick={() => void renewSub()}
+                      disabled={busy === "pro_annual" || busy === "pro_monthly"}
+                    >
+                      {(busy === "pro_annual" || busy === "pro_monthly") ? "Opening…" : "Renew subscription"}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.btnOutline}
+                      onClick={() => setConfirmCancel(true)}
+                      disabled={busy === "cancel"}
+                    >
+                      {busy === "cancel" ? "Canceling…" : "Cancel subscription"}
+                    </button>
+                  )}
                 </>
               ) : (
                 <>
@@ -469,6 +539,53 @@ export default function ProfileClient({
           </div>
         </section>
       </div>
+      {confirmCancel && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-sub-title"
+          onClick={() => !busy && setConfirmCancel(false)}
+          style={{
+            position: "fixed", inset: 0, background: "rgba(15,23,42,0.55)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            zIndex: 1000, padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "var(--bg-elev, #fff)", borderRadius: 14, padding: 22,
+              maxWidth: 420, width: "100%", boxShadow: "0 20px 60px rgba(0,0,0,0.25)",
+            }}
+          >
+            <h2 id="cancel-sub-title" style={{ margin: "0 0 10px", fontSize: 18 }}>
+              Cancel subscription?
+            </h2>
+            <p style={{ margin: "0 0 18px", color: "var(--fg-muted, #64748b)", lineHeight: 1.5, fontSize: 14 }}>
+              You&apos;ll keep Pro access until {formatDate(subscription.periodEnd)}. After that,
+              your account drops to the Free plan. You can resume any time before then.
+            </p>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className={styles.btnGhost}
+                onClick={() => setConfirmCancel(false)}
+                disabled={busy === "cancel"}
+              >
+                Keep subscription
+              </button>
+              <button
+                type="button"
+                className={styles.btnOutline}
+                onClick={() => void cancelSub()}
+                disabled={busy === "cancel"}
+              >
+                {busy === "cancel" ? "Canceling…" : "Yes, cancel"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
